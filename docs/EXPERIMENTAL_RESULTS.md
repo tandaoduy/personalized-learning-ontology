@@ -45,6 +45,26 @@ The full ontology evaluator remains active in every ablation; therefore the tabl
 
 The frozen E2E matrix reports 11/11 passed contracts, 27/33 Candidate Attempt Validity (81.82%), 11/11 negative probes, 9/9 applicable re-planning cases, and 100.00% average evidence coverage. These results establish integration/contract coverage only; they do not establish superiority over baselines or completeness of institutional policies.
 
+## Controlled Agentic Re-planning
+
+A controlled re-planning experiment evaluated 100 pseudonymised, feedback-ready profiles. Each profile received one deterministic advisor-style adjustment: exclude a displayed course, require an eligible course, reduce the target credit load, or change the goal from `on_time` to `accelerated`. A successful result had to satisfy the normalized adjustment and pass the full `StandardValidator`.
+
+| Condition | Valid and feedback-satisfied | Retained hard constraints | Mean re-planning rounds (successes) | Mean latency (s) | Mean evidence coverage |
+|---|---:|---:|---:|---:|---:|
+| Stateful re-planning | 64/100 (64.00%) | 64/100 (64.00%) | 1.00 | 0.590 | 100.00% |
+| Stateless re-run | 64/100 (64.00%) | 64/100 (64.00%) | 1.00 | 0.574 | 100.00% |
+
+The paired outcomes were 64 both-success, 0 stateful-only success, 0 stateless-only success, and 36 both-failed. This one-turn deterministic protocol verifies feedback normalization, revalidation, evidence linkage, and state lineage, but does **not** show an efficiency or success-rate advantage of retained state.
+
+## External prerequisite portability — UIUC
+
+The public UIUC prerequisite CSV was mapped to the project's `Course`, `courseCode`, and `hasPrerequisiteCourse` RDF vocabulary. The mapping contained 8,589 source course rows and 6,158 prerequisite relations, with 0 relation mismatches after RDF round-trip checking.
+
+For 100 sampled UIUC courses, paired synthetic student states represented all declared prerequisites completed versus one prerequisite missing. The RDF validator agreed with the source CSV on 200/200 states (100.00%); it accepted 100/100 valid states and rejected 100/100 invalid states.
+
+This is a prerequisite-only portability experiment. It does not model UIUC curriculum, credits, offering, quota, calendar, or institutional policy, and must not be treated as an audit of either UIUC or NTU policy.
+
+
 ## Confirmation and freshness experiment
 
 The confirmation experiment contains 20 feedback-ready, pseudonymised profiles: 12 unchanged-source confirmations, 4 student-snapshot stale probes, and 4 knowledge-snapshot stale probes. The runner replaced two non-feedback-ready profiles during deterministic selection.
@@ -66,7 +86,6 @@ Baseline and ablation have different frozen source revisions; report their table
 
 - Curriculum, prerequisite/corequisite, quota, offering and calendar sources remain provisional/proxy/unavailable until mapped to versioned official NTU documents.
 - Human evaluation has not yet been conducted; Advisor Agreement, Acceptance Rate, Edit Distance, NDCG@3/MRR, usefulness and trust must not be reported as measured results.
-- External validation on the Illinois prerequisite dataset remains future work.
 
 ## Artifact provenance
 
@@ -76,3 +95,5 @@ Baseline and ablation have different frozen source revisions; report their table
 - Ablation provenance: `c454a6eb8b0c94ac091e7585a1ff0c3bedcd1eb2` / tree `63fec80049a975d74c4ab9f6e23b12e349f48724`.
 - E2E: `artifacts/e2e_scenarios/20260916T115000Z`.
 - Confirmation: `artifacts/confirmation_experiment/20261006T034141939726Z`.
+- Agentic re-planning: `artifacts\agentic_replanning\20261031T090806198468Z`.
+- UIUC external validation: `artifacts\uiuc_external_validation\20261031T123904Z`.

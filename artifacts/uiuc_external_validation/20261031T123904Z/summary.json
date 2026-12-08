@@ -1,0 +1,37 @@
+{
+  "protocol": "uiuc-prerequisite-portability-v1",
+  "created_at": "2026-10-31T12:39:04.645437+00:00",
+  "dataset": {
+    "path": "uiuc-prerequisites-dataset\\uiuc-prerequisites.csv",
+    "sha256": "sha256:67cdd0a625102334e5578515ec83d3a36cd5f450e250d65d0015b292b4bcdfa4"
+  },
+  "mapping": {
+    "source_course_rows": 8589,
+    "source_prerequisite_relations": 6158,
+    "rdf_course_nodes": 8664,
+    "rdf_prerequisite_relations": 6158,
+    "course_relation_mismatches": 0,
+    "vocabulary": {
+      "Course": "http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#Course",
+      "courseCode": "http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#courseCode",
+      "hasPrerequisiteCourse": "http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#hasPrerequisiteCourse"
+    }
+  },
+  "synthetic_student_states": {
+    "source_courses_sampled": 100,
+    "paired_states": 200,
+    "seed": 20261031
+  },
+  "validator_against_csv": {
+    "agreement": 200,
+    "total": 200,
+    "agreement_rate": 1.0,
+    "true_positive": 100,
+    "true_negative": 100
+  },
+  "limitations": [
+    "This is a prerequisite-only portability experiment; it does not model UIUC credit, offering, curriculum, quota, or calendar policies.",
+    "The CSV treats 'choose one of' alternatives as multiple prerequisites; results inherit that source representation.",
+    "CSV is the transport/evaluation reference, not an independent institutional-policy audit."
+  ]
+}

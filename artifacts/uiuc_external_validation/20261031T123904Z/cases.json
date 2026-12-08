@@ -1,0 +1,2026 @@
+[
+  {
+    "course": "THEA 220",
+    "completed_courses": [
+      "THEA 102",
+      "THEA 208"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "THEA 220",
+    "completed_courses": [
+      "THEA 208"
+    ],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "THEA 102"
+    ]
+  },
+  {
+    "course": "ASTR 132",
+    "completed_courses": [
+      "ASTR 100",
+      "ASTR 122"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "ASTR 132",
+    "completed_courses": [
+      "ASTR 122"
+    ],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "ASTR 100"
+    ]
+  },
+  {
+    "course": "ECE 342",
+    "completed_courses": [
+      "ECE 210"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "ECE 342",
+    "completed_courses": [],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "ECE 210"
+    ]
+  },
+  {
+    "course": "GER 501",
+    "completed_courses": [
+      "GER 500"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "GER 501",
+    "completed_courses": [],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "GER 500"
+    ]
+  },
+  {
+    "course": "SPED 575",
+    "completed_courses": [
+      "EPSY 574",
+      "EPSY 577",
+      "EPSY 578",
+      "EPSY 580"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "SPED 575",
+    "completed_courses": [
+      "EPSY 577",
+      "EPSY 578",
+      "EPSY 580"
+    ],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "EPSY 574"
+    ]
+  },
+  {
+    "course": "IB 439",
+    "completed_courses": [
+      "IB 150"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "IB 439",
+    "completed_courses": [],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "IB 150"
+    ]
+  },
+  {
+    "course": "IB 447",
+    "completed_courses": [
+      "IB 203"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "IB 447",
+    "completed_courses": [],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "IB 203"
+    ]
+  },
+  {
+    "course": "IB 443",
+    "completed_courses": [
+      "IB 203",
+      "IB 302"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "IB 443",
+    "completed_courses": [
+      "IB 302"
+    ],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "IB 203"
+    ]
+  },
+  {
+    "course": "ATMS 312",
+    "completed_courses": [
+      "ATMS 301",
+      "ATMS 302"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "ATMS 312",
+    "completed_courses": [
+      "ATMS 302"
+    ],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "ATMS 301"
+    ]
+  },
+  {
+    "course": "ME 570",
+    "completed_courses": [
+      "AE 420",
+      "CEE 470",
+      "ME 471",
+      "TAM 445",
+      "TAM 470",
+      "TAM 551"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "ME 570",
+    "completed_courses": [
+      "CEE 470",
+      "ME 471",
+      "TAM 445",
+      "TAM 470",
+      "TAM 551"
+    ],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "AE 420"
+    ]
+  },
+  {
+    "course": "PORT 403",
+    "completed_courses": [
+      "PORT 401"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "PORT 403",
+    "completed_courses": [],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "PORT 401"
+    ]
+  },
+  {
+    "course": "ARTD 261",
+    "completed_courses": [
+      "ARTD 260"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "ARTD 261",
+    "completed_courses": [],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "ARTD 260"
+    ]
+  },
+  {
+    "course": "ATMS 404",
+    "completed_courses": [
+      "MATH 241"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "ATMS 404",
+    "completed_courses": [],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "MATH 241"
+    ]
+  },
+  {
+    "course": "MATH 412",
+    "completed_courses": [
+      "CS 374",
+      "MATH 347",
+      "MATH 348"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "MATH 412",
+    "completed_courses": [
+      "MATH 347",
+      "MATH 348"
+    ],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "CS 374"
+    ]
+  },
+  {
+    "course": "MATH 527",
+    "completed_courses": [
+      "MATH 526"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "MATH 527",
+    "completed_courses": [],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "MATH 526"
+    ]
+  },
+  {
+    "course": "IE 542",
+    "completed_courses": [
+      "CS 440",
+      "PSYC 527"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "IE 542",
+    "completed_courses": [
+      "PSYC 527"
+    ],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "CS 440"
+    ]
+  },
+  {
+    "course": "PHYS 509",
+    "completed_courses": [
+      "PHYS 508"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "PHYS 509",
+    "completed_courses": [],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "PHYS 508"
+    ]
+  },
+  {
+    "course": "CSE 566",
+    "completed_courses": [
+      "MATH 285"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "CSE 566",
+    "completed_courses": [],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "MATH 285"
+    ]
+  },
+  {
+    "course": "ACCY 301",
+    "completed_courses": [
+      "ACCY 202",
+      "ACCY 302"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "ACCY 301",
+    "completed_courses": [
+      "ACCY 302"
+    ],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "ACCY 202"
+    ]
+  },
+  {
+    "course": "ACE 454",
+    "completed_courses": [
+      "ECON 302"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "ACE 454",
+    "completed_courses": [],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "ECON 302"
+    ]
+  },
+  {
+    "course": "ARTS 455",
+    "completed_courses": [
+      "ARTS 251",
+      "ARTS 254"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "ARTS 455",
+    "completed_courses": [
+      "ARTS 254"
+    ],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "ARTS 251"
+    ]
+  },
+  {
+    "course": "ARTD 505",
+    "completed_courses": [
+      "ARTD 504"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "ARTD 505",
+    "completed_courses": [],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "ARTD 504"
+    ]
+  },
+  {
+    "course": "THEA 473",
+    "completed_courses": [
+      "THEA 375",
+      "THEA 376",
+      "THEA 377",
+      "THEA 378",
+      "THEA 471",
+      "THEA 472",
+      "THEA 474"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "THEA 473",
+    "completed_courses": [
+      "THEA 376",
+      "THEA 377",
+      "THEA 378",
+      "THEA 471",
+      "THEA 472",
+      "THEA 474"
+    ],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "THEA 375"
+    ]
+  },
+  {
+    "course": "FR 211",
+    "completed_courses": [
+      "FR 207"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "FR 211",
+    "completed_courses": [],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "FR 207"
+    ]
+  },
+  {
+    "course": "LA 538",
+    "completed_courses": [
+      "LA 482"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "LA 538",
+    "completed_courses": [],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "LA 482"
+    ]
+  },
+  {
+    "course": "CEE 545",
+    "completed_courses": [
+      "CEE 446",
+      "MATH 285"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "CEE 545",
+    "completed_courses": [
+      "MATH 285"
+    ],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "CEE 446"
+    ]
+  },
+  {
+    "course": "ECE 488",
+    "completed_courses": [
+      "ECE 340",
+      "ECE 350"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "ECE 488",
+    "completed_courses": [
+      "ECE 350"
+    ],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "ECE 340"
+    ]
+  },
+  {
+    "course": "CSE 530",
+    "completed_courses": [
+      "CS 357",
+      "ECE 520"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "CSE 530",
+    "completed_courses": [
+      "ECE 520"
+    ],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "CS 357"
+    ]
+  },
+  {
+    "course": "MCB 245",
+    "completed_courses": [
+      "CHEM 101",
+      "CHEM 102"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "MCB 245",
+    "completed_courses": [
+      "CHEM 102"
+    ],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "CHEM 101"
+    ]
+  },
+  {
+    "course": "PSYC 324",
+    "completed_courses": [
+      "PSYC 100",
+      "PSYC 216",
+      "PSYC 238"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "PSYC 324",
+    "completed_courses": [
+      "PSYC 216",
+      "PSYC 238"
+    ],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "PSYC 100"
+    ]
+  },
+  {
+    "course": "MSE 401",
+    "completed_courses": [
+      "MATH 285",
+      "MSE 201",
+      "MSE 280"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "MSE 401",
+    "completed_courses": [
+      "MSE 201",
+      "MSE 280"
+    ],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "MATH 285"
+    ]
+  },
+  {
+    "course": "ENVS 469",
+    "completed_courses": [
+      "CHLH 274"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "ENVS 469",
+    "completed_courses": [],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "CHLH 274"
+    ]
+  },
+  {
+    "course": "ARTS 400",
+    "completed_courses": [
+      "ARTS 200"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "ARTS 400",
+    "completed_courses": [],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "ARTS 200"
+    ]
+  },
+  {
+    "course": "NRES 310",
+    "completed_courses": [
+      "ACE 100",
+      "ECON 102"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "NRES 310",
+    "completed_courses": [
+      "ECON 102"
+    ],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "ACE 100"
+    ]
+  },
+  {
+    "course": "LAW 695",
+    "completed_courses": [
+      "LAW 682",
+      "LAW 694"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "LAW 695",
+    "completed_courses": [
+      "LAW 694"
+    ],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "LAW 682"
+    ]
+  },
+  {
+    "course": "ECE 580",
+    "completed_courses": [
+      "MATH 415",
+      "MATH 447",
+      "MATH 482"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "ECE 580",
+    "completed_courses": [
+      "MATH 447",
+      "MATH 482"
+    ],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "MATH 415"
+    ]
+  },
+  {
+    "course": "ECE 441",
+    "completed_courses": [
+      "ECE 340"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "ECE 441",
+    "completed_courses": [],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "ECE 340"
+    ]
+  },
+  {
+    "course": "ARTS 231",
+    "completed_courses": [
+      "ARTS 230"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "ARTS 231",
+    "completed_courses": [],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "ARTS 230"
+    ]
+  },
+  {
+    "course": "CI 476",
+    "completed_courses": [
+      "CI 467",
+      "CI 471",
+      "CI 475"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "CI 476",
+    "completed_courses": [
+      "CI 471",
+      "CI 475"
+    ],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "CI 467"
+    ]
+  },
+  {
+    "course": "ABE 361",
+    "completed_courses": [
+      "ABE 223",
+      "TAM 212"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "ABE 361",
+    "completed_courses": [
+      "TAM 212"
+    ],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "ABE 223"
+    ]
+  },
+  {
+    "course": "THEA 467",
+    "completed_courses": [
+      "THEA 208"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "THEA 467",
+    "completed_courses": [],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "THEA 208"
+    ]
+  },
+  {
+    "course": "WLOF 407",
+    "completed_courses": [
+      "WLOF 406"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "WLOF 407",
+    "completed_courses": [],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "WLOF 406"
+    ]
+  },
+  {
+    "course": "FIN 463",
+    "completed_courses": [
+      "FIN 300",
+      "FIN 391"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "FIN 463",
+    "completed_courses": [
+      "FIN 391"
+    ],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "FIN 300"
+    ]
+  },
+  {
+    "course": "SOC 485",
+    "completed_courses": [
+      "SOC 280"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "SOC 485",
+    "completed_courses": [],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "SOC 280"
+    ]
+  },
+  {
+    "course": "SPAN 431",
+    "completed_courses": [
+      "SPAN 305"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "SPAN 431",
+    "completed_courses": [],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "SPAN 305"
+    ]
+  },
+  {
+    "course": "SOC 310",
+    "completed_courses": [
+      "SOC 100",
+      "SOC 101",
+      "SOC 163"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "SOC 310",
+    "completed_courses": [
+      "SOC 101",
+      "SOC 163"
+    ],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "SOC 100"
+    ]
+  },
+  {
+    "course": "IE 513",
+    "completed_courses": [
+      "IE 310"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "IE 513",
+    "completed_courses": [],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "IE 310"
+    ]
+  },
+  {
+    "course": "HEBR 404",
+    "completed_courses": [
+      "HEBR 403"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "HEBR 404",
+    "completed_courses": [],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "HEBR 403"
+    ]
+  },
+  {
+    "course": "EPSY 581",
+    "completed_courses": [
+      "EPSY 580"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "EPSY 581",
+    "completed_courses": [],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "EPSY 580"
+    ]
+  },
+  {
+    "course": "IE 534",
+    "completed_courses": [
+      "CS 446"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "IE 534",
+    "completed_courses": [],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "CS 446"
+    ]
+  },
+  {
+    "course": "FR 417",
+    "completed_courses": [
+      "FR 314"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "FR 417",
+    "completed_courses": [],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "FR 314"
+    ]
+  },
+  {
+    "course": "ASTR 502",
+    "completed_courses": [
+      "PHYS 427",
+      "PHYS 436",
+      "PHYS 486"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "ASTR 502",
+    "completed_courses": [
+      "PHYS 436",
+      "PHYS 486"
+    ],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "PHYS 427"
+    ]
+  },
+  {
+    "course": "PHYS 325",
+    "completed_courses": [
+      "MATH 285",
+      "PHYS 225"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "PHYS 325",
+    "completed_courses": [
+      "PHYS 225"
+    ],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "MATH 285"
+    ]
+  },
+  {
+    "course": "NPRE 531",
+    "completed_courses": [
+      "NPRE 431"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "NPRE 531",
+    "completed_courses": [],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "NPRE 431"
+    ]
+  },
+  {
+    "course": "AFRO 410",
+    "completed_courses": [
+      "PSYC 201"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "AFRO 410",
+    "completed_courses": [],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "PSYC 201"
+    ]
+  },
+  {
+    "course": "RST 429",
+    "completed_courses": [
+      "RST 120",
+      "RST 130",
+      "RST 150"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "RST 429",
+    "completed_courses": [
+      "RST 130",
+      "RST 150"
+    ],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "RST 120"
+    ]
+  },
+  {
+    "course": "MATH 402",
+    "completed_courses": [
+      "MATH 241",
+      "MATH 347",
+      "MATH 348"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "MATH 402",
+    "completed_courses": [
+      "MATH 347",
+      "MATH 348"
+    ],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "MATH 241"
+    ]
+  },
+  {
+    "course": "MUS 475",
+    "completed_courses": [
+      "MUS 481"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "MUS 475",
+    "completed_courses": [],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "MUS 481"
+    ]
+  },
+  {
+    "course": "SBC 508",
+    "completed_courses": [
+      "SBC 507"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "SBC 508",
+    "completed_courses": [],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "SBC 507"
+    ]
+  },
+  {
+    "course": "ME 460",
+    "completed_courses": [
+      "ME 340",
+      "ME 360"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "ME 460",
+    "completed_courses": [
+      "ME 360"
+    ],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "ME 340"
+    ]
+  },
+  {
+    "course": "CEE 552",
+    "completed_courses": [
+      "CEE 350",
+      "CEE 434"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "CEE 552",
+    "completed_courses": [
+      "CEE 434"
+    ],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "CEE 350"
+    ]
+  },
+  {
+    "course": "MCB 545",
+    "completed_courses": [
+      "MCB 502"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "MCB 545",
+    "completed_courses": [],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "MCB 502"
+    ]
+  },
+  {
+    "course": "ADV 497",
+    "completed_courses": [
+      "ADV 281"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "ADV 497",
+    "completed_courses": [],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "ADV 281"
+    ]
+  },
+  {
+    "course": "CHEM 544",
+    "completed_courses": [
+      "CHEM 442",
+      "CHEM 444"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "CHEM 544",
+    "completed_courses": [
+      "CHEM 444"
+    ],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "CHEM 442"
+    ]
+  },
+  {
+    "course": "EALC 522",
+    "completed_courses": [
+      "EALC 500",
+      "HIST 520"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "EALC 522",
+    "completed_courses": [
+      "HIST 520"
+    ],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "EALC 500"
+    ]
+  },
+  {
+    "course": "NRES 455",
+    "completed_courses": [
+      "GEOG 479",
+      "NRES 454"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "NRES 455",
+    "completed_courses": [
+      "NRES 454"
+    ],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "GEOG 479"
+    ]
+  },
+  {
+    "course": "HDFS 206",
+    "completed_courses": [
+      "HDFS 105"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "HDFS 206",
+    "completed_courses": [],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "HDFS 105"
+    ]
+  },
+  {
+    "course": "GEOG 412",
+    "completed_courses": [
+      "GEOG 105"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "GEOG 412",
+    "completed_courses": [],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "GEOG 105"
+    ]
+  },
+  {
+    "course": "FSHN 420",
+    "completed_courses": [
+      "FSHN 220",
+      "MCB 450"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "FSHN 420",
+    "completed_courses": [
+      "MCB 450"
+    ],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "FSHN 220"
+    ]
+  },
+  {
+    "course": "ME 200",
+    "completed_courses": [
+      "MATH 241"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "ME 200",
+    "completed_courses": [],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "MATH 241"
+    ]
+  },
+  {
+    "course": "FSHN 472",
+    "completed_courses": [
+      "FSHN 471",
+      "MCB 100"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "FSHN 472",
+    "completed_courses": [
+      "MCB 100"
+    ],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "FSHN 471"
+    ]
+  },
+  {
+    "course": "LING 506",
+    "completed_courses": [
+      "LING 406"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "LING 506",
+    "completed_courses": [],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "LING 406"
+    ]
+  },
+  {
+    "course": "MSE 441",
+    "completed_courses": [
+      "MSE 406"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "MSE 441",
+    "completed_courses": [],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "MSE 406"
+    ]
+  },
+  {
+    "course": "ACCY 556",
+    "completed_courses": [
+      "ACCY 451"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "ACCY 556",
+    "completed_courses": [],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "ACCY 451"
+    ]
+  },
+  {
+    "course": "ANSC 438",
+    "completed_courses": [
+      "ANSC 224"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "ANSC 438",
+    "completed_courses": [],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "ANSC 224"
+    ]
+  },
+  {
+    "course": "ECE 585",
+    "completed_courses": [
+      "ECE 441"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "ECE 585",
+    "completed_courses": [],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "ECE 441"
+    ]
+  },
+  {
+    "course": "CSE 553",
+    "completed_courses": [
+      "CEE 471",
+      "CEE 570",
+      "ME 471",
+      "TAM 551"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "CSE 553",
+    "completed_courses": [
+      "CEE 570",
+      "ME 471",
+      "TAM 551"
+    ],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "CEE 471"
+    ]
+  },
+  {
+    "course": "ITAL 200",
+    "completed_courses": [
+      "ITAL 104"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "ITAL 200",
+    "completed_courses": [],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "ITAL 104"
+    ]
+  },
+  {
+    "course": "AE 312",
+    "completed_courses": [
+      "AE 202",
+      "MATH 285"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "AE 312",
+    "completed_courses": [
+      "MATH 285"
+    ],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "AE 202"
+    ]
+  },
+  {
+    "course": "MSE 457",
+    "completed_courses": [
+      "CHEM 232"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "MSE 457",
+    "completed_courses": [],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "CHEM 232"
+    ]
+  },
+  {
+    "course": "ACE 501",
+    "completed_courses": [
+      "ECON 500",
+      "ECON 506"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "ACE 501",
+    "completed_courses": [
+      "ECON 506"
+    ],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "ECON 500"
+    ]
+  },
+  {
+    "course": "YDSH 102",
+    "completed_courses": [
+      "YDSH 101"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "YDSH 102",
+    "completed_courses": [],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "YDSH 101"
+    ]
+  },
+  {
+    "course": "SE 320",
+    "completed_courses": [
+      "CS 101",
+      "ECE 211",
+      "MATH 285",
+      "TAM 212"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "SE 320",
+    "completed_courses": [
+      "ECE 211",
+      "MATH 285",
+      "TAM 212"
+    ],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "CS 101"
+    ]
+  },
+  {
+    "course": "ME 432",
+    "completed_courses": [
+      "ME 330",
+      "PHYS 212"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "ME 432",
+    "completed_courses": [
+      "PHYS 212"
+    ],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "ME 330"
+    ]
+  },
+  {
+    "course": "ANSC 498",
+    "completed_courses": [
+      "ACES 293",
+      "ACES 298",
+      "ACES 299",
+      "ANSC 293",
+      "ANSC 294",
+      "ANSC 295",
+      "ANSC 299",
+      "ANSC 396",
+      "ANSC 398"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "ANSC 498",
+    "completed_courses": [
+      "ACES 298",
+      "ACES 299",
+      "ANSC 293",
+      "ANSC 294",
+      "ANSC 295",
+      "ANSC 299",
+      "ANSC 396",
+      "ANSC 398"
+    ],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "ACES 293"
+    ]
+  },
+  {
+    "course": "BIOE 302",
+    "completed_courses": [
+      "BIOE 205",
+      "BIOE 206",
+      "CS 101",
+      "MATH 285",
+      "MCB 252"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "BIOE 302",
+    "completed_courses": [
+      "BIOE 206",
+      "CS 101",
+      "MATH 285",
+      "MCB 252"
+    ],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "BIOE 205"
+    ]
+  },
+  {
+    "course": "CW 404",
+    "completed_courses": [
+      "CW 204"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "CW 404",
+    "completed_courses": [],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "CW 204"
+    ]
+  },
+  {
+    "course": "ACE 531",
+    "completed_courses": [
+      "ACE 500",
+      "ECON 500"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "ACE 531",
+    "completed_courses": [
+      "ECON 500"
+    ],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "ACE 500"
+    ]
+  },
+  {
+    "course": "ECON 557",
+    "completed_courses": [
+      "ECON 533",
+      "ECON 534",
+      "MATH 415"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "ECON 557",
+    "completed_courses": [
+      "ECON 534",
+      "MATH 415"
+    ],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "ECON 533"
+    ]
+  },
+  {
+    "course": "PS 526",
+    "completed_courses": [
+      "PS 525"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "PS 526",
+    "completed_courses": [],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "PS 525"
+    ]
+  },
+  {
+    "course": "CI 442",
+    "completed_courses": [
+      "CI 420",
+      "MATH 103"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "CI 442",
+    "completed_courses": [
+      "MATH 103"
+    ],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "CI 420"
+    ]
+  },
+  {
+    "course": "AFRO 598",
+    "completed_courses": [
+      "AFRO 500"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "AFRO 598",
+    "completed_courses": [],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "AFRO 500"
+    ]
+  },
+  {
+    "course": "SOCW 522",
+    "completed_courses": [
+      "SOCW 400"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "SOCW 522",
+    "completed_courses": [],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "SOCW 400"
+    ]
+  },
+  {
+    "course": "GER 299",
+    "completed_courses": [
+      "GER 104"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "GER 299",
+    "completed_courses": [],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "GER 104"
+    ]
+  },
+  {
+    "course": "TAM 335",
+    "completed_courses": [
+      "TAM 212"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "TAM 335",
+    "completed_courses": [],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "TAM 212"
+    ]
+  },
+  {
+    "course": "NRES 403",
+    "completed_courses": [
+      "CEE 330",
+      "CHEM 232",
+      "MATH 220",
+      "MATH 221",
+      "MATH 234",
+      "NRES 351"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "NRES 403",
+    "completed_courses": [
+      "CHEM 232",
+      "MATH 220",
+      "MATH 221",
+      "MATH 234",
+      "NRES 351"
+    ],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "CEE 330"
+    ]
+  },
+  {
+    "course": "MCB 320",
+    "completed_courses": [
+      "MCB 252"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "MCB 320",
+    "completed_courses": [],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "MCB 252"
+    ]
+  },
+  {
+    "course": "LING 591",
+    "completed_courses": [
+      "LING 501",
+      "LING 502"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "LING 591",
+    "completed_courses": [
+      "LING 502"
+    ],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "LING 501"
+    ]
+  },
+  {
+    "course": "PHYS 102",
+    "completed_courses": [
+      "PHYS 101"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "PHYS 102",
+    "completed_courses": [],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "PHYS 101"
+    ]
+  },
+  {
+    "course": "ANTH 408",
+    "completed_courses": [
+      "ANTH 440",
+      "ANTH 443",
+      "ANTH 456"
+    ],
+    "expected_valid_from_csv": true,
+    "validator_valid_from_rdf": true,
+    "missing_prerequisites": []
+  },
+  {
+    "course": "ANTH 408",
+    "completed_courses": [
+      "ANTH 443",
+      "ANTH 456"
+    ],
+    "expected_valid_from_csv": false,
+    "validator_valid_from_rdf": false,
+    "missing_prerequisites": [
+      "ANTH 440"
+    ]
+  }
+]
