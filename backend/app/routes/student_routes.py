@@ -4,6 +4,8 @@ Các route quản lý dữ liệu sinh viên.
 
 from flask import Blueprint, current_app, jsonify, request, session
 
+from backend.app.services.advisor_scope import filter_students
+
 import os
 from threading import Lock
 
@@ -31,7 +33,7 @@ def list_students():
         with _student_list_cache_lock:
             if (_student_list_cache["data"] is not None
                     and _student_list_cache["source"] == data_signature):
-                cached_result = _student_list_cache["data"]
+                cached_result = filter_students(_student_list_cache["data"], key=lambda item: item["academic_class"])
                 return jsonify({
                     "success": True,
                     "data": cached_result,
@@ -77,10 +79,11 @@ def list_students():
             _student_list_cache["source"] = data_signature
             _student_list_cache["data"] = result
 
+        scoped = filter_students(result, key=lambda item: item["academic_class"])
         return jsonify({
             "success": True,
-            "data": result,
-            "total": len(result),
+            "data": scoped,
+            "total": len(scoped),
             "cached": False,
         })
     except Exception as exc:

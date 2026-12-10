@@ -8,6 +8,8 @@ from pathlib import Path
 
 from flask import Blueprint, current_app, jsonify, redirect, render_template, request, session, url_for
 
+from backend.app.services.advisor_scope import filter_students
+
 bp = Blueprint("advisor_role", __name__, url_prefix="/advisor")
 api_bp = Blueprint("advisor_api", __name__, url_prefix="/api/advisor")
 
@@ -192,7 +194,7 @@ def get_stats():
     """Trả về số liệu thống kê tổng quan cho màn hình Dashboard CVHT."""
     try:
         service = current_app.student_data_service
-        students_list = service.get_all_students()
+        students_list = filter_students(service.get_all_students())
         total_students = len(students_list)
         
         analyzer = getattr(current_app, "progress_risk_analyzer", None)

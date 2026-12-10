@@ -45,7 +45,7 @@
     if (window.showToast) {
       window.showToast(text, type);
     } else {
-      alert(text);
+      window.UIDialogs.alert(text);
     }
   };
 
@@ -665,8 +665,52 @@
     renderCoreqChips();
     updateQuickAddDropdowns();
     renderDependencyFlow();
+    renderArchiveBar(course);
     refreshIcons();
   }
+
+  // Thanh lưu trữ / khôi phục học phần (xóa mềm, giữ nguyên lịch sử học của sinh viên)
+  function renderArchiveBar(course) {
+    const root = $('[data-course-detail]');
+    if (!root) return;
+    root.querySelector('[data-course-archive-bar]')?.remove();
+    const archived = Boolean(course.archived);
+    const bar = document.createElement('div');
+    bar.setAttribute('data-course-archive-bar', '');
+    bar.style.cssText = 'display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 14px;margin-bottom:12px;border-radius:10px;border:1px solid ' + (archived ? '#fecaca' : '#e5e7eb') + ';background:' + (archived ? '#fef2f2' : '#f9fafb');
+    bar.innerHTML = `
+      <span>${archived
+        ? '<strong>Đã lưu trữ</strong> — học phần không còn được gợi ý cho sinh viên.'
+        : 'Học phần đang áp dụng.'}</span>
+      <button type="button" class="to-btn ${archived ? 'to-btn--ghost' : 'to-btn--danger'}"
+        data-archive-course="${archived ? 'restore' : 'archive'}" data-course-code="${esc(course.code)}">
+        ${archived ? 'Khôi phục học phần' : 'Lưu trữ học phần'}
+      </button>`;
+    root.prepend(bar);
+  }
+
+  async function toggleCourseArchive(button) {
+    const code = button.dataset.courseCode;
+    const restoring = button.dataset.archiveCourse === 'restore';
+    if (!restoring && !await window.UIDialogs.confirm({ title: 'Lưu trữ học phần?', danger: true, confirmLabel: 'Lưu trữ', message: `Học phần ${code} sẽ không còn được gợi ý cho sinh viên; lịch sử học và quan hệ vẫn được giữ.` })) return;
+    try {
+      const updated = await request(restoring ? `/courses/${encodeURIComponent(code)}/restore` : `/courses/${encodeURIComponent(code)}`,
+        { method: restoring ? 'POST' : 'DELETE' });
+      state.courses = state.courses.map(c => c.code === code ? { ...c, archived: updated.archived } : c);
+      renderCourseDetail(updated);
+      message(restoring ? `Đã khôi phục học phần ${code}.` : `Đã lưu trữ học phần ${code}.`, 'success');
+    } catch (err) {
+      const text = String(err.message || '');
+      message(text.startsWith('COURSE_IN_USE:')
+        ? `Không thể lưu trữ ${code}: đang là tiên quyết của ${text.split(':')[1].replace(/,/g, ', ')}. Hãy gỡ quan hệ trước.`
+        : text, 'error');
+    }
+  }
+
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-archive-course]');
+    if (button) toggleCourseArchive(button);
+  });
 
   // 8. Chọn học phần theo mã
   async function selectCourse(code) {
@@ -1294,6 +1338,9 @@
               </button>
               <div class="to-prog-card__secondary-actions">
                 ${!isArchived ? `
+                  <button type="button" class="to-btn-icon-action" data-apply-program="${esc(p.program_id)}" title="Áp dụng chương trình cho cả lớp">
+                    <i data-lucide="users"></i>
+                  </button>
                   <button type="button" class="to-btn-icon-action" data-edit-program="${esc(p.program_id)}" data-program-name="${esc(p.name)}" title="Cập nhật tên chương trình">
                     <i data-lucide="edit-3"></i>
                   </button>
@@ -2285,7 +2332,7 @@
       const restoreProg = e.target.closest('[data-restore-program]');
       if (restoreProg) {
         const progId = restoreProg.dataset.restoreProgram;
-        if (!confirm(`Kích hoạt lại chương trình đào tạo ${progId}?`)) return;
+        if (!await window.UIDialogs.confirm({ title: 'Kích hoạt lại chương trình?', confirmLabel: 'Kích hoạt', message: `Kích hoạt lại chương trình đào tạo ${progId}?` })) return;
         try {
           await request(`/programs/${encodeURIComponent(progId)}/restore`, { method: 'POST' });
           await loadAll();
@@ -2325,7 +2372,7 @@
         ? `Lưu trữ chương trình đào tạo ${archiveProg.dataset.archiveProgram}?`
         : 'Bạn có chắc chắn muốn thực hiện thao tác này?';
 
-      if (!confirm(confirmMsg)) return;
+      if (!await window.UIDialogs.confirm({ title: 'Xác nhận thao tác', confirmLabel: 'Xác nhận', danger: Boolean(revokeAdv || archiveProg), message: confirmMsg })) return;
 
       try {
         if (removeRel) {
@@ -2360,7 +2407,8 @@
     // 19. Gỡ cố vấn từ bên trong modal chi tiết
     $('[data-remove-current-advisor]')?.addEventListener('click', async () => {
       const row = state.currentClass;
-      if (!row || !row.assignment || !confirm(`Gỡ cố vấn của lớp ${row.academic_class}?`)) return;
+      if (!row || !row.assignment) return;
+      if (!await window.UIDialogs.confirm({ title: 'Gỡ cố vấn?', danger: true, confirmLabel: 'Gỡ cố vấn', message: `Gỡ cố vấn của lớp ${row.academic_class}?` })) return;
 
       try {
         await request('/advisor-assignments', {

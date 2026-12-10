@@ -59,6 +59,7 @@
     <script defer src="{{ url_for('static', filename='components/badge/badge.js') }}"></script>
     <script defer src="{{ url_for('static', filename='components/breadcrumb/breadcrumb.js') }}"></script>
     <script defer src="{{ url_for('static', filename='components/loading/loading.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/ui-dialogs.js', v='1') }}"></script>
     <script defer src="{{ url_for('static', filename='js/table-pagination.js') }}"></script>
     <script defer src="{{ url_for('static', filename='js/form-drafts.js') }}"></script>
     <script defer src="{{ url_for('static', filename='js/instant-api-cache.js') }}"></script>
@@ -75,7 +76,7 @@
     {% if session.get("role") %}
     <nav class="app-navbar" aria-label="Điều hướng chính">
         <div class="app-navbar__inner">
-            <a class="app-navbar__brand" href="{{ url_for('student_role.dashboard') if session.get('role') == 'student' else (url_for('advisor_role.dashboard') if session.get('role') == 'advisor' else '/training-office') }}">
+            <a class="app-navbar__brand" href="{{ url_for('student_role.dashboard') if session.get('role') == 'student' else (url_for('advisor_role.dashboard') if session.get('role') == 'advisor' else ('/admin' if session.get('role') == 'admin' else '/training-office')) }}">
                 <img src="{{ url_for('static', filename='images/Logo_NTU.png') }}" alt="NTU">
                 <span class="app-navbar__brand-copy">
                     <strong>Hệ thống gợi ý kế hoạch học tập</strong>

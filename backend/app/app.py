@@ -5,6 +5,7 @@
 from datetime import datetime
 import logging
 import os
+import re
 import sys
 import time
 
@@ -19,6 +20,7 @@ from backend.app.services.progress_risk_analyzer import ProgressRiskAnalyzer
 from backend.app.services.recommendation_engine import RecommendationEngine
 from backend.app.services.student_data_service import StudentDataService
 from backend.app.services.training_office_service import TrainingOfficeService
+from backend.app.services.admin_account_service import AdminAccountService
 
 
 def create_app():
@@ -94,6 +96,7 @@ def create_app():
 
     app.explanation_generator = ExplanationGenerator()
     app.progress_risk_analyzer = ProgressRiskAnalyzer(app.recommendation_engine)
+    app.admin_account_service = AdminAccountService(os.path.join(Config.BASE_DIR, "data", "accounts.json"), os.path.join(Config.BASE_DIR, "data", "admin_audit.json"))
     app.training_office_service = TrainingOfficeService(Config.ONTOLOGY_PATH, os.path.join(Config.BASE_DIR, "data"), Config.AGENT_RUN_STORE)
 
     def reload_ontology_services():
@@ -107,6 +110,7 @@ def create_app():
 
     # Đăng ký các blueprint cho API.
     from backend.app.routes import (
+        admin_routes,
         advisor_role_routes,
         agent_routes,
         auth_routes,
@@ -124,6 +128,38 @@ def create_app():
     app.register_blueprint(advisor_role_routes.api_bp)
     app.register_blueprint(agent_routes.bp)
     app.register_blueprint(training_office_routes.bp)
+    app.register_blueprint(admin_routes.bp)
+
+    advisor_student_paths = (
+        re.compile(r"^/api/students/([^/]+)$"),
+        re.compile(r"^/api/advisor/(?:consultations|risk-analysis)/([^/]+)$"),
+        re.compile(r"^/students/([^/]+)/[^/]+$"),
+    )
+    advisor_body_paths = {
+        "/api/recommendations", "/api/recommend", "/api/agent/recommendations",
+        "/api/advisor/validate-plan", "/api/advisor/consultations", "/api/advisor/evaluations",
+    }
+    student_catalog_names = {"courses", "majors", "specializations", "cohorts", "next-id", "academic-classes"}
+
+    def advisor_scope_denied(path):
+        """Cố vấn chỉ được thao tác trên sinh viên thuộc lớp được Phòng Đào tạo phân công."""
+        from backend.app.services.advisor_scope import class_in_scope
+        student_id = None
+        for pattern in advisor_student_paths:
+            match = pattern.match(path)
+            if match and match.group(1) not in student_catalog_names | {"new"}:
+                student_id = match.group(1)
+                break
+        if student_id is None and path in advisor_body_paths and request.method in {"POST", "PUT"}:
+            student_id = str((request.get_json(silent=True) or {}).get("student_id") or "").strip() or None
+        if student_id is None:
+            return None
+        student = app.student_data_service.get_student(student_id)
+        if student is None or class_in_scope(student.academic_class):
+            return None
+        if path.startswith("/api/"):
+            return jsonify({"success": False, "error": "Sinh viên này không thuộc lớp bạn được phân công phụ trách."}), 403
+        return redirect(url_for("advisor_role.students"))
 
     @app.before_request
     def enforce_role_access():
@@ -141,14 +177,27 @@ def create_app():
         if (path == "/advisor" or path.startswith("/advisor/")) and role != "advisor":
             return redirect(url_for("index"))
 
+        if path == "/admin" or path.startswith("/admin/"):
+            if role != "admin":
+                return redirect(url_for("index"))
+
+        if role == "advisor":
+            denied = advisor_scope_denied(path)
+            if denied is not None:
+                return denied
+
         if not path.startswith("/api/"):
             return None
         if path.startswith("/api/auth/") or path == "/api/health":
             return None
-        if path.startswith("/api/training-office/") and role != "training_office":
-            return jsonify({"success": False, "error": "Chỉ Phòng Đào tạo được phép truy cập."}), 403
-        if role not in {"student", "advisor", "training_office"}:
+        if path.startswith("/api/training-office/") and role not in {"training_office", "admin"}:
+            return jsonify({"success": False, "error": "Chỉ Phòng Đào tạo hoặc quản trị viên được phép truy cập."}), 403
+        if role not in {"student", "advisor", "training_office", "admin"}:
             return jsonify({"success": False, "error": "Bạn cần đăng nhập để truy cập tài nguyên này."}), 401
+        if path.startswith("/api/admin/") and role != "admin":
+            return jsonify({"success": False, "error": "Chỉ quản trị viên được phép truy cập."}), 403
+        if role == "admin" and not path.startswith(("/api/admin/", "/api/training-office/")):
+            return jsonify({"success": False, "error": "Quản trị viên chỉ được dùng chức năng quản trị tài khoản và chương trình đào tạo."}), 403
         if path.startswith("/api/advisor/") and role != "advisor":
             return jsonify({"success": False, "error": "Chỉ cố vấn học tập được phép truy cập."}), 403
         if path.startswith("/api/students") and role == "student":
@@ -176,6 +225,8 @@ def create_app():
             return redirect(url_for("advisor_role.dashboard"))
         if session.get("role") == "training_office":
             return redirect("/training-office")
+        if session.get("role") == "admin":
+            return redirect("/admin")
         return render_template("index.html")
 
     @app.route("/register")
@@ -190,19 +241,64 @@ def create_app():
             return redirect(url_for("index"))
         return render_template("account.html")
 
+    ADMIN_SECTIONS = {
+        "students": ("Tài khoản sinh viên", "Tạo tài khoản đăng nhập cho sinh viên, xem thông tin, khóa hoặc mở khóa."),
+        "advisors": ("Cố vấn học tập", "Tạo tài khoản cố vấn, xem thông tin, khóa hoặc mở khóa."),
+        "training-office": ("Phòng đào tạo", "Tạo tài khoản Phòng đào tạo, xem thông tin, khóa hoặc mở khóa."),
+    }
+
+    @app.route("/admin")
+    def admin_page():
+        if session.get("role") != "admin":
+            return redirect(url_for("index"))
+        service = app.admin_account_service
+        students = admin_routes._students()
+        counts = {
+            "students": len(students),
+            "advisors": service.list_staff("advisor")["summary"]["total"],
+            "training_office": service.list_staff("training_office")["summary"]["total"],
+            "classes": len({s["academic_class"] for s in students} - {"Chưa xếp lớp", ""}),
+            "programs": len([p for p in app.training_office_service.list_programs() if not p["archived"]]),
+        }
+        return render_template("admin/dashboard.html", section="home", counts=counts)
+
+    @app.route("/admin/<section>")
+    def admin_section_page(section):
+        if session.get("role") != "admin":
+            return redirect(url_for("index"))
+        if section not in ADMIN_SECTIONS:
+            abort(404)
+        title, description = ADMIN_SECTIONS[section]
+        return render_template("admin/dashboard.html", section=section, section_title=title, section_description=description,
+                               staff_role={"advisors": "advisor", "training-office": "training_office"}.get(section))
+
     @app.route("/training-office")
     def training_office_page():
         if session.get("role") != "training_office":
             return redirect(url_for("index"))
-        return render_template("training_office/dashboard.html", workspace="home")
+        students = app.student_data_service.get_all_students()
+        classes = {str(st.academic_class).strip() for st in students} - {"Chưa xếp lớp", ""}
+        advised = {str(row.get("academic_class") or "").strip() for row in app.training_office_service.assignments()}
+        home_stats = {
+            "students": len(students),
+            "classes": len(classes),
+            "unassigned_students": sum(1 for st in students if str(st.academic_class).strip() in {"Chưa xếp lớp", ""}),
+            "classes_without_advisor": len(classes - advised),
+        }
+        now = datetime.now()
+        weekdays = ["Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ nhật"]
+        return render_template("training_office/dashboard.html", workspace="home", home_stats=home_stats,
+                               home_date=f"{weekdays[now.weekday()]}, {now.strftime('%d/%m/%Y')}")
 
     @app.route("/training-office/<workspace>")
     def training_office_workspace(workspace):
-        if session.get("role") != "training_office":
+        if session.get("role") not in {"training_office", "admin"}:
             return redirect(url_for("index"))
         pages = {
             "relations": ("Quản lý học phần", "Tra cứu, cập nhật tín chỉ và các quan hệ học phần trong ontology."),
             "programs": ("Chương trình đào tạo", "Tạo, cập nhật và lưu trữ chương trình đào tạo."),
+            "students": (("Xếp lớp sinh viên", "Xếp sinh viên vào lớp hành chính hoặc chuyển lớp; xem bảng điểm.") if session.get("role") == "admin"
+                         else ("Tra cứu sinh viên", "Tìm kiếm sinh viên, xem lớp hành chính và bảng điểm.")),
             "assignments": ("Phân công cố vấn", "Quản lý cố vấn phụ trách theo lớp hành chính."),
         }
         if workspace not in pages:

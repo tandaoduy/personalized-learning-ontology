@@ -131,6 +131,15 @@ class EligibilityMixin:
                 )
                 continue
 
+            if info.get("archived"):
+                exclude_course(
+                    code,
+                    info,
+                    ["archived_course"],
+                    ["học phần đã được Phòng Đào tạo lưu trữ, không còn mở đăng ký"],
+                )
+                continue
+
             # 1. Chưa đạt
             if code in passed_courses:
                 exclude_course(

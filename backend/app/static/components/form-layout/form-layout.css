@@ -82,3 +82,33 @@
         grid-template-columns: 1fr;
     }
 }
+
+.ui-field__password {
+    position: relative;
+}
+
+.ui-field__password input {
+    padding-right: 3rem;
+}
+
+.ui-field__eye {
+    position: absolute;
+    top: 50%;
+    right: 0.6rem;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.2rem;
+    height: 2.2rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: transparent;
+    color: #6b7280;
+    cursor: pointer;
+}
+
+.ui-field__eye:hover {
+    color: #2563eb;
+    background: #f3f4f6;
+}

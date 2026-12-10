@@ -490,6 +490,27 @@ class StudentDataService:
 
         self._write_json_source(updated_data)
 
+    def set_academic_class(self, student_ids: List[str], academic_class: str) -> List[str]:
+        """Đổi lớp hành chính cho nhiều sinh viên mà không đụng tới các trường khác."""
+        wanted = {self._normalize_student_id(str(sid)) for sid in student_ids}
+        with open(self.json_path, "r", encoding="utf-8") as file:
+            records = json.load(file)
+
+        updated: List[str] = []
+        for item in records:
+            raw_id = item.get("student_id", item.get("mã sinh viên", item.get("ma sinh vien", item.get("id"))))
+            if raw_id and self._normalize_student_id(str(raw_id)) in wanted:
+                item["academic_class"] = academic_class
+                updated.append(self._normalize_student_id(str(raw_id)))
+
+        missing = wanted - set(updated)
+        if missing:
+            raise ValueError("STUDENT_NOT_FOUND:" + ",".join(sorted(missing)))
+
+        self._write_json_source(records)
+        self._students_cache = None
+        return sorted(updated)
+
     def _write_json_source(self, data: List[Dict[str, Any]]) -> None:
         """Write the mutable profile source under the same lock used by Confirm."""
         with exclusive_source_lock(self.json_path):

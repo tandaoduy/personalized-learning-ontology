@@ -16,7 +16,7 @@
             </div>
             <div>
                 <h2>{{ session.get("display_name", session.get("username")) }}</h2>
-                <p>{{ "Sinh viên" if session.get("role") == "student" else "Cố vấn học tập" }}</p>
+                <p>{{ {"student": "Sinh viên", "advisor": "Cố vấn học tập", "training_office": "Phòng Đào tạo", "admin": "Quản trị viên"}.get(session.get("role"), "Người dùng") }}</p>
             </div>
             <dl>
                 <div>
@@ -25,7 +25,7 @@
                 </div>
                 <div>
                     <dt>Vai trò</dt>
-                    <dd>{{ "Sinh viên" if session.get("role") == "student" else "Cố vấn học tập" }}</dd>
+                    <dd>{{ {"student": "Sinh viên", "advisor": "Cố vấn học tập", "training_office": "Phòng Đào tạo", "admin": "Quản trị viên"}.get(session.get("role"), "Người dùng") }}</dd>
                 </div>
             </dl>
         </aside>
@@ -59,7 +59,7 @@
             </div>
 
             <div class="account-page__actions">
-                <a class="ui-btn ui-btn--secondary" href="{{ '/student' if session.get('role') == 'student' else '/advisor' }}">Quay lại</a>
+                <a class="ui-btn ui-btn--secondary" href="{{ {'student': '/student', 'advisor': '/advisor', 'training_office': '/training-office', 'admin': '/admin'}.get(session.get('role'), '/') }}">Quay lại</a>
                 <button class="ui-btn" type="submit">Lưu thay đổi</button>
             </div>
         </form>

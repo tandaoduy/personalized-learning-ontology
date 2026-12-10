@@ -111,7 +111,8 @@ class TrainingOfficeService:
             code = str(graph.value(course, BASE.courseCode) or "").strip().upper()
             if code:
                 rows.append({"code": code, "name": str(graph.value(course, BASE.courseName) or "").strip(),
-                             "credits": float(graph.value(course, BASE.credit) or 0)})
+                             "credits": float(graph.value(course, BASE.credit) or 0),
+                             "archived": str(graph.value(course, BASE.isArchived) or "false").lower() == "true"})
         self._course_cache = sorted(rows, key=lambda item: item["code"])
         self._write_json(self.course_catalog_path, self._course_cache)
         return self._course_cache
@@ -152,7 +153,8 @@ class TrainingOfficeService:
                 "corequisites": corequisites, "required_by": required_by, "prerequisite_chain": chain,
                 "course_type": course_type, "recommended_semester": semester_text.removeprefix("Semester") or None,
                 "open_semester_type": int(graph.value(course, BASE.openSemesterType) or 0) or None,
-                "curriculum": curriculum}
+                "curriculum": curriculum,
+                "archived": str(graph.value(course, BASE.isArchived) or "false").lower() == "true"}
 
     def course_form_options(self) -> dict:
         """Ontology-backed choices required to create a complete Course individual."""
@@ -246,6 +248,30 @@ class TrainingOfficeService:
         self._course_cache = sorted(catalog, key=lambda item: item["code"])
         self._write_json(self.course_catalog_path, self._course_cache)
         return detail
+
+    def _set_course_archived(self, actor: str, course_code: str, archived: bool) -> dict:
+        graph = self._graph(); course = self._course(graph, course_code)
+        code = str(graph.value(course, BASE.courseCode)).strip().upper()
+        if archived:
+            dependents = sorted({str(graph.value(node, BASE.courseCode)).strip().upper()
+                                 for node in graph.subjects(BASE.hasPrerequisiteCourse, course)
+                                 if str(graph.value(node, BASE.isArchived) or "false").lower() != "true"})
+            if dependents:
+                raise ValueError("COURSE_IN_USE:" + ",".join(dependents))
+        graph.set((course, BASE.isArchived, Literal(archived)))
+        self._publish(graph, actor, "course_archived" if archived else "course_restored", {"course_code": code})
+        detail = self.course_detail(code)
+        catalog = [detail if row.get("code") == code else row for row in self._json(self.course_catalog_path, [])]
+        if not any(row.get("code") == code for row in catalog): catalog.append(detail)
+        self._course_cache = sorted(catalog, key=lambda item: item["code"])
+        self._write_json(self.course_catalog_path, self._course_cache)
+        return detail
+
+    def archive_course(self, actor: str, course_code: str) -> dict:
+        return self._set_course_archived(actor, course_code, True)
+
+    def restore_course(self, actor: str, course_code: str) -> dict:
+        return self._set_course_archived(actor, course_code, False)
 
     def set_relation(self, actor: str, relation: str, course_code: str, related_course_code: str, enabled: bool) -> dict:
         if relation not in {"prerequisite", "corequisite"}: raise ValueError("INVALID_RELATION")
@@ -395,6 +421,46 @@ class TrainingOfficeService:
         graph = self._graph(); node = self._program(graph, str(program_id).strip())
         graph.set((node, BASE.isArchived, Literal(False)))
         return self._publish(graph, actor, "program_restored", {"program_id": str(program_id).strip().upper()})
+
+    UNASSIGNED_CLASS = "Chưa xếp lớp"
+    CLASS_PATTERN = re.compile(r"[0-9A-Za-z][0-9A-Za-z._\- ]{1,31}")
+
+    def _audit(self, actor: str, action: str, payload: dict) -> None:
+        audit = self._json(self.audit_path, [])
+        audit.append({"at": datetime.now(timezone.utc).isoformat(), "actor": actor, "action": action, "payload": payload})
+        self._write_json(self.audit_path, audit)
+
+    def assign_students_to_class(self, actor: str, student_service, academic_class, student_ids) -> dict:
+        """Xếp (hoặc bỏ xếp, nếu lớp trống) một nhóm sinh viên vào lớp hành chính."""
+        target = str(academic_class or "").strip() or self.UNASSIGNED_CLASS
+        if target != self.UNASSIGNED_CLASS and not self.CLASS_PATTERN.fullmatch(target):
+            raise ValueError("INVALID_CLASS_CODE")
+        ids = [str(sid).strip() for sid in (student_ids or []) if str(sid).strip()]
+        if not ids or len(ids) > 500: raise ValueError("STUDENT_IDS_REQUIRED")
+        previous = {sid: (student_service.get_student(sid).academic_class if student_service.get_student(sid) else None) for sid in ids}
+        updated = student_service.set_academic_class(ids, target)
+        record = {"academic_class": target, "student_ids": updated,
+                  "previous_classes": {sid: previous.get(sid) for sid in updated if previous.get(sid)}}
+        self._audit(actor, "students_class_assigned", record)
+        return record
+
+    def apply_program_to_class(self, actor: str, program_id: str, academic_class: str) -> dict:
+        """Gán CTĐT cho một lớp hành chính và mọi sinh viên thuộc lớp đó trong ontology (followsTrainingProgram)."""
+        academic_class = str(academic_class or "").strip()
+        if not self.CLASS_PATTERN.fullmatch(academic_class): raise ValueError("INVALID_CLASS_CODE")
+        graph = self._graph()
+        program = self._program(graph, program_id)
+        if str(graph.value(program, BASE.isArchived) or "false").lower() == "true": raise ValueError("PROGRAM_ARCHIVED")
+        class_node = BASE["Class_" + re.sub(r"[^A-Za-z0-9]", "_", academic_class)]
+        if (class_node, None, None) not in graph and (None, BASE.belongsToAcademicClass, class_node) not in graph:
+            raise ValueError("CLASS_NOT_FOUND")
+        members = sorted(set(graph.subjects(BASE.belongsToAcademicClass, class_node)), key=str)
+        for node in [class_node, *members]:
+            graph.set((node, BASE.followsTrainingProgram, program))
+        prog_code = str(graph.value(program, BASE.programCode) or program).split("#")[-1]
+        record = {"program_id": prog_code, "academic_class": academic_class, "students_updated": len(members)}
+        self._publish(graph, actor, "program_applied_to_class", record)
+        return record
 
     def assignments(self) -> list[dict]: return self._json(self.assignment_path, [])
 

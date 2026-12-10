@@ -92,7 +92,7 @@
             const result = await response.json();
             if (!response.ok || !result.authenticated) return;
 
-            const dashboardUrl = result.data.role === "advisor" ? "/advisor/dashboard" : "/student/dashboard";
+            const dashboardUrl = { advisor: "/advisor/dashboard", training_office: "/training-office", admin: "/admin" }[result.data.role] || "/student/dashboard";
             const accountName = result.data.display_name || result.data.username || "tài khoản hiện tại";
             const returnToDashboard = () => window.location.replace(dashboardUrl);
             const logout = async () => {

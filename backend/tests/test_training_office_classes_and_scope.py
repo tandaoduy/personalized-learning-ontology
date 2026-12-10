@@ -1,0 +1,160 @@
+import json
+import shutil
+
+import pytest
+from rdflib import Graph, Literal, Namespace, RDF
+
+from backend.app.app import app
+from backend.app.config import Config
+from backend.app.services.student_data_service import StudentDataService
+from backend.app.services.training_office_service import TrainingOfficeService
+
+BASE = Namespace("http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#")
+
+
+def _service_with_courses(tmp_path):
+    graph = Graph()
+    for code in ("INT101", "INT102"):
+        node = BASE[code]
+        graph.add((node, RDF.type, BASE.Course))
+        graph.add((node, BASE.courseCode, Literal(code)))
+        graph.add((node, BASE.courseName, Literal(code)))
+        graph.add((node, BASE.credit, Literal(3.0)))
+    graph.add((BASE["INT102"], BASE.hasPrerequisiteCourse, BASE["INT101"]))
+    ontology = tmp_path / "ontology.rdf"
+    graph.serialize(ontology, format="xml")
+    return TrainingOfficeService(ontology, tmp_path / "data", tmp_path / "artifacts")
+
+
+def test_course_archive_blocked_while_active_course_requires_it(tmp_path):
+    service = _service_with_courses(tmp_path)
+    with pytest.raises(ValueError, match="COURSE_IN_USE:INT102"):
+        service.archive_course("admin", "INT101")
+
+
+def test_course_archive_and_restore(tmp_path):
+    service = _service_with_courses(tmp_path)
+    assert service.archive_course("admin", "INT102")["archived"] is True
+    assert service.archive_course("admin", "INT101")["archived"] is True
+    assert service.restore_course("admin", "INT101")["archived"] is False
+    actions = [row["action"] for row in json.loads(service.audit_path.read_text(encoding="utf-8"))]
+    assert actions == ["course_archived", "course_archived", "course_restored"]
+
+
+def test_assign_students_to_class_updates_source_and_audits(tmp_path):
+    source = json.loads(open(Config.STUDENT_DATA_JSON, encoding="utf-8").read())[:2]
+    path = tmp_path / "students.json"
+    path.write_text(json.dumps(source, ensure_ascii=False), encoding="utf-8")
+    students = StudentDataService(str(path), str(tmp_path / "none.csv"))
+    service = _service_with_courses(tmp_path)
+    ids = [row["student_id"] for row in source]
+
+    record = service.assign_students_to_class("admin", students, "70.TEST-1", ids)
+
+    assert record["academic_class"] == "70.TEST-1"
+    assert {students.get_student(i).academic_class for i in ids} == {"70.TEST-1"}
+    service.assign_students_to_class("admin", students, "", ids[:1])
+    assert students.get_student(ids[0]).academic_class == "Chưa xếp lớp"
+
+
+def test_assign_students_rejects_bad_input(tmp_path):
+    service = _service_with_courses(tmp_path)
+    with pytest.raises(ValueError, match="INVALID_CLASS_CODE"):
+        service.assign_students_to_class("admin", None, "<script>", ["SV001"])
+    with pytest.raises(ValueError, match="STUDENT_IDS_REQUIRED"):
+        service.assign_students_to_class("admin", None, "70.TEST-1", [])
+
+
+@pytest.fixture
+def advisor_client(monkeypatch):
+    students = app.student_data_service.get_all_students()
+    mine = students[0]
+    other = next(s for s in students if s.academic_class != mine.academic_class)
+    monkeypatch.setattr(app.training_office_service, "assignments",
+                        lambda: [{"advisor_username": "CV_TEST", "academic_class": mine.academic_class}])
+    client = app.test_client()
+    with client.session_transaction() as sess:
+        sess["role"], sess["username"] = "advisor", "CV_TEST"
+    return client, mine, other
+
+
+def test_advisor_only_reads_students_of_assigned_classes(advisor_client):
+    client, mine, other = advisor_client
+    assert client.get(f"/api/students/{mine.student_id}").status_code == 200
+    assert client.get(f"/api/students/{other.student_id}").status_code == 403
+    assert client.get(f"/api/advisor/risk-analysis/{other.student_id}").status_code == 403
+    assert client.post("/api/recommendations", json={"student_id": other.student_id}).status_code == 403
+
+
+def test_advisor_student_list_is_filtered_by_class(advisor_client):
+    client, mine, _ = advisor_client
+    rows = client.get("/api/students").get_json()["data"]
+    assert rows and {row["academic_class"] for row in rows} == {mine.academic_class}
+
+
+def test_advisor_without_assignment_sees_nothing(monkeypatch):
+    monkeypatch.setattr(app.training_office_service, "assignments", lambda: [])
+    client = app.test_client()
+    with client.session_transaction() as sess:
+        sess["role"], sess["username"] = "advisor", "CV_NONE"
+    assert client.get("/api/students").get_json()["data"] == []
+
+
+def _program_service(tmp_path):
+    graph = Graph()
+    graph.add((BASE["P1"], RDF.type, BASE.TrainingProgram)); graph.add((BASE["P1"], BASE.programCode, Literal("P1")))
+    graph.add((BASE["P2"], RDF.type, BASE.TrainingProgram)); graph.add((BASE["P2"], BASE.programCode, Literal("P2")))
+    graph.add((BASE["P2"], BASE.isArchived, Literal(True)))
+    graph.add((BASE["Class_65_A_1"], RDF.type, BASE.AcademicClass))
+    for sid in ("SV_1", "SV_2"):
+        graph.add((BASE[sid], BASE.belongsToAcademicClass, BASE["Class_65_A_1"]))
+    graph.add((BASE["SV_3"], BASE.belongsToAcademicClass, BASE["Class_65_B_1"]))
+    ontology = tmp_path / "ontology.rdf"
+    graph.serialize(ontology, format="xml")
+    return TrainingOfficeService(ontology, tmp_path / "data", tmp_path / "artifacts")
+
+
+def test_apply_program_to_class_reaches_all_class_students_only(tmp_path):
+    service = _program_service(tmp_path)
+    record = service.apply_program_to_class("pdt", "P1", "65.A-1")
+    assert record == {"program_id": "P1", "academic_class": "65.A-1", "students_updated": 2}
+    graph = service._graph()
+    followers = {str(s).split("#")[-1] for s in graph.subjects(BASE.followsTrainingProgram, BASE["P1"])}
+    assert followers == {"Class_65_A_1", "SV_1", "SV_2"}
+    assert service.assignments() == [] and json.loads(service.audit_path.read_text(encoding="utf-8"))[-1]["action"] == "program_applied_to_class"
+
+
+def test_apply_program_rejects_archived_unknown_class_and_bad_code(tmp_path):
+    service = _program_service(tmp_path)
+    with pytest.raises(ValueError, match="PROGRAM_ARCHIVED"):
+        service.apply_program_to_class("pdt", "P2", "65.A-1")
+    with pytest.raises(ValueError, match="CLASS_NOT_FOUND"):
+        service.apply_program_to_class("pdt", "P1", "99.X-9")
+    with pytest.raises(ValueError, match="INVALID_CLASS_CODE"):
+        service.apply_program_to_class("pdt", "P1", "<x>")
+
+
+def _role_client(role):
+    client = app.test_client()
+    with client.session_transaction() as sess:
+        sess["role"], sess["username"] = role, "tester"
+    return client
+
+
+def test_only_admin_can_assign_students_to_classes():
+    body = {"academic_class": "70.T-1", "student_ids": ["SV001"]}
+    resp = _role_client("training_office").put("/api/training-office/students/academic-class", json=body)
+    assert resp.status_code == 403 and resp.get_json()["error"] == "ADMIN_ROLE_REQUIRED"
+    assert _role_client("advisor").put("/api/training-office/students/academic-class", json=body).status_code == 403
+
+
+def test_training_office_can_search_students_and_view_grades():
+    client = _role_client("training_office")
+    rows = client.get("/api/training-office/students").get_json()["data"]
+    assert rows
+    detail = client.get("/api/training-office/students/" + rows[0]["student_id"])
+    assert detail.status_code == 200
+    data = detail.get_json()["data"]
+    assert data["grades"] and {"course_code", "grade", "status"} <= set(data["grades"][0])
+    assert client.get("/api/training-office/students/NOPE999").status_code == 404
+    assert _role_client("student").get("/api/training-office/students/SV001").status_code == 403

@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}{{ section_title ~ ' | ' if section != 'home' }}Quản trị viên{% endblock %}
+{% block main_class %}training-office-main mx-auto w-full px-4 py-6 sm:px-6 lg:px-8{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/training-office.css', v='13') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-large.css', v='12') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-home.css', v='17') }}">
+{% endblock %}
+{% block content %}
+<section class="to-dashboard" data-admin-accounts data-section="{{ section }}" data-staff-role="{{ staff_role or '' }}">
+{% if section == 'home' %}
+  <header class="toh-banner">
+    <div>
+      <p class="toh-banner__date"><i data-lucide="shield-check"></i> Quản trị viên</p>
+      <h1>Quản trị hệ thống</h1>
+      <p>Quản lý tài khoản, lớp học, chương trình đào tạo và phân công cố vấn. Chọn một mục để bắt đầu.</p>
+    </div>
+  </header>
+
+  <h2 class="toh-group">Tài khoản người dùng</h2>
+  <nav class="toh-cards toh-cards--three" aria-label="Quản lý tài khoản">
+    <a class="toh-card" href="/admin/students">
+      <span class="toh-card__icon toh-blue"><i data-lucide="graduation-cap"></i></span>
+      <h3>Sinh viên</h3><p>Tạo tài khoản đăng nhập, xem thông tin, khóa hoặc mở khóa.</p>
+      <span class="toh-card__count">{{ counts.students }} sinh viên</span>
+      <span class="toh-card__go">Quản lý <i data-lucide="arrow-right"></i></span>
+    </a>
+    <a class="toh-card" href="/admin/advisors">
+      <span class="toh-card__icon toh-green"><i data-lucide="user-round-check"></i></span>
+      <h3>Cố vấn học tập</h3><p>Tạo tài khoản cố vấn và quản lý trạng thái đăng nhập.</p>
+      <span class="toh-card__count">{{ counts.advisors }} cố vấn</span>
+      <span class="toh-card__go">Quản lý <i data-lucide="arrow-right"></i></span>
+    </a>
+    <a class="toh-card" href="/admin/training-office">
+      <span class="toh-card__icon toh-amber"><i data-lucide="building-2"></i></span>
+      <h3>Phòng đào tạo</h3><p>Tạo tài khoản Phòng đào tạo và quản lý trạng thái đăng nhập.</p>
+      <span class="toh-card__count">{{ counts.training_office }} tài khoản</span>
+      <span class="toh-card__go">Quản lý <i data-lucide="arrow-right"></i></span>
+    </a>
+  </nav>
+
+  <h2 class="toh-group">Đào tạo</h2>
+  <nav class="toh-cards" aria-label="Quản lý đào tạo">
+    <a class="toh-card" href="/training-office/students">
+      <span class="toh-card__icon toh-violet"><i data-lucide="user-plus"></i></span>
+      <h3>Xếp lớp sinh viên</h3><p>Xếp sinh viên vào lớp hành chính, chuyển lớp, xem bảng điểm.</p>
+      <span class="toh-card__count">{{ counts.classes }} lớp</span>
+      <span class="toh-card__go">Quản lý <i data-lucide="arrow-right"></i></span>
+    </a>
+    <a class="toh-card" href="/training-office/programs">
+      <span class="toh-card__icon toh-blue"><i data-lucide="book-open-check"></i></span>
+      <h3>Chương trình đào tạo</h3><p>Tạo, cập nhật, lưu trữ chương trình và áp dụng cho lớp.</p>
+      <span class="toh-card__count">{{ counts.programs }} đang áp dụng</span>
+      <span class="toh-card__go">Quản lý <i data-lucide="arrow-right"></i></span>
+    </a>
+    <a class="toh-card" href="/training-office/relations">
+      <span class="toh-card__icon toh-rose"><i data-lucide="network"></i></span>
+      <h3>Học phần</h3><p>Tra cứu, cập nhật tín chỉ và quan hệ tiên quyết, song hành.</p>
+      <span class="toh-card__go">Quản lý <i data-lucide="arrow-right"></i></span>
+    </a>
+    <a class="toh-card" href="/training-office/assignments">
+      <span class="toh-card__icon toh-green"><i data-lucide="users-round"></i></span>
+      <h3>Phân công cố vấn</h3><p>Chọn cố vấn phụ trách cho từng lớp hành chính.</p>
+      <span class="toh-card__go">Quản lý <i data-lucide="arrow-right"></i></span>
+    </a>
+  </nav>
+{% else %}
+  <header class="toh-banner toh-banner--page">
+    <div>
+      <a class="toh-back" href="/admin"><i data-lucide="arrow-left"></i> Quản trị</a>
+      <h1>{{ section_title }}</h1>
+      <p>{{ section_description }}</p>
+    </div>
+  </header>
+
+  {% if section == 'students' %}
+  <section class="toh-students">
+    <div class="toh-students__head"><h2>Danh sách sinh viên</h2><p data-ac-summary>Đang tải...</p></div>
+    <div class="toh-toolbar">
+      <input type="search" data-ac-search placeholder="Tìm theo mã hoặc tên sinh viên..." autocomplete="off">
+      <select data-ac-filter aria-label="Lọc theo trạng thái">
+        <option value="">Tất cả trạng thái</option>
+        <option value="active">Đang hoạt động</option><option value="disabled">Đã khóa</option>
+      </select>
+      <span class="toh-toolbar__spacer"></span>
+      <button type="button" class="toh-tbtn toh-tbtn--primary" data-ac-add><i data-lucide="user-plus"></i> Thêm sinh viên</button>
+    </div>
+    <div class="toh-tablewrap ui-table-wrap"><div class="ui-table-scroll">
+      <table class="ui-table">
+        <thead><tr><th>Mã SV</th><th>Họ tên</th><th>Lớp</th><th>Trạng thái</th><th style="width:130px;text-align:center">Thao tác</th></tr></thead>
+        <tbody data-ac-rows></tbody>
+      </table>
+    </div></div>
+  </section>
+  {% else %}
+  <section class="toh-students" data-staff-panel="{{ staff_role }}">
+    <div class="toh-students__head"><h2>{{ section_title }}</h2><p data-sf-summary>Đang tải...</p></div>
+    <div class="toh-toolbar">
+      <input type="search" data-sf-search placeholder="Tìm theo mã đăng nhập hoặc họ tên..." autocomplete="off">
+      <span class="toh-toolbar__spacer"></span>
+      <button type="button" class="toh-tbtn toh-tbtn--primary" data-sf-add>Thêm tài khoản</button>
+    </div>
+    <div class="toh-tablewrap ui-table-wrap"><div class="ui-table-scroll">
+      <table class="ui-table">
+        <thead><tr><th>Mã đăng nhập</th><th>Họ tên</th><th>Trạng thái</th><th style="width:130px;text-align:center">Thao tác</th></tr></thead>
+        <tbody data-sf-rows></tbody>
+      </table>
+    </div></div>
+  </section>
+  {% endif %}
+{% endif %}
+</section>
+{% if section != 'home' %}
+<script defer src="{{ url_for('static', filename='js/admin/accounts.js', v='14') }}"></script>
+{% endif %}
+{% endblock %}

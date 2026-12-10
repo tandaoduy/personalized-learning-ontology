@@ -83,11 +83,12 @@ def login():
     if account.get("status") != "approved":
         return jsonify({
             "success": False,
-            "error": "Tài khoản đang chờ xác nhận, chưa thể đăng nhập.",
+            "error": "Tài khoản đã bị khóa, vui lòng liên hệ quản trị viên."
+            if account.get("status") == "disabled" else "Tài khoản đang chờ xác nhận, chưa thể đăng nhập.",
         }), 403
 
     role = account.get("role")
-    if role not in {"student", "advisor", "training_office"}:
+    if role not in {"student", "advisor", "training_office", "admin"}:
         return jsonify({
             "success": False,
             "error": "Tài khoản chưa được gán vai trò hợp lệ.",
@@ -105,7 +106,7 @@ def login():
             "role": role,
             "username": username,
             "display_name": session["display_name"],
-            "redirect_url": "/student?login=success" if role == "student" else ("/advisor?login=success" if role == "advisor" else "/training-office?login=success"),
+            "redirect_url": {"student": "/student", "advisor": "/advisor", "training_office": "/training-office", "admin": "/admin"}[role] + "?login=success",
         },
     })
 

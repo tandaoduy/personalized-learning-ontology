@@ -1,0 +1,13 @@
+[
+  {
+    "at": "2026-12-10T03:57:22.474761+00:00",
+    "actor": "phongdaotao",
+    "action": "advisor_class_assigned",
+    "payload": {
+      "advisor_username": "CV001",
+      "academic_class": "65.CNTT-1",
+      "assigned_by": "phongdaotao",
+      "assigned_at": "2026-12-10T03:57:22.474761+00:00"
+    }
+  }
+]

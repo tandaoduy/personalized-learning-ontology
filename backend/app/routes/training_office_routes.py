@@ -2,31 +2,34 @@
 from flask import Blueprint, current_app, jsonify, request, session
 from backend.app.routes.auth_routes import ACCOUNTS_PATH
 import json
+from pathlib import Path
 
+ALLOWED_ROLES = ("training_office", "admin")  # admin quản lý chương trình đào tạo thay Phòng Đào tạo
 bp = Blueprint("training_office", __name__, url_prefix="/api/training-office")
 
 def _service(): return current_app.training_office_service
 def _deny(): return jsonify(success=False, error="TRAINING_OFFICE_ROLE_REQUIRED"), 403
+def _admin_only(): return jsonify(success=False, error="ADMIN_ROLE_REQUIRED"), 403
 def _reload(): current_app.reload_ontology_services()
 
 @bp.get("/relations")
-def relations(): return jsonify(success=True, data=_service().list_relations()) if session.get("role") == "training_office" else _deny()
+def relations(): return jsonify(success=True, data=_service().list_relations()) if session.get("role") in ALLOWED_ROLES else _deny()
 
 @bp.get("/courses")
-def courses(): return jsonify(success=True, data=_service().list_courses()) if session.get("role") == "training_office" else _deny()
+def courses(): return jsonify(success=True, data=_service().list_courses()) if session.get("role") in ALLOWED_ROLES else _deny()
 
 @bp.get("/course-form-options")
-def course_form_options(): return jsonify(success=True, data=_service().course_form_options()) if session.get("role") == "training_office" else _deny()
+def course_form_options(): return jsonify(success=True, data=_service().course_form_options()) if session.get("role") in ALLOWED_ROLES else _deny()
 
 @bp.get("/courses/<course_code>")
 def course_detail(course_code):
-    if session.get("role") != "training_office": return _deny()
+    if session.get("role") not in ALLOWED_ROLES: return _deny()
     try: return jsonify(success=True, data=_service().course_detail(course_code))
     except ValueError as exc: return jsonify(success=False, error=str(exc)), 404
 
 @bp.post("/courses")
 def create_course():
-    if session.get("role") != "training_office": return _deny()
+    if session.get("role") not in ALLOWED_ROLES: return _deny()
     try:
         body = request.get_json(silent=True) or {}
         record = _service().create_course(session["username"], body.get("course_code"), body.get("name"), body.get("credits"))
@@ -35,7 +38,7 @@ def create_course():
 
 @bp.put("/courses/<course_code>")
 def update_course(course_code):
-    if session.get("role") != "training_office": return _deny()
+    if session.get("role") not in ALLOWED_ROLES: return _deny()
     try:
         body = request.get_json(silent=True) or {}
         record = _service().update_course(session["username"], course_code, body.get("name"), body.get("credits"),
@@ -43,9 +46,27 @@ def update_course(course_code):
         _reload(); return jsonify(success=True, data=record)
     except ValueError as exc: return jsonify(success=False, error=str(exc)), 400
 
+@bp.delete("/courses/<course_code>")
+def archive_course(course_code):
+    if session.get("role") not in ALLOWED_ROLES: return _deny()
+    try:
+        record = _service().archive_course(session["username"], course_code); _reload()
+        return jsonify(success=True, data=record)
+    except ValueError as exc:
+        status = 404 if str(exc).startswith("COURSE_NOT_FOUND") else 409 if str(exc).startswith("COURSE_IN_USE") else 400
+        return jsonify(success=False, error=str(exc)), status
+
+@bp.post("/courses/<course_code>/restore")
+def restore_course(course_code):
+    if session.get("role") not in ALLOWED_ROLES: return _deny()
+    try:
+        record = _service().restore_course(session["username"], course_code); _reload()
+        return jsonify(success=True, data=record)
+    except ValueError as exc: return jsonify(success=False, error=str(exc)), 404
+
 @bp.put("/relations/<relation>")
 def relation(relation):
-    if session.get("role") != "training_office": return _deny()
+    if session.get("role") not in ALLOWED_ROLES: return _deny()
     try:
         body = request.get_json(silent=True) or {}
         record = _service().set_relation(session["username"], relation, body.get("course_code"), body.get("related_course_code"), bool(body.get("enabled")))
@@ -53,17 +74,17 @@ def relation(relation):
     except ValueError as exc: return jsonify(success=False, error=str(exc)), 400
 
 @bp.get("/programs")
-def programs(): return jsonify(success=True, data=_service().list_programs()) if session.get("role") == "training_office" else _deny()
+def programs(): return jsonify(success=True, data=_service().list_programs()) if session.get("role") in ALLOWED_ROLES else _deny()
 
 @bp.get("/programs/<program_id>")
 def program_detail(program_id):
-    if session.get("role") != "training_office": return _deny()
+    if session.get("role") not in ALLOWED_ROLES: return _deny()
     try: return jsonify(success=True, data=_service().program_detail(program_id))
     except ValueError as exc: return jsonify(success=False, error=str(exc)), 404
 
 @bp.post("/programs")
 def create_program():
-    if session.get("role") != "training_office": return _deny()
+    if session.get("role") not in ALLOWED_ROLES: return _deny()
     try:
         body = request.get_json(silent=True) or {}; record = _service().create_program(session["username"], body.get("program_id"), body.get("name")); _reload()
         return jsonify(success=True, data=record), 201
@@ -71,7 +92,7 @@ def create_program():
 
 @bp.put("/programs/<program_id>")
 def update_program(program_id):
-    if session.get("role") != "training_office": return _deny()
+    if session.get("role") not in ALLOWED_ROLES: return _deny()
     try:
         body = request.get_json(silent=True) or {}
         record = _service().update_program(session["username"], program_id, body.get("name")); _reload()
@@ -80,24 +101,24 @@ def update_program(program_id):
 
 @bp.delete("/programs/<program_id>")
 def archive_program(program_id):
-    if session.get("role") != "training_office": return _deny()
+    if session.get("role") not in ALLOWED_ROLES: return _deny()
     try:
         record = _service().archive_program(session["username"], program_id); _reload(); return jsonify(success=True, data=record)
     except ValueError as exc: return jsonify(success=False, error=str(exc)), 404
 
 @bp.post("/programs/<program_id>/restore")
 def restore_program(program_id):
-    if session.get("role") != "training_office": return _deny()
+    if session.get("role") not in ALLOWED_ROLES: return _deny()
     try:
         record = _service().restore_program(session["username"], program_id); _reload(); return jsonify(success=True, data=record)
     except ValueError as exc: return jsonify(success=False, error=str(exc)), 404
 
 @bp.get("/advisor-assignments")
-def assignments(): return jsonify(success=True, data=_service().assignments()) if session.get("role") == "training_office" else _deny()
+def assignments(): return jsonify(success=True, data=_service().assignments()) if session.get("role") in ALLOWED_ROLES else _deny()
 
 @bp.get("/academic-classes")
 def academic_classes():
-    if session.get("role") != "training_office": return _deny()
+    if session.get("role") not in ALLOWED_ROLES: return _deny()
     students = current_app.student_data_service.get_all_students()
     all_assignments = _service().assignments()
     assigned = {row["academic_class"]: row for row in all_assignments}
@@ -121,7 +142,7 @@ def academic_classes():
 
 @bp.get("/advisors")
 def advisors():
-    if session.get("role") != "training_office": return _deny()
+    if session.get("role") not in ALLOWED_ROLES: return _deny()
     accounts = json.loads(ACCOUNTS_PATH.read_text(encoding="utf-8")).get("accounts", [])
     assignments = _service().assignments()
     workload = {}
@@ -135,16 +156,78 @@ def advisors():
             for account in accounts if account.get("role") == "advisor" and account.get("status") == "approved"]
     return jsonify(success=True, data=rows)
 
+@bp.get("/students")
+def students():
+    if session.get("role") not in ALLOWED_ROLES: return _deny()
+    rows = [{"student_id": s.student_id, "name": s.name, "major": s.major, "year_admitted": s.year_admitted,
+             "current_semester": s.current_semester, "academic_class": s.academic_class}
+            for s in current_app.student_data_service.get_all_students()]
+    return jsonify(success=True, data=sorted(rows, key=lambda row: row["student_id"]))
+
+@bp.get("/students/<student_id>")
+def student_detail(student_id):
+    """Hồ sơ học tập và bảng điểm (chỉ đọc) để Phòng Đào tạo tra cứu."""
+    if session.get("role") not in ALLOWED_ROLES: return _deny()
+    service = current_app.student_data_service
+    key = service._normalize_student_id(student_id)
+    try:
+        records = json.loads(Path(service.json_path).read_text(encoding="utf-8"))
+    except (OSError, ValueError, TypeError):
+        records = []
+    record = next((r for r in records if isinstance(r, dict) and service._normalize_student_id(r.get("student_id")) == key), None)
+    if not record: return jsonify(success=False, error="STUDENT_NOT_FOUND"), 404
+    grades = [{"course_code": g.get("course_code"), "course_name": g.get("course_name"), "grade": g.get("grade"),
+               "status": g.get("status"), "academic_year": g.get("academic_year"), "grade_specified": g.get("grade_specified")}
+              for g in (record.get("course_grades") or []) if isinstance(g, dict)]
+    return jsonify(success=True, data={
+        "student_id": record.get("student_id"), "name": record.get("name"), "major": record.get("major"),
+        "specialization": record.get("specialization"), "academic_class": record.get("academic_class") or "Chưa xếp lớp",
+        "year_admitted": record.get("year_admitted"), "current_semester": record.get("current_semester"),
+        "gpa": record.get("gpa_accumulated"), "credits": record.get("total_credits_accumulated"),
+        "grades": grades, "failed_courses": record.get("failed_courses") or []})
+
+@bp.put("/students/academic-class")
+def assign_students():
+    # Xếp lớp sinh viên là quyền của quản trị viên; Phòng Đào tạo chỉ tra cứu.
+    if session.get("role") != "admin": return _admin_only()
+    try:
+        body = request.get_json(silent=True) or {}
+        record = _service().assign_students_to_class(session["username"], current_app.student_data_service,
+                                                     body.get("academic_class"), body.get("student_ids"))
+        return jsonify(success=True, data=record)
+    except ValueError as exc:
+        status = 404 if str(exc).startswith("STUDENT_NOT_FOUND") else 400
+        return jsonify(success=False, error=str(exc)), status
+
+@bp.post("/programs/<program_id>/apply-to-class")
+def apply_program(program_id):
+    if session.get("role") not in ALLOWED_ROLES: return _deny()
+    body = request.get_json(silent=True) or {}
+    try:
+        result = _service().apply_program_to_class(session["username"], program_id, body.get("academic_class"))
+        _reload()
+        return jsonify(success=True, data=result)
+    except ValueError as exc:
+        return jsonify(success=False, error=str(exc)), 404 if str(exc) in {"PROGRAM_NOT_FOUND", "CLASS_NOT_FOUND"} else 400
+
 @bp.post("/advisor-assignments")
 def assign():
-    if session.get("role") != "training_office": return _deny()
+    if session.get("role") not in ALLOWED_ROLES: return _deny()
     try:
-        body = request.get_json(silent=True) or {}; return jsonify(success=True, data=_service().assign_advisor(session["username"], body.get("advisor_username"), body.get("academic_class"))), 201
+        body = request.get_json(silent=True) or {}
+        accounts = json.loads(ACCOUNTS_PATH.read_text(encoding="utf-8")).get("accounts", [])
+        username = str(body.get("advisor_username") or "").strip()
+        if not any(a.get("username") == username and a.get("role") == "advisor" and a.get("status") == "approved" for a in accounts):
+            raise ValueError("ADVISOR_NOT_FOUND")
+        academic_class = str(body.get("academic_class") or "").strip()
+        if not any(str(st.academic_class).strip() == academic_class for st in current_app.student_data_service.get_all_students()):
+            raise ValueError("CLASS_NOT_FOUND")
+        return jsonify(success=True, data=_service().assign_advisor(session["username"], body.get("advisor_username"), body.get("academic_class"))), 201
     except ValueError as exc: return jsonify(success=False, error=str(exc)), 400
 
 @bp.delete("/advisor-assignments")
 def revoke():
-    if session.get("role") != "training_office": return _deny()
+    if session.get("role") not in ALLOWED_ROLES: return _deny()
     try:
         body = request.get_json(silent=True) or {}; _service().revoke_advisor(session["username"], body.get("advisor_username"), body.get("academic_class")); return jsonify(success=True)
     except ValueError as exc: return jsonify(success=False, error=str(exc)), 404

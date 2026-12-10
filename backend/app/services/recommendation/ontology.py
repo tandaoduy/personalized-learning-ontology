@@ -296,6 +296,7 @@ class OntologyMixin:
                 'elective_category': None,
                 'course_type': course_type,
                 'difficulty_score': difficulty_score,
+                'archived': str(self.graph.value(course, URIRef(BASE_URI + "isArchived")) or "false").lower() == "true",
             }
 
         # Gộp môn tương đương: loại bỏ mã phụ, chỉ giữ mã chính
