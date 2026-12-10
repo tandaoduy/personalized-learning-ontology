@@ -24,47 +24,161 @@
         </div>
     </div>
 
-    <!-- Screen Header -->
-    <header class="plan-header no-print">
-        <div class="plan-header-title">
-            <h1>Sinh kế hoạch học tập</h1>
+    <!-- ===== Agent hero: identity, term context, controls, pipeline ===== -->
+    <section class="agent-hero no-print" aria-label="Trợ lý lập kế hoạch AI">
+        <div class="agent-hero__band">
+            <div class="agent-avatar" aria-hidden="true">
+                <svg viewBox="0 0 120 120" class="agent-avatar__svg">
+                    <defs>
+                        <radialGradient id="agCore" cx="50%" cy="40%" r="60%">
+                            <stop offset="0%" stop-color="#e0e7ff"/>
+                            <stop offset="45%" stop-color="#818cf8"/>
+                            <stop offset="100%" stop-color="#4338ca"/>
+                        </radialGradient>
+                        <linearGradient id="agRing" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#22d3ee"/>
+                            <stop offset="100%" stop-color="#a78bfa"/>
+                        </linearGradient>
+                    </defs>
+                    <g class="agent-avatar__orbit">
+                        <circle cx="60" cy="60" r="52" fill="none" stroke="url(#agRing)" stroke-width="1.5" stroke-dasharray="4 7" opacity=".8"/>
+                        <circle cx="60" cy="8" r="4.5" fill="#22d3ee"/>
+                        <circle cx="105" cy="86" r="3.5" fill="#a78bfa"/>
+                        <circle cx="15" cy="86" r="3" fill="#60a5fa"/>
+                    </g>
+                    <g class="agent-avatar__net" stroke="#c7d2fe" stroke-width="1.2" opacity=".55">
+                        <line x1="60" y1="60" x2="60" y2="8"/><line x1="60" y1="60" x2="105" y2="86"/><line x1="60" y1="60" x2="15" y2="86"/>
+                    </g>
+                    <circle class="agent-avatar__core" cx="60" cy="60" r="27" fill="url(#agCore)"/>
+                    <path d="M60 45l3.2 9.6 9.8 3.4-9.8 3.4L60 71l-3.2-9.6-9.8-3.4 9.8-3.4z" fill="#fff"/>
+                    <circle cx="71" cy="47" r="2.2" fill="#fff" opacity=".9"/>
+                </svg>
+            </div>
+            <div class="agent-hero__intro">
+                <div class="agent-hero__eyebrow">
+                    <span>AI Agent · Ontology-grounded</span>
+                    <span id="agentStatusPill" class="agent-pill agent-pill--idle" aria-live="polite">Sẵn sàng</span>
+                </div>
+                <h1>Sinh kế hoạch học tập</h1>
+                <p>Agent đọc tri thức chương trình đào tạo từ ontology, sinh nhiều phương án bằng Beam Search và chỉ hiển thị phương án vượt qua kiểm định 11 ràng buộc học vụ.</p>
+            </div>
         </div>
-        <div class="plan-actions">
-            <button id="btnGeneratePlan" class="btn btn-primary">
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
-                Sinh kế hoạch
-            </button>
-            <button id="btnGenerateAlternative" class="btn btn-outline" title="Tạo phương án khác (Ngẫu nhiên hóa)" disabled>
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 21v-5h5"/></svg>
-                Tạo phương án khác
-            </button>
-            <button id="btnPrintPlan" class="btn btn-outline" style="display: inline-flex;" disabled>
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
-                In/Xuất PDF
-            </button>
+
+        {% if term %}
+        <dl class="agent-term" aria-label="Thông tin học kỳ">
+            <div class="agent-term__item">
+                <dt>Học kỳ hiện tại</dt>
+                <dd>Học kỳ {{ term.current.term }} <small>{{ term.current.year }}</small></dd>
+                <dd class="agent-term__note">Kỳ thứ {{ term.current.index }} của chương trình</dd>
+            </div>
+            <span class="agent-term__arrow" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </span>
+            <div class="agent-term__item agent-term__item--target">
+                <dt>Lập kế hoạch cho</dt>
+                <dd>Học kỳ {{ term.next.term }} <small>{{ term.next.year }}</small></dd>
+                <dd class="agent-term__note">Kỳ thứ {{ term.next.index }} của chương trình</dd>
+            </div>
+            <div class="agent-term__item agent-term__item--end">
+                <dt>Đã tích lũy</dt>
+                <dd>{{ term.credits }} <small>tín chỉ</small></dd>
+            </div>
+        </dl>
+        {% endif %}
+
+        <div class="agent-controls">
+            <div class="agent-field">
+                <span class="agent-field__label" id="agentGoalLabel"><b>1</b> Mục tiêu học tập</span>
+                <div class="agent-segment" role="radiogroup" aria-labelledby="agentGoalLabel">
+                    <button type="button" role="radio" class="agent-segment__btn is-active" data-goal="on_time" aria-checked="true">Đúng tiến độ</button>
+                    <button type="button" role="radio" class="agent-segment__btn" data-goal="accelerated" aria-checked="false">Tăng tốc</button>
+                </div>
+                <input type="hidden" id="agentGoal" value="on_time">
+            </div>
+            <div class="agent-field">
+                <label class="agent-field__label" for="agentTargetCredits"><b>2</b> Số tín chỉ mục tiêu</label>
+                <div class="agent-stepper">
+                    <button type="button" class="agent-stepper__btn" data-step="-1" aria-label="Giảm 1 tín chỉ">−</button>
+                    <input id="agentTargetCredits" type="number" min="{{ credit_plan.min if credit_plan else 10 }}" max="{{ credit_plan.max if credit_plan else 27 }}" step="1" value="{{ credit_plan.on_time if credit_plan else 15 }}" inputmode="numeric"
+                           {% if credit_plan %}data-default-on-time="{{ credit_plan.on_time }}" data-default-accelerated="{{ credit_plan.accelerated }}" data-due-credits="{{ credit_plan.due_credits }}" data-due-count="{{ credit_plan.due_count }}"{% endif %}>
+                    <span class="agent-stepper__unit">TC</span>
+                    <button type="button" class="agent-stepper__btn" data-step="1" aria-label="Tăng 1 tín chỉ">+</button>
+                </div>
+                <span class="agent-field__hint" id="agentCreditHint">Giới hạn đăng ký: {{ credit_plan.min if credit_plan else 10 }}–{{ credit_plan.max if credit_plan else 27 }} TC</span>
+            </div>
+            <div class="agent-controls__cta">
+                <span class="agent-field__label"><b>3</b> Chạy Agent</span>
+                <div class="agent-controls__buttons">
+                    <button id="btnGeneratePlan" class="agent-cta-ai" type="button">
+                        <span class="agent-cta-ai__icon" aria-hidden="true">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="12" rx="4"/><path d="M12 7V4"/><circle cx="12" cy="3" r="1"/><circle cx="9" cy="13" r="1.3" fill="currentColor"/><circle cx="15" cy="13" r="1.3" fill="currentColor"/><path d="M2 12v2M22 12v2"/></svg>
+                        </span>
+                        <span class="agent-cta-ai__text">
+                            <span data-label>Sinh kế hoạch</span>
+                            <small>với AI Agent</small>
+                        </span>
+                        <svg class="agent-cta-ai__spark" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3z"/></svg>
+                    </button>
+                    <button id="btnGenerateAlternative" class="btn btn-outline agent-cta hidden" disabled title="Áp dụng mục tiêu / số tín chỉ mới cho kế hoạch hiện tại">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 21v-5h5"/></svg>
+                        <span data-label>Áp dụng điều chỉnh</span>
+                    </button>
+                </div>
+            </div>
         </div>
-    </header>
+
+        <div class="agent-pipeline-wrap">
+            <span class="agent-pipeline-wrap__title">Quy trình Agent</span>
+            <ol class="agent-pipeline" id="agentPipeline" aria-label="Các bước xử lý của Agent">
+                <li data-tool="load_student_context"><span class="agent-pipeline__dot">1</span><span class="agent-pipeline__name">Hồ sơ</span></li>
+                <li data-tool="load_knowledge_context"><span class="agent-pipeline__dot">2</span><span class="agent-pipeline__name">Ontology</span></li>
+                <li data-tool="build_course_space"><span class="agent-pipeline__dot">3</span><span class="agent-pipeline__name">Lọc điều kiện</span></li>
+                <li data-tool="generate_candidates"><span class="agent-pipeline__dot">4</span><span class="agent-pipeline__name">Sinh phương án</span></li>
+                <li data-tool="validate_candidates"><span class="agent-pipeline__dot">5</span><span class="agent-pipeline__name">Kiểm định</span></li>
+                <li data-tool="assess_plan_risk"><span class="agent-pipeline__dot">6</span><span class="agent-pipeline__name">Rủi ro</span></li>
+                <li data-tool="rank_valid_plans"><span class="agent-pipeline__dot">7</span><span class="agent-pipeline__name">Xếp hạng</span></li>
+                <li data-tool="explain_plans"><span class="agent-pipeline__dot">8</span><span class="agent-pipeline__name">Giải thích</span></li>
+            </ol>
+            <span class="agent-pipeline__meta" id="agentPipelineMeta"></span>
+        </div>
+    </section>
 
     <!-- State Views -->
-    <div id="planInitialState" class="plan-state-view">
-        <div class="plan-empty">
-            <div class="plan-empty__icon" aria-hidden="true">
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19.5V6a2 2 0 0 1 2-2h12v15.5"/><path d="M6 18h12a2 2 0 0 1 2 2H6a2 2 0 0 1-2-2Z"/><path d="M9 8h6M9 12h4"/></svg>
-            </div>
-            <h2>Chưa có kế hoạch học tập</h2>
-            <p>Hệ thống sẽ phân tích kết quả học tập và đề xuất các môn phù hợp cho học kỳ tiếp theo.</p>
-            <button type="button" class="plan-empty__cta" data-trigger-generate>
-                Sinh kế hoạch
-                <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-            </button>
+    <div id="planInitialState" class="plan-state-view plan-howto">
+        <div class="plan-howto__head">
+            <h2>Agent lập kế hoạch như thế nào?</h2>
+            <p>Chọn mục tiêu và số tín chỉ ở trên, sau đó nhấn <strong>Sinh kế hoạch</strong>. Mỗi quyết định đều truy vết được về ontology và luật kiểm định.</p>
         </div>
+        <ol class="plan-howto__steps">
+            <li>
+                <span class="plan-howto__icon plan-howto__icon--blue" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M10.8 7.2 6.3 15.8M13.2 7.2l4.5 8.6M7.5 18h9"/></svg>
+                </span>
+                <h3>Đọc tri thức</h3>
+                <p>Nạp hồ sơ học tập và ontology chương trình đào tạo: tiên quyết, song hành, kỳ mở, chuyên ngành.</p>
+            </li>
+            <li>
+                <span class="plan-howto__icon plan-howto__icon--violet" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 7v5c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V7z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>
+                </span>
+                <h3>Sinh &amp; kiểm định</h3>
+                <p>Beam Search sinh các phương án An toàn, Cân bằng, Tăng tốc; Validator loại mọi phương án vi phạm 11 ràng buộc.</p>
+            </li>
+            <li>
+                <span class="plan-howto__icon plan-howto__icon--green" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+                </span>
+                <h3>Xếp hạng &amp; giải thích</h3>
+                <p>Đánh giá rủi ro, xếp hạng phương án hợp lệ và giải thích lý do chọn từng học phần kèm bằng chứng.</p>
+            </li>
+        </ol>
     </div>
 
     <div id="planLoadingState" class="plan-state-view hidden">
-        <div class="loading-state">
-            <div class="plan-paw-loader" aria-hidden="true"><span>🐾</span><span>🐾</span><span>🐾</span><span>🐾</span></div>
-            <h3>Đang phân tích lộ trình...</h3>
-            <p>AI đang xử lý các ràng buộc học phần, điều kiện tiên quyết và lịch sử học tập của bạn.</p>
+        <div class="loading-state agent-thinking">
+            <div class="agent-thinking__orb" aria-hidden="true"><span></span><span></span><span></span></div>
+            <h3>Agent đang phân tích lộ trình…</h3>
+            <p>Đang đối chiếu tiên quyết, kỳ mở, hạn mức tín chỉ và lịch sử học tập của bạn với ontology.</p>
         </div>
     </div>
 
@@ -80,24 +194,118 @@
     <div id="planResultContainer" class="plan-result-container hidden" style="position: relative;">
         <!-- Overlay Loader -->
         <div id="planOverlayLoader" style="display: none; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(255, 255, 255, 0.7); backdrop-filter: blur(2px); z-index: 50; flex-direction: column; align-items: center; justify-content: center; border-radius: 12px;">
-            <div class="plan-paw-loader" aria-hidden="true"><span>🐾</span><span>🐾</span><span>🐾</span><span>🐾</span></div>
-            <h4 style="margin-top: 16px; color: #1d4ed8;">Đang tạo phương án khác...</h4>
+            <div class="agent-thinking__orb" aria-hidden="true"><span></span><span></span><span></span></div>
+            <h4 style="margin-top: 16px; color: #4338ca;">Agent đang cập nhật kế hoạch…</h4>
         </div>
+        <!-- Khối 0: Các phương án của Agent + thanh quyết định -->
+        <!-- Khối xác nhận thành công (hiện sau khi xác nhận phương án) -->
+        <section class="plan-confirmed hidden" id="planConfirmedPanel" aria-live="polite" tabindex="-1">
+            <div class="plan-confirmed__head">
+                <div class="plan-confirmed__check" aria-hidden="true">
+                    <svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg>
+                </div>
+                <div class="plan-confirmed__title">
+                    <span class="plan-confirmed__eyebrow">Đã xác nhận · Kiểm định cuối thành công</span>
+                    <h2 id="planConfirmedTitle">Phương án học tập đã được xác nhận</h2>
+                    <p id="planConfirmedSub"></p>
+                </div>
+            </div>
+            <div class="plan-confirmed__body">
+                <div class="plan-confirmed__courses">
+                    <h3>Học phần sẽ đăng ký</h3>
+                    <ul id="planConfirmedCourses"></ul>
+                </div>
+                <div class="plan-confirmed__side">
+                    <h3>Truy vết</h3>
+                    <dl class="plan-confirmed__trace" id="planConfirmedTrace"></dl>
+                    <h3>Bước tiếp theo</h3>
+                    <ol class="plan-confirmed__next">
+                        <li>In hoặc lưu PDF kế hoạch để đối chiếu khi đăng ký.</li>
+                        <li>Đăng ký đúng các học phần trên cổng đăng ký học phần của trường.</li>
+                        <li>Trao đổi với cố vấn học tập nếu cần điều chỉnh.</li>
+                    </ol>
+                    <div class="plan-confirmed__actions">
+                        <button type="button" class="btn btn-primary" id="btnConfirmedPrint">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                            In / Xuất PDF
+                        </button>
+                        <button type="button" class="btn btn-outline" id="btnConfirmedDetail">Xem chi tiết kế hoạch</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <div class="plan-options no-print" id="planOptionsSection">
+            <div class="plan-options__head">
+                <h3 class="section-title">Chọn phương án</h3>
+                <span class="plan-options__hint" id="planOptionsHint"></span>
+            </div>
+            <div class="plan-options__grid" id="planOptionsGrid" role="radiogroup" aria-label="Phương án kế hoạch"></div>
+        </div>
+
+        <div class="decision-bar no-print" id="decisionBar">
+            <div class="decision-bar__info" id="decisionBarInfo"></div>
+            <div class="decision-bar__actions">
+                <button id="btnPrintPlan" class="btn btn-outline" disabled title="In / Xuất PDF">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+                    In/Xuất PDF
+                </button>
+                <button id="btnConfirmPlan" class="btn btn-primary" disabled>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                    <span data-label>Xác nhận phương án</span>
+                </button>
+            </div>
+        </div>
+
         <!-- Khối 1: Kết quả gợi ý kế hoạch -->
         <div class="plan-section" id="planDetailSection">
-            <h3 class="section-title mb-4">Kết quả gợi ý kế hoạch</h3>
-            <div class="summary-cards-grid no-print">
-                <div class="summary-card">
-                    <div class="summary-value" id="summaryCount">0</div>
-                    <div class="summary-label">Số môn gợi ý</div>
+            <div class="result-head no-print">
+                <div>
+                    <h3 class="section-title">Kết quả gợi ý kế hoạch</h3>
+                    <p class="result-head__sub" id="resultHeadSub">Chỉ số của phương án đang chọn.</p>
                 </div>
-                <div class="summary-card">
-                    <div class="summary-value" id="summaryCredits">0</div>
-                    <div class="summary-label">Tổng số tín chỉ</div>
+            </div>
+
+            <div class="metric-grid no-print">
+                <!-- Học phần -->
+                <article class="metric">
+                    <div class="metric__top">
+                        <span class="metric__icon metric__icon--indigo" aria-hidden="true">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V6a2 2 0 0 1 2-2h12v15.5"/><path d="M6 18h12a2 2 0 0 1 2 2H6a2 2 0 0 1-2-2Z"/></svg>
+                        </span>
+                        <span class="metric__label">Học phần</span>
+                    </div>
+                    <div class="metric__value"><span id="summaryCount">0</span><small>môn</small></div>
+                    <ul class="metric__facts" id="metricCourseFacts"></ul>
+                </article>
+
+                <!-- Tín chỉ + thước đo giới hạn đăng ký -->
+                <article class="metric">
+                    <div class="metric__top">
+                        <span class="metric__icon metric__icon--blue" aria-hidden="true">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><path d="M6 16V9M10 16V5M14 16v-4M18 16V7"/></svg>
+                        </span>
+                        <span class="metric__label">Tín chỉ</span>
+                    </div>
+                    <div class="metric__value"><span id="summaryCredits">0</span><small>TC</small></div>
+                    <div class="credit-gauge" id="creditGauge" aria-hidden="true">
+                        <div class="credit-gauge__track"><span class="credit-gauge__fill" id="creditGaugeFill"></span><span class="credit-gauge__target" id="creditGaugeTarget"></span></div>
+                        <div class="credit-gauge__scale"><span id="creditGaugeMin">10</span><span id="creditGaugeTargetLabel"></span><span id="creditGaugeMax">27</span></div>
+                    </div>
+                    <p class="metric__note" id="metricCreditNote"></p>
+                </article>
+            </div>
+
+            <div id="agentValidationPanel" class="validation-panel no-print hidden">
+                <div class="validation-ring" id="agentValidationRing" aria-hidden="true">
+                    <svg viewBox="0 0 44 44"><circle class="validation-ring__bg" cx="22" cy="22" r="18"/><circle class="validation-ring__fg" id="agentValidationArc" cx="22" cy="22" r="18"/></svg>
+                    <span id="agentValidationCount">0/0</span>
                 </div>
-                <div class="summary-card">
-                    <div class="summary-value" id="summarySemester">0</div>
-                    <div class="summary-label">Học kì đề xuất KHHT</div>
+                <div class="validation-panel__main">
+                    <div class="validation-panel__head">
+                        <span class="validation-panel__title" id="agentValidationTitle">Kiểm định ràng buộc học vụ</span>
+                    </div>
+                    <div class="validation-groups" id="agentValidationRules"></div>
                 </div>
             </div>
             <div class="print-only" id="printSummaryText" style="margin-bottom: 20px; font-size: 15px; line-height: 1.6;">
@@ -105,19 +313,28 @@
             </div>
         </div>
 
-        <!-- Khối 2: Danh sách được gợi ý -->
+        <!-- Khối 2: Một bảng duy nhất — môn trong phương án + môn đủ điều kiện còn lại -->
         <div class="plan-section">
-            <h3 class="section-title mb-3">Danh sách được gợi ý</h3>
+            <div class="course-table-head">
+                <div>
+                    <h3 class="section-title mb-1">Danh sách học phần học kỳ tới</h3>
+                    <p class="section-desc mb-0" id="courseTableSummary"></p>
+                </div>
+                <div class="course-filter no-print" role="radiogroup" aria-label="Lọc danh sách học phần">
+                    <button type="button" role="radio" class="course-filter__btn is-active" data-course-filter="planned" aria-checked="true">Học phần được gợi ý <span id="courseFilterPlannedCount">0</span></button>
+                    <button type="button" role="radio" class="course-filter__btn" data-course-filter="other" aria-checked="false">Có thể thay <span id="courseFilterOtherCount">0</span></button>
+                </div>
+            </div>
             <div class="table-responsive">
-                <table class="data-table" data-pagination="off">
+                <table class="data-table course-table" data-pagination="off" id="courseTable" data-filter="planned">
                     <thead>
                         <tr>
                             <th width="5%" style="text-align: center; vertical-align: middle; white-space: nowrap;">STT</th>
                             <th width="12%" style="text-align: center; vertical-align: middle;">Mã môn học</th>
-                            <th width="28%" style="vertical-align: middle;">Tên môn học</th>
-                            <th width="8%" style="text-align: center; vertical-align: middle;">Tín chỉ</th>
+                            <th width="26%" style="vertical-align: middle;">Tên môn học</th>
+                            <th width="7%" style="text-align: center; vertical-align: middle;">Tín chỉ</th>
                             <th width="12%" style="white-space: nowrap; text-align: center; vertical-align: middle;">Học kì khuyến nghị</th>
-                            <th width="35%" style="vertical-align: middle;">Lý do</th>
+                            <th width="38%" style="vertical-align: middle; text-align: center;">Lý do</th>
                         </tr>
                     </thead>
                     <tbody id="recommendedTableBody">
@@ -137,30 +354,6 @@
             <h3 class="section-title mb-4 text-blue">Giải thích cơ chế gợi ý & Lý do chọn môn</h3>
             <div class="explanation-grid" id="explanationGrid">
                 <!-- Rendered by JS -->
-            </div>
-        </div>
-
-        <!-- Khối 4: Danh sách môn đủ điều kiện học -->
-        <div class="plan-section bg-gray-light">
-            <h3 class="section-title mb-2">Danh sách môn đủ điều kiện học</h3>
-            <p class="section-desc mb-2">Đây là tập môn hợp lệ (đầu vào) sau khi hệ thống kiểm tra điều kiện tiên quyết, kỳ mở, chuyên ngành và các ràng buộc nghiệp vụ.</p>
-            <p class="section-desc mb-3 text-dark">Tổng số: <strong id="eligibleCountText">0</strong> môn</p>
-            <div class="table-responsive">
-                <table class="data-table table-white" data-pagination="off">
-                    <thead>
-                        <tr>
-                            <th width="5%" style="text-align: center; vertical-align: middle; white-space: nowrap;">STT</th>
-                            <th width="12%" style="text-align: center; vertical-align: middle;">Mã môn học</th>
-                            <th width="28%" style="vertical-align: middle;">Tên môn học</th>
-                            <th width="8%" style="text-align: center; vertical-align: middle;">Tín chỉ</th>
-                            <th width="12%" style="white-space: nowrap; text-align: center; vertical-align: middle;">Học kì khuyến nghị</th>
-                            <th width="35%" style="vertical-align: middle;">Lý do</th>
-                        </tr>
-                    </thead>
-                    <tbody id="eligibleTableBody">
-                        <!-- Rendered by JS -->
-                    </tbody>
-                </table>
             </div>
         </div>
 
@@ -185,7 +378,7 @@
                             <th width="5%" style="text-align: center; vertical-align: middle; white-space: nowrap;">STT</th>
                             <th width="15%" style="text-align: center; vertical-align: middle;">Mã môn học</th>
                             <th width="40%" style="vertical-align: middle;">Tên môn học</th>
-                            <th width="40%" style="vertical-align: middle;">Lý do bị loại</th>
+                            <th width="40%" style="vertical-align: middle; text-align: center;">Lý do bị loại</th>
                         </tr>
                     </thead>
                     <tbody id="excludedCoursesList">
@@ -235,10 +428,39 @@
 </div>
 
 <link rel="stylesheet" href="{{ url_for('static', filename='css/student/plan.css') }}">
+<script src="{{ url_for('static', filename='js/agent-client.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/agent-presenter.js') }}" defer></script>
 <script src="{{ url_for('static', filename='js/student/plan.js') }}" defer></script>
 {% endblock %}
 
 {% block modal_layer %}
+<!-- Hộp thoại xem lại trước khi xác nhận phương án -->
+<div id="confirmPlanModal" class="confirm-modal hidden" role="dialog" aria-modal="true" aria-labelledby="confirmPlanTitle">
+    <div class="confirm-modal__backdrop" data-close-confirm></div>
+    <div class="confirm-modal__dialog">
+        <div class="confirm-modal__head">
+            <span class="confirm-modal__icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 7v5c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V7z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>
+            </span>
+            <div>
+                <h2 id="confirmPlanTitle">Xác nhận phương án <span id="confirmPlanName"></span>?</h2>
+                <p>Agent sẽ kiểm định lại toàn bộ ràng buộc với dữ liệu mới nhất trước khi ghi nhận.</p>
+            </div>
+            <button type="button" class="confirm-modal__close" data-close-confirm aria-label="Đóng">&times;</button>
+        </div>
+        <div class="confirm-modal__stats" id="confirmPlanStats"></div>
+        <ul class="confirm-modal__courses" id="confirmPlanCourses"></ul>
+        <p class="confirm-modal__note">Sau khi xác nhận, phương án được khóa lại kèm mã lượt chạy và phiên bản tri thức để đối chiếu. Muốn đổi, bạn cần sinh kế hoạch mới.</p>
+        <div class="confirm-modal__actions">
+            <button type="button" class="btn btn-outline" data-close-confirm>Xem lại</button>
+            <button type="button" class="btn btn-primary" id="btnConfirmPlanFinal">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                <span data-label>Xác nhận phương án</span>
+            </button>
+        </div>
+    </div>
+</div>
+
 <!-- Modal Chuỗi Tiên Quyết: đặt ngoài main để position: fixed luôn bám theo viewport. -->
 <div id="prerequisiteModal" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="prereqStudentModalTitle" onclick="if(event.target === this) closePrerequisiteModal()">
     <div class="modal-content">

@@ -41,6 +41,8 @@ class CourseInfo(SchemaModel):
     course_code: CourseCode
     credits: NonNegative
     course_name: Identifier = ""
+    # Curriculum recommended semester from the ontology; display/ranking hint only.
+    recommended_semester: int | None = None
 
 
 class KnowledgeContext(SchemaModel):
@@ -65,6 +67,11 @@ class EligibilityDecision(SchemaModel):
     reason_code: Identifier | None = None
     evidence_ids: tuple[Identifier, ...] = ()
     conditional_bundle: frozenset[CourseCode] = frozenset()
+    # Deterministic engine priority for eligible courses (ranking hint only;
+    # never used to decide eligibility or validity).
+    priority_score: float | None = None
+    priority_tier: Identifier | None = None
+    priority_components: dict[str, float] = {}
 
 
 class CourseSpace(SchemaModel):

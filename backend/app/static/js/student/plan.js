@@ -19,6 +19,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const btnGeneratePlan = document.getElementById("btnGeneratePlan");
     const btnWelcomeGenerate = document.querySelector("[data-trigger-generate]");
     const btnGenerateAlternative = document.getElementById("btnGenerateAlternative");
+    const btnConfirmPlan = document.getElementById("btnConfirmPlan");
     const btnPrintPlan = document.getElementById("btnPrintPlan");
     const btnRetryPlan = document.getElementById("btnRetryPlan");
     const stateInitial = document.getElementById("planInitialState");
@@ -30,11 +31,168 @@ document.addEventListener("DOMContentLoaded", () => {
     let currentPlanData = null;
     let currentPlans = [];
     let currentSelectedPlanIndex = 0;
+    let agentResult = null;
+    const useAgentPlanning = window.USE_AGENT_PLANNING !== false && Boolean(window.AgentPlanning && window.AgentPlanPresenter);
+
+    const goalInput = document.getElementById("agentGoal");
+    const creditsInput = document.getElementById("agentTargetCredits");
+    const statusPill = document.getElementById("agentStatusPill");
+    const pipeline = document.getElementById("agentPipeline");
+    const pipelineMeta = document.getElementById("agentPipelineMeta");
+    const CREDIT_MIN = Number(creditsInput?.min || 10);
+    const CREDIT_MAX = Number(creditsInput?.max || 27);
+
+    const RULE_LABELS = {
+        course_existence: "Tồn tại trong CTĐT",
+        catalog_credit_match: "Khớp tín chỉ",
+        duplicate_course: "Không trùng môn",
+        completed_course_retake: "Không học lại môn đã đạt",
+        credit_limit: "Giới hạn tín chỉ",
+        prerequisite: "Tiên quyết",
+        corequisite: "Song hành",
+        curriculum_membership: "Thuộc chương trình",
+        prior_study: "Học trước",
+        semester_offering: "Kỳ mở môn",
+        elective_quota: "Hạn mức tự chọn",
+    };
+
+    // ---------- Controls: goal segment + credit stepper ----------
+    if (!useAgentPlanning) {
+        // Legacy engine ignores goal/credits; keep the button for "another option".
+        document.querySelectorAll(".agent-field").forEach(el => el.classList.add("hidden"));
+        pipeline?.classList.add("hidden");
+        setLabel(btnGenerateAlternative, "Tạo phương án khác");
+    }
+
+    document.querySelectorAll(".agent-segment__btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+            document.querySelectorAll(".agent-segment__btn").forEach(b => {
+                const active = b === btn;
+                b.classList.toggle("is-active", active);
+                b.setAttribute("aria-checked", String(active));
+            });
+            goalInput.value = btn.dataset.goal;
+            // Follow the goal's suggested load until the student sets one by hand.
+            if (!creditsTouched) {
+                const suggested = goalDefaultCredits(goalInput.value);
+                if (suggested) creditsInput.value = suggested;
+            }
+            refreshCreditHint();
+            refreshDirtyState();
+        });
+    });
+
+    let creditsTouched = false;
+    const creditHint = document.getElementById("agentCreditHint");
+    const dueCredits = Number(creditsInput?.dataset.dueCredits || 0);
+    const dueCount = Number(creditsInput?.dataset.dueCount || 0);
+
+    function goalDefaultCredits(goal) {
+        const v = Number(goal === "accelerated" ? creditsInput?.dataset.defaultAccelerated : creditsInput?.dataset.defaultOnTime);
+        return Number.isFinite(v) && v > 0 ? clampCredits(v) : null;
+    }
+
+    // Tell the student how the target compares with the courses due next term.
+    function refreshCreditHint() {
+        if (!creditHint) return;
+        const limit = `Giới hạn đăng ký: ${CREDIT_MIN}–${CREDIT_MAX} TC`;
+        const value = clampCredits(creditsInput?.value);
+        creditHint.classList.remove("is-warning");
+        if (!dueCount) { creditHint.textContent = limit; return; }
+        if (value < dueCredits) {
+            creditHint.classList.add("is-warning");
+            creditHint.textContent = `Thấp hơn ${dueCredits} TC của ${dueCount} môn bắt buộc đến hạn, Agent sẽ phải bỏ bớt môn.`;
+        } else if (dueCredits > CREDIT_MAX) {
+            creditHint.classList.add("is-warning");
+            creditHint.textContent = `${dueCount} môn bắt buộc đến hạn cần ${dueCredits} TC, vượt mức tối đa ${CREDIT_MAX} TC.`;
+        } else {
+            creditHint.textContent = `Đủ cho ${dueCount} môn bắt buộc đến hạn (${dueCredits} TC) · tối đa ${CREDIT_MAX} TC`;
+        }
+    }
+
+    function clampCredits(value) {
+        const n = Math.round(Number(value));
+        if (!Number.isFinite(n)) return 15;
+        return Math.min(CREDIT_MAX, Math.max(CREDIT_MIN, n));
+    }
+
+    document.querySelectorAll(".agent-stepper__btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+            creditsInput.value = clampCredits(Number(creditsInput.value) + Number(btn.dataset.step));
+            creditsTouched = true;
+            refreshCreditHint();
+            refreshDirtyState();
+        });
+    });
+    creditsInput?.addEventListener("change", () => {
+        creditsInput.value = clampCredits(creditsInput.value);
+        creditsTouched = true;
+        refreshCreditHint();
+        refreshDirtyState();
+    });
+    creditsInput?.addEventListener("input", () => { creditsTouched = true; refreshCreditHint(); refreshDirtyState(); });
+    refreshCreditHint();
+
+    function readControls() {
+        return { goal: goalInput?.value || "on_time", credits: clampCredits(creditsInput?.value) };
+    }
+
+    function isDirty() {
+        if (!agentResult?.request) return false;
+        const { goal, credits } = readControls();
+        return agentResult.request.goal !== goal || Number(agentResult.request.target_credits) !== credits;
+    }
+
+    function refreshDirtyState() {
+        if (!useAgentPlanning || !agentResult) return;
+        const dirty = isDirty() && agentResult.status === "awaiting_feedback";
+        btnGenerateAlternative.disabled = !dirty;
+        btnGenerateAlternative.classList.toggle("is-attention", dirty);
+    }
+
+    function setLabel(button, text) {
+        const label = button?.querySelector("[data-label]");
+        if (label) label.textContent = text;
+    }
+
+    function setStatus(kind, text) {
+        if (!statusPill) return;
+        statusPill.className = `agent-pill agent-pill--${kind}`;
+        statusPill.textContent = text;
+        container.classList.toggle("is-agent-running", kind === "running");
+    }
+
+    function setPipeline(mode, trace = [], elapsed = null, warnTool = null) {
+        if (!pipeline) return;
+        const outcomes = new Map((trace || []).map(t => [t.tool_name || t.action, t.outcome]));
+        pipeline.classList.toggle("is-running", mode === "running");
+        pipeline.querySelectorAll("li[data-tool]").forEach(li => {
+            const outcome = outcomes.get(li.dataset.tool);
+            li.classList.toggle("is-done", mode === "done" && outcome === "ok");
+            li.classList.toggle("is-failed", Boolean(mode === "done" && outcome && outcome !== "ok"));
+            li.classList.toggle("is-skipped", mode === "done" && !outcome);
+            li.classList.toggle("is-warn", mode === "done" && li.dataset.tool === warnTool);
+        });
+        if (pipelineMeta) {
+            pipelineMeta.textContent = mode === "running" ? "Đang chạy…"
+                : (mode === "done" && elapsed != null ? `${Number(elapsed).toFixed(2)} giây` : "");
+        }
+    }
 
     function showState(state) {
+        if (state === "loading") {
+            setStatus("running", "Agent đang xử lý");
+            setPipeline("running");
+            btnGeneratePlan.disabled = true;
+            btnGenerateAlternative.disabled = true;
+        } else {
+            btnGeneratePlan.disabled = false;
+        }
+
         if (state === "loading" && currentPlans.length > 0) {
             const overlay = document.getElementById("planOverlayLoader");
             if (overlay) overlay.style.display = "flex";
+            if (btnConfirmPlan) btnConfirmPlan.disabled = true;
             return; // keep result visible
         }
 
@@ -47,18 +205,226 @@ document.addEventListener("DOMContentLoaded", () => {
         planResultContainer.classList.add("hidden");
         btnPrintPlan.disabled = true;
         btnGenerateAlternative.disabled = true;
+        if (btnConfirmPlan) btnConfirmPlan.disabled = true;
+        btnGenerateAlternative.classList.remove("is-attention");
 
         if (state === "initial") stateInitial.classList.remove("hidden");
         if (state === "loading") stateLoading.classList.remove("hidden");
-        if (state === "error") stateError.classList.remove("hidden");
+        if (state === "error") {
+            stateError.classList.remove("hidden");
+            currentPlans = [];
+            setStatus("error", "Có lỗi");
+            setPipeline("idle");
+        }
         if (state === "result") {
             planResultContainer.classList.remove("hidden");
             btnPrintPlan.disabled = false;
-            btnGenerateAlternative.disabled = false;
+            btnGenerateAlternative.classList.remove("hidden");
+            setLabel(btnGeneratePlan, "Sinh lại từ đầu");
+            if (useAgentPlanning) {
+                refreshDirtyState();
+            } else {
+                btnGenerateAlternative.disabled = false;
+                setStatus("ready", "Đã có kế hoạch");
+                setPipeline("idle");
+            }
+            if (btnConfirmPlan) btnConfirmPlan.disabled = !agentResult || agentResult.status !== 'awaiting_feedback';
         }
     }
 
-    function generatePlan(randomize = false) {
+    // ---------- Plan options + decision bar ----------
+    function validationSummary(plan) {
+        const checks = plan?.validation?.rule_checks || [];
+        const byRule = new Map();
+        checks.forEach(c => {
+            const prev = byRule.get(c.rule_id);
+            if (!prev || c.status !== "pass") byRule.set(c.rule_id, c.status);
+        });
+        const rules = plan?.validation?.checked_rules || [...byRule.keys()];
+        const passed = rules.filter(r => (byRule.get(r) || "pass") === "pass").length;
+        return { rules, byRule, passed, total: rules.length, status: plan?.validation?.status };
+    }
+
+    function renderPlanOptions() {
+        const grid = document.getElementById("planOptionsGrid");
+        const section = document.getElementById("planOptionsSection");
+        if (!grid || !section) return;
+        if (currentPlans.length < 2 || agentResult?.status === "confirmed") {
+            section.classList.add("hidden");
+            return;
+        }
+        // Plans with the same credit load and course count differ only by
+        // swapping a few courses; those swaps already appear under "Có thể thay"
+        // in the course table, so a plan chooser would add nothing.
+        const credits = p => Number(p.total_recommended_credits) || 0;
+        const count = p => (p.recommended_courses || []).length;
+        const swapOnly = currentPlans.every(p => credits(p) === credits(currentPlans[0]) && count(p) === count(currentPlans[0]));
+        if (swapOnly) {
+            section.classList.add("hidden");
+            return;
+        }
+        section.classList.remove("hidden");
+        // What every plan shares vs. what makes each one different.
+        const codeSets = currentPlans.map(p => new Set((p.recommended_courses || []).map(c => c.code)));
+        const common = [...codeSets[0]].filter(code => codeSets.every(set => set.has(code)));
+        const commonSet = new Set(common);
+        const hint = document.getElementById("planOptionsHint");
+        if (hint) {
+            hint.textContent = common.length
+                ? `${currentPlans.length} phương án đã qua kiểm định, có chung ${common.length} môn và chỉ khác nhau ở các môn bên dưới.`
+                : `${currentPlans.length} phương án đã qua kiểm định. Nhấn vào thẻ để xem chi tiết.`;
+        }
+        grid.innerHTML = currentPlans.map((plan, i) => {
+            const v = validationSummary(plan);
+            const own = (plan.recommended_courses || []).filter(c => !commonSet.has(c.code));
+            const ownCredits = own.reduce((sum, c) => sum + (Number(c.credits) || 0), 0);
+            const diffHtml = own.length ? `
+                    <span class="plan-option__diff">
+                        <span class="plan-option__diff-title">Môn riêng của phương án · ${own.length} môn, ${ownCredits} TC</span>
+                        ${own.map(c => `<span class="plan-option__diff-item"><b>${escapeHtml(c.code)}</b> ${escapeHtml(c.name || "")}<em>${c.credits} TC</em></span>`).join("")}
+                    </span>` : `<span class="plan-option__diff plan-option__diff--same">Giống hệt các phương án còn lại</span>`;
+            const risk = plan.risk_level || "medium";
+            const label = plan.plan_label || `Phương án ${i + 1}`;
+            return `
+                <button type="button" role="radio" class="plan-option ${i === currentSelectedPlanIndex ? "is-selected" : ""}"
+                        aria-checked="${i === currentSelectedPlanIndex}" data-index="${i}">
+                    <span class="plan-option__top">
+                        <span class="plan-option__name">${escapeHtml(label)}</span>
+                        ${plan.is_recommended ? '<span class="plan-option__badge">Khuyến nghị</span>' : ""}
+                    </span>
+                    <span class="plan-option__stats">
+                        <span><strong>${plan.total_recommended_credits || 0}</strong> TC</span>
+                        <span><strong>${plan.total_recommended_count ?? (plan.recommended_courses || []).length}</strong> môn</span>
+                    </span>
+                    ${diffHtml}
+                    <span class="plan-option__foot">
+                        ${plan.risk_label ? `<span class="risk-tag risk-tag--${escapeHtml(risk)}">Rủi ro ${escapeHtml(plan.risk_label)}</span>` : ""}
+                        ${v.total ? `<span class="plan-option__valid">✓ ${v.passed}/${v.total} ràng buộc</span>` : ""}
+                    </span>
+                </button>`;
+        }).join("");
+        grid.querySelectorAll(".plan-option").forEach(card => {
+            card.addEventListener("click", () => {
+                currentSelectedPlanIndex = Number(card.dataset.index);
+                renderPlanDetail(currentSelectedPlanIndex);
+            });
+        });
+    }
+
+    function renderDecisionBar(plan) {
+        const info = document.getElementById("decisionBarInfo");
+        if (!info || !plan) return;
+        const confirmed = agentResult?.status === "confirmed";
+        const v = validationSummary(plan);
+        info.innerHTML = `
+            <span class="decision-bar__label">${confirmed ? "Đã xác nhận" : "Đang chọn"}</span>
+            <strong>${escapeHtml(plan.plan_label || "Kế hoạch đề xuất")}</strong>
+            <span class="decision-bar__sep">·</span>
+            <span>${plan.total_recommended_credits || 0} tín chỉ</span>
+            ${plan.risk_label ? `<span class="decision-bar__sep">·</span><span class="risk-tag risk-tag--${escapeHtml(plan.risk_level || "medium")}">Rủi ro ${escapeHtml(plan.risk_label)}</span>` : ""}
+            ${v.total ? `<span class="decision-bar__sep">·</span><span class="plan-option__valid">✓ Hợp lệ ${v.passed}/${v.total}</span>` : ""}
+        `;
+        if (btnConfirmPlan) {
+            setLabel(btnConfirmPlan, confirmed ? "Đã xác nhận" : "Xác nhận phương án");
+            btnConfirmPlan.classList.toggle("hidden", !useAgentPlanning);
+            btnConfirmPlan.disabled = !agentResult || agentResult.status !== "awaiting_feedback";
+        }
+    }
+
+    function renderValidationPanel(plan) {
+        const panel = document.getElementById("agentValidationPanel");
+        const rulesEl = document.getElementById("agentValidationRules");
+        if (!panel || !rulesEl) return;
+        const v = validationSummary(plan);
+        if (!v.total) { panel.classList.add("hidden"); return; }
+        panel.classList.remove("hidden");
+        const allPass = v.passed === v.total;
+        panel.classList.toggle("is-fail", !allPass);
+        document.getElementById("agentValidationTitle").textContent = allPass
+            ? "Phương án đạt toàn bộ ràng buộc học vụ"
+            : `Phương án vi phạm ${v.total - v.passed} ràng buộc học vụ`;
+        document.getElementById("agentValidationCount").textContent = `${v.passed}/${v.total}`;
+        const arc = document.getElementById("agentValidationArc");
+        if (arc) {
+            const length = 2 * Math.PI * 18;
+            arc.style.strokeDasharray = `${length}`;
+            arc.style.strokeDashoffset = `${length * (1 - v.passed / v.total)}`;
+        }
+        const listed = new Set();
+        const groupHtml = RULE_GROUPS.map(group => {
+            const rules = group.rules.filter(r => v.rules.includes(r));
+            rules.forEach(r => listed.add(r));
+            return rules.length ? ruleGroupHtml(group.label, rules, v) : "";
+        });
+        const rest = v.rules.filter(r => !listed.has(r));
+        if (rest.length) groupHtml.push(ruleGroupHtml("Khác", rest, v));
+        rulesEl.innerHTML = groupHtml.join("");
+    }
+
+    // Presentation-only grouping of the validator's rule IDs.
+    const RULE_GROUPS = [
+        { label: "Danh mục học phần", rules: ["course_existence", "catalog_credit_match", "duplicate_course"] },
+        { label: "Điều kiện học", rules: ["prerequisite", "corequisite", "prior_study", "completed_course_retake"] },
+        { label: "Chương trình & đăng ký", rules: ["curriculum_membership", "semester_offering", "elective_quota", "credit_limit"] },
+    ];
+
+    function ruleGroupHtml(label, rules, v) {
+        return `<div class="validation-group"><span class="validation-group__label">${escapeHtml(label)}</span><div class="validation-group__rules">${
+            rules.map(rule => {
+                const ok = (v.byRule.get(rule) || "pass") === "pass";
+                return `<span class="rule-chip ${ok ? "is-pass" : "is-fail"}" title="${escapeHtml(rule)}">${ok ? "✓" : "✕"} ${escapeHtml(RULE_LABELS[rule] || rule)}</span>`;
+            }).join("")}</div></div>`;
+    }
+
+    // ---------- Result metrics ----------
+    function renderMetrics(data) {
+        const courses = data.recommended_courses || [];
+        const nextSem = data.next_semester;
+        document.getElementById("summaryCount").textContent = courses.length;
+        document.getElementById("summaryCredits").textContent = data.total_recommended_credits || 0;
+
+        // Học phần: đúng kỳ khuyến nghị / trễ kỳ / học lại
+        const onTerm = nextSem ? courses.filter(c => Number(c.recommended_semester) === nextSem).length : null;
+        const late = nextSem ? courses.filter(c => c.recommended_semester && Number(c.recommended_semester) < nextSem).length : null;
+        const retake = (data.risk_inputs?.retake_codes || []).filter(code => courses.some(c => c.code === code)).length;
+        const facts = [];
+        if (onTerm !== null) facts.push(["Đúng kỳ khuyến nghị", `${onTerm}/${courses.length}`]);
+        if (late) facts.push(["Trễ so với kỳ khuyến nghị", late]);
+        facts.push(["Học lại", data.risk_inputs ? retake : (courses.filter(c => c.is_retake).length)]);
+        document.getElementById("metricCourseFacts").innerHTML = facts
+            .map(([k, val]) => `<li><span>${escapeHtml(k)}</span><strong>${escapeHtml(String(val))}</strong></li>`).join("");
+
+        // Tín chỉ: vị trí trong khoảng [min, max] và vạch mục tiêu
+        const min = Number(data.credit_bounds?.min ?? CREDIT_MIN);
+        const max = Number(data.credit_bounds?.max ?? CREDIT_MAX);
+        const total = Number(data.total_recommended_credits || 0);
+        const target = Number(data.target_credits || 0);
+        const pct = value => Math.max(0, Math.min(100, ((value - min) / (max - min)) * 100));
+        const fill = document.getElementById("creditGaugeFill");
+        const targetMark = document.getElementById("creditGaugeTarget");
+        fill.style.width = `${total < min ? 0 : pct(total)}%`;
+        fill.classList.toggle("is-below", total < min);
+        targetMark.style.display = target ? "" : "none";
+        targetMark.style.left = `${pct(target)}%`;
+        document.getElementById("creditGaugeMin").textContent = `${min}`;
+        document.getElementById("creditGaugeMax").textContent = `${max}`;
+        document.getElementById("creditGaugeTargetLabel").textContent = target ? `Mục tiêu ${target}` : "";
+        let note = `Trong giới hạn đăng ký ${min}–${max} TC.`;
+        // Only claim the exemption when the validator's evidence actually records it.
+        const exempted = (data.validation?.evidence || []).some(e => e.rule_id === "credit_limit"
+            && (e.rule_inputs || []).some(b => b.variable === "min_credit_exemption"));
+        if (total < min) note = exempted
+            ? `Dưới mức tối thiểu ${min} TC: Validator áp dụng ngoại lệ vì phương án gồm toàn bộ học phần còn đủ điều kiện.`
+            : `Dưới mức tối thiểu ${min} TC.`;
+        else if (target && total < target) note = `Thấp hơn mục tiêu ${target} TC.`;
+        else if (target && total === target) note = `Khớp đúng mục tiêu ${target} TC.`;
+        document.getElementById("metricCreditNote").textContent = note;
+
+        const sub = document.getElementById("resultHeadSub");
+        if (sub) sub.textContent = data.plan_label ? `Chỉ số của phương án “${data.plan_label}”.` : "Chỉ số của kế hoạch đề xuất.";
+    }
+
+    async function generatePlan(randomize = false) {
         if (!studentId) {
             showError("Không tìm thấy mã sinh viên.");
             return;
@@ -69,6 +435,19 @@ document.addEventListener("DOMContentLoaded", () => {
         let payload = { student_id: studentId };
         if (randomize) {
             payload.randomize = true;
+        }
+
+        if (useAgentPlanning) {
+            try {
+                const { goal, credits } = readControls();
+                agentResult = await window.AgentPlanning.create({ studentId, goal, targetCredits: credits });
+                handleAgentResult(agentResult);
+                return;
+            } catch (err) {
+                console.error('Lỗi Agent planning:', err);
+                showAgentError(err);
+                return;
+            }
         }
 
         fetch("/api/recommendations", {
@@ -108,6 +487,204 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
+    function handleAgentResult(result) {
+        if (result.status !== 'awaiting_feedback' && result.status !== 'confirmed') {
+            showError(result.status === 'no_plan_found' ? explainNoPlan(result) : agentStatusMessage(result.status));
+            setPipeline('done', result.trace, result.elapsed_seconds,
+                result.status === 'no_plan_found' ? 'validate_candidates' : null);
+            if (result.status === 'no_plan_found') setStatus('ready', 'Chưa có phương án hợp lệ');
+            return;
+        }
+        currentPlans = window.AgentPlanPresenter.adapt(result);
+        if (!currentPlans.length) {
+            showError('Agent không tìm được phương án hợp lệ cho dữ liệu hiện tại.');
+            return;
+        }
+        // Default to the plan the ranker recommends; after confirmation, show the confirmed one.
+        const preferredId = result.state?.selected_plan_id || result.ranking?.recommended_plan_id;
+        currentPlans.forEach(p => { p.is_recommended = p.plan_id === result.ranking?.recommended_plan_id; });
+        const preferredIndex = currentPlans.findIndex(p => p.plan_id === preferredId);
+        currentSelectedPlanIndex = preferredIndex >= 0 ? preferredIndex : 0;
+
+        renderPlanDetail(currentSelectedPlanIndex);
+        setPipeline('done', result.trace, result.elapsed_seconds);
+        if (result.status === 'confirmed') setStatus('confirmed', 'Đã xác nhận');
+        else setStatus('ready', `${currentPlans.length} phương án hợp lệ · chờ bạn chọn`);
+        showState('result');
+        if (result.status !== 'confirmed') {
+            window.UIComponents?.showAlert('Agent đã tạo các phương án hợp lệ.', { type: 'success' });
+        }
+    }
+
+    // Explain a run that ended without a valid plan, using only the validator's
+    // reasons and the course space the Agent actually evaluated.
+    function explainNoPlan(result) {
+        const codes = new Set();
+        (result.validations || []).forEach(v => (v.violations || []).forEach(i => codes.add(i.message)));
+        (result.errors || result.state?.errors || []).forEach(e => (e.message || '').split(/[:,]\s*/).forEach(c => codes.add(c.trim())));
+
+        const catalog = new Map((result.knowledge_context?.catalog || []).map(c => [c.course_code, Number(c.credits || 0)]));
+        const eligible = (result.course_space?.decisions || []).filter(d => d.status !== 'ineligible');
+        const eligibleCredits = eligible.reduce((sum, d) => sum + (catalog.get(d.course_code) || 0), 0);
+        const policy = result.knowledge_context?.policy_manifest || {};
+        const min = policy.credit_min, max = policy.credit_max;
+
+        if (codes.has('CREDIT_BELOW_MINIMUM') && min != null) {
+            return `Kỳ tới bạn chỉ còn ${eligible.length} học phần đủ điều kiện (tổng ${eligibleCredits} TC), `
+                + `thấp hơn mức tối thiểu ${min} TC mỗi học kỳ, nên chưa có phương án đăng ký hợp lệ. `
+                + `Vui lòng liên hệ cố vấn học tập để được xét.`;
+        }
+        if (codes.has('CREDIT_LIMIT_EXCEEDED') && max != null) {
+            return `Các phương án đều vượt mức tối đa ${max} TC mỗi học kỳ. Hãy giảm số tín chỉ mục tiêu rồi thử lại.`;
+        }
+        if (!eligible.length) {
+            return 'Hiện không còn học phần nào đủ điều kiện đăng ký cho kỳ tới. Vui lòng liên hệ cố vấn học tập.';
+        }
+        return agentStatusMessage('no_plan_found');
+    }
+
+    function agentStatusMessage(status) {
+        return ({ needs_data: 'Thiếu dữ liệu học tập để tạo kế hoạch.', no_plan_found: 'Không tìm thấy phương án phù hợp với các ràng buộc hiện tại.', failed: 'Agent không thể hoàn tất kế hoạch.' })[status] || `Trạng thái Agent: ${status || 'không xác định'}`;
+    }
+
+    function showAgentError(err) {
+        if (err.code === 'CONFIRMATION_REFRESH_REQUIRED' || err.code === 'STALE_FEEDBACK' || err.code === 'RUN_REVISION_CONFLICT') {
+            showError('Dữ liệu hoặc kế hoạch đã thay đổi. Vui lòng tạo và chọn lại phương án.');
+        } else if (['needs_data', 'no_plan_found', 'failed'].includes(err.code)) {
+            showError(agentStatusMessage(err.code));
+        } else showError(err.message || 'Không thể kết nối Agent.');
+    }
+
+    async function replanCurrentAgentPlan() {
+        if (!agentResult || !currentPlans[currentSelectedPlanIndex]) return generatePlan();
+        const selected = currentPlans[currentSelectedPlanIndex];
+        const { goal, credits } = readControls();
+        const operations = [];
+        if (agentResult.request?.goal !== goal) operations.push({ kind: 'change_goal', goal });
+        if (Number(agentResult.request?.target_credits) !== credits) operations.push({ kind: 'change_target_credits', target_credits: credits });
+        if (!operations.length) {
+            window.UIComponents?.showAlert('Hãy đổi mục tiêu hoặc số tín chỉ trước khi điều chỉnh.', { type: 'warning' });
+            return;
+        }
+        showState('loading');
+        try {
+            agentResult = await window.AgentPlanning.replan(agentResult, {
+                actorPseudonym: studentId, actorRole: 'student', selectedPlanId: selected.plan_id,
+                operations, reason: 'Sinh viên điều chỉnh mục tiêu kế hoạch.'
+            });
+            handleAgentResult(agentResult);
+        } catch (err) { showAgentError(err); }
+    }
+
+    // ---------- Confirmation: review dialog -> final validation -> success panel ----------
+    const confirmModal = document.getElementById('confirmPlanModal');
+    const btnConfirmFinal = document.getElementById('btnConfirmPlanFinal');
+    let lastFocus = null;
+
+    function courseRows(plan) {
+        return (plan?.recommended_courses || []).map(c => `
+            <li>
+                <span class="course-code">${escapeHtml(c.code)}</span>
+                <span class="course-name">${escapeHtml(c.name)}</span>
+                <span class="course-meta">${escapeHtml(String(c.credits))} TC${c.recommended_semester ? ` · Kỳ ${escapeHtml(String(c.recommended_semester))}` : ''}</span>
+            </li>`).join('');
+    }
+
+    function openConfirmModal() {
+        const plan = currentPlans[currentSelectedPlanIndex];
+        if (!confirmModal || !plan || !agentResult || agentResult.status !== 'awaiting_feedback') return;
+        const v = validationSummary(plan);
+        document.getElementById('confirmPlanName').textContent = `“${plan.plan_label || 'đề xuất'}”`;
+        document.getElementById('confirmPlanStats').innerHTML = `
+            <div><strong>${plan.total_recommended_count ?? (plan.recommended_courses || []).length}</strong><span>học phần</span></div>
+            <div><strong>${plan.total_recommended_credits || 0}</strong><span>tín chỉ</span></div>
+            <div><strong class="risk-text--${escapeHtml(plan.risk_level || 'medium')}">${escapeHtml(plan.risk_label || '–')}</strong><span>rủi ro</span></div>
+            <div><strong class="ok-text">${v.total ? `${v.passed}/${v.total}` : '–'}</strong><span>ràng buộc đạt</span></div>`;
+        document.getElementById('confirmPlanCourses').innerHTML = courseRows(plan);
+        setLabel(btnConfirmFinal, 'Xác nhận phương án');
+        btnConfirmFinal.disabled = false;
+        lastFocus = document.activeElement;
+        confirmModal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+        btnConfirmFinal.focus({ preventScroll: true });
+    }
+
+    function closeConfirmModal() {
+        if (!confirmModal || confirmModal.classList.contains('hidden')) return;
+        confirmModal.classList.add('hidden');
+        document.body.style.overflow = '';
+        lastFocus?.focus?.();
+    }
+
+    confirmModal?.querySelectorAll('[data-close-confirm]').forEach(el => el.addEventListener('click', closeConfirmModal));
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeConfirmModal(); });
+
+    function shortHash(value) {
+        const text = String(value || '');
+        return text ? text.replace(/^sha256:/, '').slice(0, 12) : '–';
+    }
+
+    function renderConfirmedPanel(plan) {
+        const panel = document.getElementById('planConfirmedPanel');
+        if (!panel) return;
+        const confirmed = agentResult?.status === 'confirmed' && plan;
+        panel.classList.toggle('hidden', !confirmed);
+        if (!confirmed) return;
+        const termEl = document.querySelector('.agent-term__item--target dd');
+        const term = termEl ? [termEl.firstChild?.textContent.trim(), termEl.querySelector('small')?.textContent.trim()]
+            .filter(Boolean).join(' · ') : '';
+        document.getElementById('planConfirmedTitle').textContent = `Phương án “${plan.plan_label || 'đề xuất'}” đã được xác nhận`;
+        document.getElementById('planConfirmedSub').textContent =
+            `${(plan.recommended_courses || []).length} học phần · ${plan.total_recommended_credits || 0} tín chỉ`
+            + (term ? ` · ${term}` : '') + (plan.risk_label ? ` · Rủi ro ${plan.risk_label}` : '');
+        document.getElementById('planConfirmedCourses').innerHTML = courseRows(plan);
+        const state = agentResult.state || {};
+        const versions = state.knowledge_versions || {};
+        const confirmedAt = state.updated_at ? new Date(state.updated_at).toLocaleString('vi-VN') : '–';
+        const rows = [
+            ['Thời điểm', confirmedAt],
+            ['Mã lượt chạy', String(agentResult.run_id || '–').slice(-12)],
+            ['Bộ kiểm định', plan.validation?.validator_version || '–'],
+            ['Phiên bản ontology', shortHash(versions.ontology_version)],
+            ['Mã kiểm định cuối', shortHash(state.final_validation_hash)],
+        ];
+        document.getElementById('planConfirmedTrace').innerHTML = rows
+            .map(([k, val]) => `<div><dt>${escapeHtml(k)}</dt><dd>${escapeHtml(val)}</dd></div>`).join('');
+    }
+
+    async function confirmCurrentAgentPlan() {
+        const selected = currentPlans[currentSelectedPlanIndex];
+        if (!agentResult || !selected) return;
+        btnConfirmPlan.disabled = true;
+        btnConfirmFinal.disabled = true;
+        setLabel(btnConfirmFinal, 'Đang kiểm định lại…');
+        try {
+            agentResult = await window.AgentPlanning.confirm(agentResult, {
+                actorPseudonym: studentId, actorRole: 'student', selectedPlanId: selected.plan_id,
+            });
+            closeConfirmModal();
+            handleAgentResult(agentResult);
+            if (agentResult.status === 'confirmed') {
+                const panel = document.getElementById('planConfirmedPanel');
+                panel?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                panel?.focus({ preventScroll: true });
+                window.UIComponents?.showAlert('Đã xác nhận phương án học tập.', { type: 'success' });
+            } else if (agentResult.confirmation_refresh_required) {
+                window.UIComponents?.showAlert('Dữ liệu đã thay đổi, Agent đã sinh lại phương án. Vui lòng chọn lại.', { type: 'warning' });
+            }
+        } catch (err) { closeConfirmModal(); showAgentError(err); }
+        finally {
+            if (agentResult?.status === 'awaiting_feedback') btnConfirmPlan.disabled = false;
+            btnConfirmFinal.disabled = false;
+            setLabel(btnConfirmFinal, 'Xác nhận phương án');
+        }
+    }
+
+    btnConfirmFinal?.addEventListener('click', confirmCurrentAgentPlan);
+    document.getElementById('btnConfirmedPrint')?.addEventListener('click', () => window.print());
+    document.getElementById('btnConfirmedDetail')?.addEventListener('click', () =>
+        document.getElementById('planDetailSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+
 
 
     function showError(msg) {
@@ -137,6 +714,111 @@ document.addEventListener("DOMContentLoaded", () => {
         }
         return `<span class="status-badge status-semester">Mở rộng</span>`;
     }
+
+    const PRIORITY_TIER_LABELS = {
+        retake: "Nhóm học lại",
+        unlock_chain: "Nhóm mở khóa chuỗi môn",
+        mandatory_overdue: "Bắt buộc, đã trễ kỳ",
+        mandatory_on_time: "Bắt buộc, đúng kỳ",
+        mandatory_ahead: "Bắt buộc, học trước",
+        elective: "Tự chọn",
+        other: "Khác",
+    };
+    const fmtScore = n => Math.round(n).toLocaleString("vi-VN");
+
+    function courseScore(course) {
+        const v = course.total_priority_score ?? course.heuristic_score;
+        return typeof v === "number" && Number.isFinite(v) ? v : null;
+    }
+
+    function priorityScoreHtml(course) {
+        const score = courseScore(course);
+        if (score === null) return "";
+        return `<div class="exp-score" title="Điểm engine dùng để xếp thứ tự ưu tiên chọn môn"><span class="exp-score-label">Điểm ưu tiên</span><strong>${fmtScore(score)}</strong></div>`;
+    }
+
+    // Breakdown of the engine's priority score (tier + debt + link + delay + semester).
+    function priorityBreakdownHtml(course) {
+        const c = course.priority_components;
+        if (!c || courseScore(course) === null) return "";
+        const parts = [];
+        if (c.tier) parts.push([PRIORITY_TIER_LABELS[course.priority_tier] || "Nhóm ưu tiên", c.tier, "tier"]);
+        else if (course.priority_tier) parts.push([PRIORITY_TIER_LABELS[course.priority_tier] || "Nhóm ưu tiên", 0, "tier"]);
+        if (c.debt) parts.push(["Môn nợ", c.debt]);
+        if (c.delay) parts.push(["Trễ kỳ khuyến nghị", c.delay]);
+        if (c.link) parts.push(["Mở khóa môn sau", c.link]);
+        if (c.semester) parts.push([c.semester >= 500 ? "Mở đúng học kỳ" : "Mở cả hai học kỳ", c.semester]);
+        if (!parts.length) return "";
+        return `<ul class="exp-priority" aria-label="Thành phần điểm ưu tiên">${parts.map(([label, value, kind]) =>
+            `<li class="exp-priority__item${kind ? " exp-priority__item--" + kind : ""}"><span>${escapeHtml(label)}</span><b>+${fmtScore(value)}</b></li>`
+        ).join("")}</ul>`;
+    }
+
+    function courseRowHtml(course, index, nextSem, planned) {
+        const reasonsText = course.reason_text || formatReasonSentence(course.reasons);
+        const tag = planned
+            ? `<span class="course-tag course-tag--planned">Được gợi ý</span>`
+            : `<span class="course-tag">Có thể thay</span>`;
+        return `
+            <td style="text-align: center; vertical-align: middle;">${index}</td>
+            <td class="font-bold" style="text-align: center; vertical-align: middle;">
+                ${escapeHtml(course.code)}
+                <button class="no-print" onclick="window.openPrerequisiteModal('${escapeHtml(course.code)}')" style="border:none; background:none; cursor:pointer; color:#3b82f6; margin-left:4px;" title="Xem chuỗi môn học">🔗</button>
+            </td>
+            <td style="vertical-align: middle;"><div class="course-name">${escapeHtml(course.name)}</div>${tag}</td>
+            <td style="text-align: center; vertical-align: middle;">${course.credits}</td>
+            <td style="text-align: center; vertical-align: middle;">${getStatusHtml(course, nextSem)}</td>
+            <td style="vertical-align: middle; text-align: left;">${escapeHtml(reasonsText) || "-"}</td>`;
+    }
+
+    // One table: the selected plan's courses first, then the other eligible
+    // courses the student could swap in.  Filter buttons narrow the view.
+    function renderCourseTable(planned, eligible, nextSem) {
+        const tbody = document.getElementById("recommendedTableBody");
+        const table = document.getElementById("courseTable");
+        if (!tbody) return;
+        const plannedCodes = new Set(planned.map(c => c.code));
+        const others = eligible.filter(c => !plannedCodes.has(c.code));
+        const plannedCredits = planned.reduce((sum, c) => sum + (Number(c.credits) || 0), 0);
+        const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+        set("courseFilterPlannedCount", planned.length);
+        set("courseFilterOtherCount", others.length);
+        set("courseTableSummary", planned.length
+            ? `Phương án đang chọn gồm ${planned.length} môn · ${plannedCredits} tín chỉ. ${others.length ? `Còn ${others.length} môn đủ điều kiện khác có thể thay thế.` : "Không còn môn đủ điều kiện nào khác."}`
+            : "Chưa có môn nào trong phương án.");
+
+        tbody.innerHTML = "";
+        const add = (course, i, isPlanned) => {
+            const tr = document.createElement("tr");
+            tr.className = isPlanned ? "course-row course-row--planned" : "course-row course-row--other";
+            tr.innerHTML = courseRowHtml(course, i, nextSem, isPlanned);
+            tbody.appendChild(tr);
+        };
+        planned.forEach((c, i) => add(c, i + 1, true));
+        if (others.length) {
+            const sep = document.createElement("tr");
+            sep.className = "course-row-sep no-print";
+            sep.innerHTML = `<td colspan="6">Môn đủ điều kiện khác (chưa xếp vào phương án)</td>`;
+            tbody.appendChild(sep);
+            others.forEach((c, i) => add(c, i + 1, false));
+        }
+        if (!planned.length && !others.length) {
+            tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted">Không có môn học nào đủ điều kiện đăng ký trong lúc này.</td></tr>`;
+        }
+        if (table && !table.dataset.filter) table.dataset.filter = "planned";
+    }
+
+    document.querySelectorAll("[data-course-filter]").forEach(btn => {
+        btn.addEventListener("click", () => {
+            const table = document.getElementById("courseTable");
+            if (table) table.dataset.filter = btn.dataset.courseFilter;
+            document.querySelectorAll("[data-course-filter]").forEach(b => {
+                const on = b === btn;
+                b.classList.toggle("is-active", on);
+                b.setAttribute("aria-checked", on ? "true" : "false");
+            });
+        });
+    });
 
     function sortCourses(courses, nextSemester) {
         if (!courses) return [];
@@ -181,6 +863,7 @@ document.addEventListener("DOMContentLoaded", () => {
             corequisite: 'Thiếu môn song hành',
             forced_semester: 'Sai ràng buộc học kỳ',
             course_credit_limit: 'Tín chỉ học phần quá lớn',
+            graduation_debt: 'Còn nợ môn, chưa xét môn tốt nghiệp',
         };
 
         const detailList = list
@@ -194,7 +877,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 <td style="text-align: center; vertical-align: middle;">${index + 1}</td>
                 <td class="font-bold" style="text-align: center; vertical-align: middle;">${escapeHtml(course.code || '-')}</td>
                 <td style="vertical-align: middle;">${escapeHtml(course.name || '-')}</td>
-                <td style="vertical-align: middle;">${escapeHtml((course.reasons || []).join(', ') || '-')}</td>
+                <td style="vertical-align: middle; text-align: left;">${escapeHtml((course.reasons || []).join(', ') || '-')}</td>
             `;
             tbody.appendChild(row);
         });
@@ -275,6 +958,7 @@ document.addEventListener("DOMContentLoaded", () => {
             corequisite: { label: 'Thiếu môn song hành', className: 'amber' },
             forced_semester: { label: 'Sai ràng buộc học kỳ', className: 'orange' },
             course_credit_limit: { label: 'Tín chỉ quá lớn', className: 'rose' },
+            graduation_debt: { label: 'Còn nợ môn, chưa xét môn tốt nghiệp', className: 'orange' },
         };
 
         const countsByRule = {};
@@ -302,11 +986,15 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!data) return;
         currentPlanData = data; // for backward compatibility
 
+        renderPlanOptions();
+        renderDecisionBar(data);
+        renderConfirmedPanel(data);
+        renderValidationPanel(data);
+
         // 1. Thống kê (Summary Cards)
-        document.getElementById("summaryCount").textContent = data.recommended_courses ? data.recommended_courses.length : 0;
-        document.getElementById("summaryCredits").textContent = data.total_recommended_credits || 0;
-        document.getElementById("summarySemester").textContent = data.next_semester || 0;
-        document.getElementById("opt1Credits").textContent = data.total_recommended_credits || 0;
+        renderMetrics(data);
+        const opt1 = document.getElementById("opt1Credits");
+        if (opt1) opt1.textContent = data.total_recommended_credits || 0;
 
         // Sắp xếp dữ liệu trước khi render
         const nextSem = data.next_semester || 99;
@@ -338,42 +1026,25 @@ document.addEventListener("DOMContentLoaded", () => {
             `;
         }
 
-        // 2. Danh sách được gợi ý (Bảng)
-        const recTbody = document.getElementById("recommendedTableBody");
-        recTbody.innerHTML = "";
+        // 2. Một bảng duy nhất: môn trong phương án + môn đủ điều kiện còn lại
+        renderCourseTable(sortedRecommended, sortedEligible, nextSem);
         const expGrid = document.getElementById("explanationGrid");
         expGrid.innerHTML = "";
         
         if (sortedRecommended.length > 0) {
             sortedRecommended.forEach((course, index) => {
-                if (course.recommended_semester && nextSem && course.recommended_semester < nextSem) {
+                if (!course.reason_text && course.recommended_semester && nextSem && course.recommended_semester < nextSem) {
                     if (!course.reasons) course.reasons = [];
                     if (!course.reasons.includes("Môn bị trễ so với học kỳ khuyến nghị")) {
                         course.reasons.push("Môn bị trễ so với học kỳ khuyến nghị");
                     }
                 }
                 
-                // Render Table Row
-                const tr = document.createElement("tr");
                 const statusHtml = getStatusHtml(course, nextSem);
-                const reasonsText = formatReasonSentence(course.reasons);
                 
                 let formattedBadges = (course.reasons || []).map(r => r.replace(/môn/gi, 'học phần'));
                 const reasonsBadges = formattedBadges.map(r => `<span class="reason-badge">${escapeHtml(r)}</span>`).join("");
                 
-                tr.innerHTML = `
-                    <td style="text-align: center; vertical-align: middle;">${index + 1}</td>
-                    <td class="font-bold" style="text-align: center; vertical-align: middle;">
-                        ${escapeHtml(course.code)}
-                        <button class="no-print" onclick="window.openPrerequisiteModal('${escapeHtml(course.code)}')" style="border:none; background:none; cursor:pointer; color:#3b82f6; margin-left:4px;" title="Xem chuỗi môn học">🔗</button>
-                    </td>
-                    <td style="vertical-align: middle;">${escapeHtml(course.name)}</td>
-                    <td style="text-align: center; vertical-align: middle;">${course.credits}</td>
-                    <td style="text-align: center; vertical-align: middle;">${statusHtml}</td>
-                    <td style="vertical-align: middle;">${escapeHtml(reasonsText) || "-"}</td>
-                `;
-                recTbody.appendChild(tr);
-
                 // Render Explanation Card
                 const card = document.createElement("div");
                 card.className = "exp-card";
@@ -385,15 +1056,15 @@ document.addEventListener("DOMContentLoaded", () => {
                     </div>
                     <div class="exp-meta">
                         ${statusHtml}
-                        <div class="exp-score"><span class="exp-score-label">Điểm ưu tiên:</span> ${Math.round(course.total_priority_score ?? course.heuristic_score ?? 0)}</div>
+                        ${priorityScoreHtml(course)}
                     </div>
+                    ${priorityBreakdownHtml(course)}
                     <div class="exp-reasons-title">Lý do chọn:</div>
                     <div class="exp-reasons-container">${reasonsBadges || "-"}</div>
                 `;
                 expGrid.appendChild(card);
             });
         } else {
-            recTbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted">Không có môn học nào được gợi ý.</td></tr>`;
             expGrid.innerHTML = `<div class="text-muted">Không có dữ liệu.</div>`;
         }
 
@@ -402,42 +1073,6 @@ document.addEventListener("DOMContentLoaded", () => {
         if (difficultyContainer) {
             difficultyContainer.style.display = 'none';
             difficultyContainer.innerHTML = '';
-        }
-
-        // 3. Danh sách môn đủ điều kiện học (Bảng)
-        const eliTbody = document.getElementById("eligibleTableBody");
-        eliTbody.innerHTML = "";
-        
-        if (sortedEligible.length > 0) {
-            document.getElementById("eligibleCountText").textContent = sortedEligible.length;
-            sortedEligible.forEach((course, index) => {
-                if (course.recommended_semester && nextSem && course.recommended_semester < nextSem) {
-                    if (!course.reasons) course.reasons = [];
-                    if (!course.reasons.includes("Môn bị trễ so với học kỳ khuyến nghị")) {
-                        course.reasons.push("Môn bị trễ so với học kỳ khuyến nghị");
-                    }
-                }
-                
-                const tr = document.createElement("tr");
-                const statusHtml = getStatusHtml(course, nextSem);
-                const reasonsText = formatReasonSentence(course.reasons);
-                
-                tr.innerHTML = `
-                    <td style="text-align: center; vertical-align: middle;">${index + 1}</td>
-                    <td class="font-bold" style="text-align: center; vertical-align: middle;">
-                        ${escapeHtml(course.code)}
-                        <button class="no-print" onclick="window.openPrerequisiteModal('${escapeHtml(course.code)}')" style="border:none; background:none; cursor:pointer; color:#3b82f6; margin-left:4px;" title="Xem chuỗi môn học">🔗</button>
-                    </td>
-                    <td style="vertical-align: middle;">${escapeHtml(course.name)}</td>
-                    <td style="text-align: center; vertical-align: middle;">${course.credits}</td>
-                    <td style="text-align: center; vertical-align: middle;">${statusHtml}</td>
-                    <td style="vertical-align: middle;">${escapeHtml(reasonsText) || "-"}</td>
-                `;
-                eliTbody.appendChild(tr);
-            });
-        } else {
-            document.getElementById("eligibleCountText").textContent = "0";
-            eliTbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted">Không có môn học nào đủ điều kiện đăng ký trong lúc này.</td></tr>`;
         }
 
         // 4. Danh sách môn bị loại (Render bằng hàm mới)
@@ -477,8 +1112,10 @@ document.addEventListener("DOMContentLoaded", () => {
             if(window.UIComponents) window.UIComponents.showAlert("Vui lòng sinh kế hoạch trước.", {type: "warning"});
             return;
         }
-        generatePlan(true);
+        if (useAgentPlanning) replanCurrentAgentPlan();
+        else generatePlan(true);
     });
+    btnConfirmPlan?.addEventListener('click', openConfirmModal);
 
     btnPrintPlan.addEventListener("click", () => {
         window.print();

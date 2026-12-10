@@ -11,11 +11,18 @@ def build_course_space(context: ToolCallContext, student_snapshot: StudentSnapsh
     started = now()
     try:
         eligible, _, _, _ = engine.get_eligible_courses(profile)
-        eligible_codes = {item.code for item in eligible}
+        eligible_by_code = {item.code: item for item in eligible}
+        eligible_codes = set(eligible_by_code)
         decisions = []
         for code in sorted(knowledge_snapshot.curriculum_courses or frozenset(engine.course_data)):
             if code in eligible_codes:
-                decisions.append(EligibilityDecision(course_code=code, status="eligible", reason_code="ENGINE_ELIGIBLE"))
+                item = eligible_by_code[code]
+                decisions.append(EligibilityDecision(
+                    course_code=code, status="eligible", reason_code="ENGINE_ELIGIBLE",
+                    priority_score=float(item.total_priority_score),
+                    priority_tier=item.priority_tier or None,
+                    priority_components=dict(item.priority_components or {}),
+                ))
             elif code in student_snapshot.completed_courses:
                 decisions.append(EligibilityDecision(course_code=code, status="ineligible", reason_code="ALREADY_COMPLETED"))
             else:

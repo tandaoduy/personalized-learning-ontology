@@ -216,6 +216,16 @@ class AgentOrchestrator:
         self._require_status(state, {"replanning"}, "begin_replanning")
         return self._replace(state, status="generating")
 
+    def conclude_no_valid_plan(self, state: AgentState, error: ToolError) -> AgentState:
+        """End a round whose candidates were all rejected and cannot change.
+
+        Regenerating with the same request, snapshots and seed reproduces the
+        same rejected candidates, so the run stops with the validator's
+        reasons instead of being left in the non-terminal ``replanning`` state.
+        """
+        self._require_status(state, {"replanning"}, "conclude_no_valid_plan")
+        return self._replace(state, status="no_plan_found", errors=state.errors + (error,))
+
     def begin_final_validation(self, state: AgentState, selected_plan_id: str) -> AgentState:
         self._require_status(state, {"awaiting_feedback"}, "begin_final_validation")
         valid_ids = {item.plan_id for item in state.validations if item.status == "valid"}

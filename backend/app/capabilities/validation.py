@@ -9,11 +9,13 @@ from ._envelope import fail, now, ok
 
 def validate_candidate(context: ToolCallContext, candidate: CandidatePlan, student_snapshot: StudentSnapshot,
                        knowledge_snapshot: KnowledgeSnapshot, evidence: OntologyEvidenceService,
-                       *, min_credits: float, max_credits: float) -> ToolResult[ValidatedPlan | ValidationResult]:
+                       *, min_credits: float, max_credits: float,
+                       available_course_codes: frozenset[str] | None = None) -> ToolResult[ValidatedPlan | ValidationResult]:
     """Validate one candidate; invalid is a normal validation output, not an LLM judgment."""
     started = now()
     try:
-        validation = StandardValidator(evidence, min_credits=min_credits, max_credits=max_credits).validate(
+        validation = StandardValidator(evidence, min_credits=min_credits, max_credits=max_credits,
+                                       available_course_codes=available_course_codes).validate(
             candidate, student_snapshot, knowledge_snapshot)
         if validation.status != "valid":
             return ok(context, "validate_candidates", validation, started_at=started,

@@ -94,6 +94,23 @@ def test_invalid_plans_replan_then_stop_after_generation_budget():
             state = orchestrator.begin_replanning(state)
 
 
+def test_unchangeable_invalid_round_concludes_with_reason():
+    orchestrator = AgentOrchestrator(max_generation_rounds=3)
+    state = state_at_generation(orchestrator, "RUN_NO_VALID")
+    context, tool_result = call(orchestrator, state, "generate_candidates", knowledge_versions=VERSIONS)
+    state = orchestrator.apply_generation_result(state, context, tool_result, ("sha256:plan-1",), 1, 1)
+    context, tool_result = call(orchestrator, state, "validate_candidates", knowledge_versions=VERSIONS)
+    state = orchestrator.apply_validations(state, (validation("invalid"),), context, tool_result)
+    assert state.status == "replanning"
+
+    error = ToolError(code="NO_VALID_PLAN", message="All candidates failed validation: CREDIT_BELOW_MINIMUM")
+    state = orchestrator.conclude_no_valid_plan(state, error)
+    assert state.status == "no_plan_found"
+    assert state.errors[-1] == error
+    with pytest.raises(AgentTransitionError):
+        orchestrator.conclude_no_valid_plan(state, error)
+
+
 def test_late_result_stops_run_with_timeout():
     orchestrator = AgentOrchestrator()
     state = orchestrator.start(orchestrator.create_run(request(), run_id="RUN_TIMEOUT"))

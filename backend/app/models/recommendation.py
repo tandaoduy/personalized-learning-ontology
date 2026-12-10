@@ -19,6 +19,10 @@ class RecommendedCourse:
     total_priority_score: float = 0.0
     reasons: List[str] = field(default_factory=list)
     corequisites: List[str] = field(default_factory=list)
+    # Thành phần của total_priority_score (tier + debt + link + delay + semester)
+    # và nhóm ưu tiên, để giao diện giải thích được điểm.
+    priority_tier: str = ""
+    priority_components: Dict[str, float] = field(default_factory=dict)
     
     def to_dict(self):
         return asdict(self)

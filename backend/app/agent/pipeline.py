@@ -35,6 +35,13 @@ from backend.app.services.student_data_service import StudentDataService
 logger = logging.getLogger(__name__)
 
 
+def eligible_pool(decisions) -> frozenset[str]:
+    """Course codes the course space marked eligible (models or persisted dicts)."""
+    def field(item, name):
+        return item.get(name) if isinstance(item, dict) else getattr(item, name, None)
+    return frozenset(field(d, "course_code") for d in decisions or () if field(d, "status") == "eligible")
+
+
 def digest(value: object) -> str:
     return "sha256:" + sha256(json.dumps(value, sort_keys=True, default=str).encode()).hexdigest()
 
@@ -262,6 +269,7 @@ class AgentPipeline:
                 evidence,
                 min_credits=self.engine.min_credits,
                 max_credits=self.engine.max_credits,
+                available_course_codes=eligible_pool(eligibility_result.output.decisions),
             )
             tool_provenance.append(validated.provenance)
             if validation_started is None:
@@ -309,6 +317,20 @@ class AgentPipeline:
         invalid_count = sum(1 for v in validation_results if v.status != "valid")
         logger.info("Validation complete: valid=%d, invalid=%d", valid_count, invalid_count)
         logger.info("State transition: validating → %s (revision=%d)", state.status, state.state_revision)
+
+        if state.status == "replanning":
+            # Generation is deterministic for an unchanged request, snapshot and
+            # seed: another round would reproduce the same rejected candidates.
+            issues = [issue for result in validation_results for issue in result.violations]
+            violation_codes = sorted({issue.message for issue in issues})
+            error = ToolError(
+                code="NO_VALID_PLAN",
+                message="All candidates failed validation"
+                        + (f": {', '.join(violation_codes)}" if violation_codes else ""),
+                course_codes=tuple(sorted({code for issue in issues for code in issue.course_codes})),
+            )
+            logger.info("No valid plan: %s", error.message)
+            state = self.orchestrator.conclude_no_valid_plan(state, error)
 
         ranking_context = None
         risk_batch = None
@@ -446,8 +468,11 @@ class AgentPipeline:
             state, "confirm", digest({"candidate": candidate.model_dump(mode="json"),
                                        "student": current_student.model_dump(mode="json"),
                                        "knowledge": current_knowledge.model_dump(mode="json")}))
+        # Snapshot versions were just checked unchanged, so the run's course space still applies.
+        pool = eligible_pool((previous_result.get("course_space") or {}).get("decisions", ()))
         confirmation = confirm_plan(confirmation_context, candidate, current_student, current_knowledge, self.evidence,
-                                    min_credits=self.engine.min_credits, max_credits=self.engine.max_credits)
+                                    min_credits=self.engine.min_credits, max_credits=self.engine.max_credits,
+                                    available_course_codes=pool)
         # A refresh before validation is not enough: a source may change while
         # StandardValidator is running.  Re-read both snapshots immediately before
         # committing confirmation and force the user to choose from a new run.

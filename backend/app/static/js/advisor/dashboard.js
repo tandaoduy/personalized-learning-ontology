@@ -8,6 +8,7 @@ window.AdvisorWorkspace = (function() {
     let selectedStudent = null;
     let currentScenario = 'standard';
     let recommendationData = null;
+    let agentPlanningResult = null;
     let currentCompareIndex = 0;
     let selectedCourses = new Set();
     let currentSubTab = 'passed';
@@ -262,6 +263,11 @@ window.AdvisorWorkspace = (function() {
             return;
         }
 
+        if (agentPlanningResult) {
+            await replanAgent({ kind: 'add', course_code: code }, courseReason || 'Cố vấn bổ sung học phần.');
+            return;
+        }
+
         plan.recommended_courses = plan.recommended_courses || [];
         plan.recommended_courses.push({
             course_code: code,
@@ -330,6 +336,10 @@ window.AdvisorWorkspace = (function() {
                     label: 'Xóa học phần',
                     variant: 'danger',
                     onClick: () => {
+                        if (agentPlanningResult) {
+                            replanAgent({ kind: 'remove', course_code: courseCode }, 'Cố vấn bỏ học phần khỏi kế hoạch.');
+                            return;
+                        }
                         plan.recommended_courses = getActiveRecommendedCourses()
                             .filter(item => item.course_code !== courseCode);
                         selectedCourses.delete(courseCode);
@@ -1071,6 +1081,25 @@ window.AdvisorWorkspace = (function() {
         };
 
         try {
+            if (window.USE_AGENT_PLANNING !== false && window.AgentPlanning && window.AgentPlanPresenter) {
+                const goal = currentScenario === 'compare' ? 'accelerated' : 'on_time';
+                agentPlanningResult = await window.AgentPlanning.create({
+                    studentId: selectedStudent.student_id, goal, targetCredits: 15,
+                });
+                if (agentPlanningResult.status !== 'awaiting_feedback') {
+                    throw Object.assign(new Error(`AGENT_STATUS_${agentPlanningResult.status}`), { code: agentPlanningResult.status });
+                }
+                const plans = window.AgentPlanPresenter.adapt(agentPlanningResult);
+                if (!plans.length) throw Object.assign(new Error('NO_AGENT_PLAN'), { code: 'no_plan_found' });
+                recommendationData = { plans };
+                currentCompareIndex = 0;
+                selectedCourses = new Set(plans[0].recommended_courses.map(course => course.course_code));
+                setRecommendationLoading(false);
+                renderRecommendationResults();
+                if (document.getElementById('algoResults')) document.getElementById('algoResults').style.display = 'block';
+                savePlanDraft();
+                return;
+            }
             const res = await fetch('/api/recommendations', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -1091,7 +1120,37 @@ window.AdvisorWorkspace = (function() {
         } catch (err) {
             console.error("Lỗi gọi API gợi ý:", err);
             setRecommendationLoading(false);
-            alert("Lỗi kết nối đến máy chủ thuật toán gợi ý.");
+            const messages = {
+                needs_data: 'Thiếu dữ liệu học tập để Agent tạo kế hoạch.',
+                no_plan_found: 'Agent không tìm thấy phương án phù hợp.',
+                CONFIRMATION_REFRESH_REQUIRED: 'Dữ liệu đã thay đổi; vui lòng tạo lại phương án.',
+            };
+            alert(messages[err.code] || "Lỗi kết nối đến máy chủ thuật toán gợi ý.");
+        }
+    }
+
+    async function replanAgent(operation, reason) {
+        const selected = getActiveRecommendationPlan();
+        if (!agentPlanningResult || !selected?.plan_id) return;
+        setRecommendationLoading(true);
+        try {
+            agentPlanningResult = await window.AgentPlanning.replan(agentPlanningResult, {
+                actorPseudonym: document.body.dataset.cacheUser || 'advisor', actorRole: 'advisor',
+                selectedPlanId: selected.plan_id, operations: [operation], reason,
+            });
+            const plans = window.AgentPlanPresenter.adapt(agentPlanningResult);
+            if (!plans.length) throw Object.assign(new Error('NO_AGENT_PLAN'), { code: 'no_plan_found' });
+            recommendationData = { plans };
+            currentCompareIndex = 0;
+            selectedCourses = new Set(plans[0].recommended_courses.map(course => course.course_code));
+            renderRecommendationResults();
+            renderConsultationPlan();
+            updateSelectedLiveStats();
+            savePlanDraft();
+        } catch (error) {
+            alert(error.code === 'STALE_FEEDBACK' ? 'Kết quả đã cũ; hãy sinh lại phương án.' : `Không thể điều chỉnh qua Agent: ${error.message}`);
+        } finally {
+            setRecommendationLoading(false);
         }
     }
 
@@ -1210,6 +1269,7 @@ window.AdvisorWorkspace = (function() {
             corequisite: 'Thiếu môn song hành',
             forced_semester: 'Sai ràng buộc học kỳ',
             course_credit_limit: 'Tín chỉ học phần quá lớn',
+            graduation_debt: 'Còn nợ môn, chưa xét môn tốt nghiệp',
         };
 
         const detailList = list.filter(course => ((course.failed_rules || [])[0] || 'other') === rule)
@@ -1299,6 +1359,7 @@ window.AdvisorWorkspace = (function() {
             corequisite: { label: 'Thiếu môn song hành', className: 'amber' },
             forced_semester: { label: 'Sai ràng buộc học kỳ', className: 'orange' },
             course_credit_limit: { label: 'Tín chỉ quá lớn', className: 'rose' },
+            graduation_debt: { label: 'Còn nợ môn, chưa xét môn tốt nghiệp', className: 'orange' },
         };
 
         const countsByRule = {};
@@ -1448,6 +1509,34 @@ window.AdvisorWorkspace = (function() {
         }
 
         const notes = (document.getElementById('planConfirmNotes')?.value || "").trim();
+        if (agentPlanningResult) {
+            const selected = getActiveRecommendationPlan();
+            if (!selected?.plan_id) {
+                alert('Không xác định được phương án Agent cần xác nhận.');
+                return;
+            }
+            const agentCourseCodes = new Set((selected.recommended_courses || []).map(course => course.course_code));
+            if (selectedCourses.size !== agentCourseCodes.size || [...selectedCourses].some(code => !agentCourseCodes.has(code))) {
+                alert('Danh sách môn đã được sửa. Hãy điều chỉnh và sinh lại phương án trước khi xác nhận Agent.');
+                return;
+            }
+            try {
+                agentPlanningResult = await window.AgentPlanning.confirm(agentPlanningResult, {
+                    actorPseudonym: document.body.dataset.cacheUser || 'advisor', actorRole: 'advisor',
+                    selectedPlanId: selected.plan_id,
+                });
+                if (agentPlanningResult.status !== 'confirmed') {
+                    alert('Agent chưa thể xác nhận phương án này.');
+                    return;
+                }
+            } catch (error) {
+                const message = error.code === 'CONFIRMATION_REFRESH_REQUIRED' || error.code === 'STALE_FEEDBACK'
+                    ? 'Dữ liệu đã thay đổi. Hãy sinh và chọn lại phương án.'
+                    : `Không thể xác nhận qua Agent: ${error.message}`;
+                alert(message);
+                return;
+            }
+        }
         const courses = getActiveRecommendedCourses().filter(course => selectedCourses.has(course.course_code));
         const validation = await validateAdvisorPlanCourses(courses);
         if (!validation.success) {

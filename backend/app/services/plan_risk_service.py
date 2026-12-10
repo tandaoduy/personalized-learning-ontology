@@ -65,17 +65,23 @@ def assess_plan_risk(plan: ValidatedPlan, *, lower: float, upper: float,
         raise ValueError("ACADEMIC_STATUS_MISSING")
     total = plan.candidate.total_credits
     check_finite(lower, upper, total)
-    if not 0 <= lower <= total <= upper:
-        raise ValueError("CREDIT_POLICY_MISMATCH")
-    # The risk bounds must be those that actually certified the plan.
+    # The risk bounds must be those that actually certified the plan.  A plan
+    # certified under the remaining-pool exemption carries its effective minimum.
+    effective_lower = lower
     for record in plan.validation.evidence:
         if record.rule_id == "credit_limit":
             bindings = {b.variable: b.value for b in record.rule_inputs}
             if float(bindings["min_credits"]) != lower or float(bindings["max_credits"]) != upper:
                 raise ValueError("CREDIT_POLICY_MISMATCH")
+            if "effective_min_credits" in bindings:
+                effective_lower = min(effective_lower, float(bindings["effective_min_credits"]))
+    check_finite(effective_lower)
+    if not 0 <= effective_lower <= total <= upper:
+        raise ValueError("CREDIT_POLICY_MISMATCH")
     courses = {c.course_code for c in plan.candidate.courses}
     components = {
-        "load": (total - lower) / (upper - lower) if upper > lower else config["equal_credit_bounds_load"],
+        "load": (total - effective_lower) / (upper - effective_lower) if upper > effective_lower
+                else config["equal_credit_bounds_load"],
         "retake": len(courses & retake_codes) / len(courses) if courses else 0.0,
         "academic": config["academic_risk_mapping"][academic_status],
     }

@@ -83,6 +83,56 @@ def profile():
     return render_template("student/profile.html", cohorts=cohorts_data)
 
 
+def _academic_term(year_admitted, program_semester):
+    """Map the n-th semester of the programme to (term in year, academic year).
+
+    Semester 1 starts in the admission year; each academic year has 2 terms.
+    """
+    n = max(int(program_semester or 1), 1)
+    start = int(year_admitted) + (n - 1) // 2
+    return {
+        "index": n,
+        "term": 1 if n % 2 else 2,
+        "year": f"{start}–{start + 1}",
+    }
+
+
+DEFAULT_TARGET_CREDITS = 15
+# Engine priority tiers that must be studied next term to stay on schedule.
+DUE_TIERS = {"retake", "mandatory_overdue", "mandatory_on_time"}
+
+
+def _credit_defaults(student):
+    """Default target credits per goal, derived from the engine's eligible pool.
+
+    "Đúng tiến độ" must at least cover every due course (retake, overdue or
+    on-time mandatory); otherwise the plan would have to drop one of them.
+    """
+    engine = getattr(current_app, "recommendation_engine", None)
+    if engine is None:
+        return None
+    try:
+        eligible, _, _, _ = engine.get_eligible_courses(student)
+    except Exception:  # page must still render without a hint
+        current_app.logger.exception("credit defaults unavailable for %s", student.student_id)
+        return None
+    low = int(current_app.config.get("REGISTER_MIN_CREDITS", 10))
+    high = int(current_app.config.get("REGISTER_MAX_CREDITS", 27))
+    clamp = lambda n: max(low, min(high, int(round(n))))
+    due = [c for c in eligible if c.priority_tier in DUE_TIERS]
+    due_credits = sum(c.credits for c in due)
+    pool_credits = sum(c.credits for c in eligible)
+    on_time = clamp(max(due_credits, min(DEFAULT_TARGET_CREDITS, pool_credits)))
+    return {
+        "on_time": on_time,
+        "accelerated": clamp(max(on_time, pool_credits)),
+        "due_credits": due_credits,
+        "due_count": len(due),
+        "min": low,
+        "max": high,
+    }
+
+
 @bp.route("/plan")
 def plan():
     """Student recommendation and roadmap page."""
@@ -90,8 +140,20 @@ def plan():
         return redirect(url_for("index"))
         
     student_id = session.get("username", "")
+    student = current_app.student_data_service.get_student(student_id)
+    term = None
+    credit_plan = None
+    if student:
+        term = {
+            "current": _academic_term(student.year_admitted, student.current_semester),
+            "next": _academic_term(student.year_admitted, student.next_semester()),
+            "credits": student.total_credits_accumulated,
+        }
+        credit_plan = _credit_defaults(student)
     return render_template(
         "student/plan.html",
         username=student_id,
-        display_name=session.get("display_name", "")
+        display_name=session.get("display_name", ""),
+        term=term,
+        credit_plan=credit_plan,
     )

@@ -44,7 +44,8 @@ def load_knowledge_context(context: ToolCallContext, request: PlanningRequest, s
             elective_quotas=tuple(ElectiveQuota(category=k, max_courses=v) for k, v in sorted(engine.elective_quotas.items())),
             source_manifest=source_manifest)
         catalog = tuple(CourseInfo(course_code=code, credits=float(info.get("credit", 0)),
-                                   course_name=str(info.get("name") or code))
+                                   course_name=str(info.get("name") or code),
+                                   recommended_semester=_semester(info.get("recommended_sem")))
                         for code, info in sorted(engine.course_data.items()))
         manifest = PolicyManifest(manifest_id="policy-" + policy_hash.removeprefix("sha256:")[:16], version="engine-policy-v1",
             content_hash=policy_hash, curriculum_id=student.curriculum_id, target_term_id=request.target_term_id,
@@ -57,3 +58,12 @@ def load_knowledge_context(context: ToolCallContext, request: PlanningRequest, s
             source_refs=(evidence.source_ref, policy_hash, source_manifest.manifest_ref))
     except Exception as exc:
         return fail(context, "load_knowledge_context", ToolError(code="KNOWLEDGE_CONTEXT_ERROR", message=str(exc)), started_at=started)
+
+
+def _semester(value) -> int | None:
+    """Recommended semester as stored by the engine; 99/absent means unknown."""
+    try:
+        semester = int(value)
+    except (TypeError, ValueError):
+        return None
+    return semester if 1 <= semester <= 12 else None

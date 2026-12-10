@@ -23,10 +23,13 @@ from .rules import (
 class StandardValidator:
     VERSION = "standard-academic-v3"
 
-    def __init__(self, evidence_service: OntologyEvidenceService, min_credits: float = 0.0, max_credits: float = 27.0):
+    def __init__(self, evidence_service: OntologyEvidenceService, min_credits: float = 0.0, max_credits: float = 27.0,
+                 available_course_codes: frozenset[str] | None = None):
         self.evidence_service = evidence_service
         self.min_credits = min_credits
         self.max_credits = max_credits
+        # Eligible pool for the target term; only used by the credit-minimum exemption.
+        self.available_course_codes = frozenset(available_course_codes or ())
 
     def validate(self, plan: CandidatePlan, student_snapshot: StudentSnapshot,
                  knowledge_snapshot: KnowledgeSnapshot) -> ValidationResult:
@@ -75,7 +78,8 @@ class StandardValidator:
             # Duplicate check
             record("duplicate_course", code, duplicate_course.evaluate(plan, code))
             # Credit limit check (plan total credits)
-            record("credit_limit", code, credit_limit.evaluate(plan, code, min_credits=self.min_credits, max_credits=self.max_credits))
+            record("credit_limit", code, credit_limit.evaluate(plan, code, min_credits=self.min_credits, max_credits=self.max_credits,
+                                                                 available_course_codes=self.available_course_codes))
             # Completed retake check
             record("completed_course_retake", code, completed_course_retake.evaluate(plan, code, student))
             # Prior study check

@@ -296,6 +296,20 @@ class EligibilityMixin:
                 exclude_course(code, info, ["forced_semester"], [reason])
                 continue
 
+            # 5b. Học phần tốt nghiệp chỉ được gợi ý khi không còn học phần rớt
+            # (quyết định của chủ dự án, 2026-12-09).
+            if code in semester_8_only_codes and failed_courses:
+                debt = ', '.join(
+                    f"{self.course_data.get(c, {}).get('name', c)} ({c})" for c in sorted(failed_courses)
+                )
+                exclude_course(
+                    code,
+                    info,
+                    ["graduation_debt"],
+                    [f"Cần học lại đạt các học phần còn nợ trước khi đăng ký học phần tốt nghiệp: {debt}."],
+                )
+                continue
+
             # 6. Kỳ mở
             open_sem_info = info.get('openSemesterType', 3)
             is_general_or_foundation = info.get('is_foundation_course') or info.get('is_general_education_course')
@@ -381,16 +395,22 @@ class EligibilityMixin:
                 # Kịch bản chuẩn cân bằng môn nợ với môn đúng tiến độ; kịch bản
                 # trả nợ vẫn đặt học lại ở mức ưu tiên tuyệt đối.
                 tier_score = 60000 if priority_mode == "priority_retake" else 22000
+                tier_name = "retake"
             elif priority_mode == "priority_retake" and is_mandatory and link_score > 0:
                 tier_score = 35000
+                tier_name = "unlock_chain"
             elif is_mandatory and rec_sem_info < next_sem:
                 tier_score = 30000
+                tier_name = "mandatory_overdue"
             elif is_mandatory and rec_sem_info == next_sem:
                 tier_score = 20000
+                tier_name = "mandatory_on_time"
             elif is_mandatory and rec_sem_info > next_sem:
                 tier_score = 10000
+                tier_name = "mandatory_ahead"
             else:
                 tier_score = 0
+                tier_name = "elective" if is_elective else "other"
 
             sem_score = 500 if is_strict_sem else (100 if is_any_sem else 0)
 
@@ -422,6 +442,14 @@ class EligibilityMixin:
                 total_priority_score=priority_score,
                 reasons=reasons,
                 corequisites=info.get('corequisites', []),
+                priority_tier=tier_name,
+                priority_components={
+                    "tier": float(tier_score),
+                    "debt": float(debt_score * debt_weight),
+                    "link": float(link_score * link_weight),
+                    "delay": float(delay_score * delay_weight),
+                    "semester": float(sem_score),
+                },
             ))
 
         # Sắp xếp theo mức ưu tiên

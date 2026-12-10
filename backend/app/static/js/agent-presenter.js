@@ -1,0 +1,130 @@
+/* Maps the Agent's auditable contracts into the legacy rendering model. */
+window.AgentPlanPresenter = (function () {
+    const label = { safe: 'An toàn', balanced: 'Cân bằng', accelerated: 'Tăng tốc' };
+    const riskLabel = { low: 'Thấp', medium: 'Trung bình', high: 'Cao' };
+    function indexBy(items, key) { return new Map((items || []).map(item => [item[key], item])); }
+
+    // Courses the Agent's course space marked eligible/conditional for the target term.
+    function eligibleCourses(result, catalog, plannedCodes) {
+        return (result?.course_space?.decisions || [])
+            .filter(d => d.status === 'eligible' || d.status === 'conditional')
+            .map(d => {
+                const info = catalog.get(d.course_code) || {};
+                const reasons = [];
+                let reasonText;
+                if (d.status === 'conditional' && (d.conditional_bundle || []).length) {
+                    reasons.push(`Cần đăng ký kèm ${d.conditional_bundle.join(', ')}`);
+                    reasonText = `Đăng ký được nếu học kèm ${d.conditional_bundle.join(', ')}.`;
+                } else {
+                    reasons.push('Đủ điều kiện đăng ký');
+                    reasonText = plannedCodes.has(d.course_code)
+                        ? 'Đủ điều kiện đăng ký và đã có trong phương án đang chọn.'
+                        : 'Đủ điều kiện, chưa xếp vào phương án này.';
+                }
+                if (plannedCodes.has(d.course_code)) reasons.push('Có trong phương án đang chọn');
+                return {
+                    code: d.course_code, course_code: d.course_code,
+                    name: info.course_name || d.course_code, course_name: info.course_name || d.course_code,
+                    credits: info.credits ?? '-', recommended_semester: info.recommended_semester ?? null,
+                    reasons, reason_text: reasonText, eligibility_status: d.status,
+                    ...priorityOf(d),
+                };
+            });
+    }
+
+    // Engine priority recorded by build_course_space (null when absent).
+    function priorityOf(decision) {
+        if (!decision || typeof decision.priority_score !== 'number') {
+            return { total_priority_score: null, priority_tier: null, priority_components: null };
+        }
+        return {
+            total_priority_score: decision.priority_score,
+            priority_tier: decision.priority_tier || null,
+            priority_components: decision.priority_components || null,
+        };
+    }
+
+    // Plain-language reason for one course, built only from course-level facts:
+    // the explainer's ontology classification claim, the curriculum recommended
+    // semester and the retake list.  Plan-level claims (validation, risk,
+    // ranking) are shown once elsewhere instead of being repeated per course.
+    function courseReason(code, claims, recommendedSemester, nextSemester, retakeCodes) {
+        const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+        const claim = claims.find(c => c.course_code === code && c.kind === 'course_classification');
+        const kind = claim?.text.match(/là (học phần [^.]+)\.?$/);
+        const badges = [];
+        let first = kind ? cap(kind[1]) : (claim ? claim.text.replace(/\.$/, '') : '');
+        if (first) badges.push(first);
+        if (retakeCodes.has(code)) {
+            first = first ? `${first}, học lại để hoàn thành học phần chưa đạt` : 'Học lại để hoàn thành học phần chưa đạt';
+            badges.push('Học lại');
+        }
+        let second = '';
+        if (recommendedSemester && nextSemester) {
+            if (recommendedSemester === nextSemester) {
+                first = first ? `${first}, đúng học kỳ khuyến nghị` : 'Đúng học kỳ khuyến nghị';
+                badges.push('Đúng kỳ khuyến nghị');
+            } else if (recommendedSemester < nextSemester) {
+                second = `Chương trình xếp ở học kỳ ${recommendedSemester} nên cần ưu tiên hoàn thành sớm.`;
+                badges.push(`Trễ so với học kỳ ${recommendedSemester}`);
+            } else {
+                second = `Chương trình xếp ở học kỳ ${recommendedSemester}, bạn đang học trước.`;
+                badges.push(`Học trước (học kỳ ${recommendedSemester})`);
+            }
+        }
+        const text = [first ? `${first}.` : '', second].filter(Boolean).join(' ');
+        return { reasons: badges, reason_text: text };
+    }
+
+    function adapt(result) {
+        const candidates = indexBy(result?.candidates, 'plan_id');
+        const catalog = indexBy(result?.knowledge_context?.catalog, 'course_code');
+        const currentSemester = Number(result?.student_snapshot?.current_semester);
+        const nextSemester = Number.isFinite(currentSemester) && currentSemester > 0 ? currentSemester + 1 : null;
+        const scored = indexBy(result?.ranking?.scored_plans, 'plan_id');
+        const explanations = indexBy(result?.explanations?.explanations, 'plan_id');
+        const validation = indexBy(result?.validations, 'plan_id');
+        const selected = result?.ranking?.selected_plans || [];
+        const riskByHash = indexBy(result?.risk?.results, 'plan_hash');
+        const retakeCodes = new Set((result?.risk?.results || []).flatMap(r => r.inputs?.retake_codes || []));
+        const decisionByCode = indexBy(result?.course_space?.decisions, 'course_code');
+        return selected.map((selection, index) => {
+            const candidate = candidates.get(selection.plan_id) || {};
+            const score = scored.get(selection.plan_id) || {};
+            const risk = riskByHash.get(score.plan_hash) || {};
+            const explanation = explanations.get(selection.plan_id) || { claims: [] };
+            const claims = explanation.claims || [];
+            return {
+                plan_id: selection.plan_id, plan_type: selection.strategy,
+                plan_label: label[selection.strategy] || selection.strategy,
+                risk_level: risk.risk_level || 'medium', risk_label: riskLabel[risk.risk_level] || 'Chưa rõ',
+                rank_score: score.scores?.[selection.strategy] ?? 0,
+                validation: validation.get(selection.plan_id),
+                total_recommended_credits: (candidate.courses || []).reduce((sum, c) => sum + Number(c.credits || 0), 0),
+                total_recommended_count: (candidate.courses || []).length,
+                next_semester: nextSemester,
+                risk_score: risk.risk_score ?? null,
+                risk_components: risk.components || null,
+                risk_inputs: risk.inputs || null,
+                risk_version: risk.risk_version || null,
+                target_credits: Number(result?.request?.target_credits) || null,
+                credit_bounds: {
+                    min: result?.knowledge_context?.policy_manifest?.credit_min ?? null,
+                    max: result?.knowledge_context?.policy_manifest?.credit_max ?? null,
+                },
+                eligible_courses: eligibleCourses(result, catalog, new Set((candidate.courses || []).map(c => c.course_code))),
+                recommended_courses: (candidate.courses || []).map(course => ({
+                    code: course.course_code, course_code: course.course_code,
+                    recommended_semester: catalog.get(course.course_code)?.recommended_semester ?? null,
+                    name: course.course_name || catalog.get(course.course_code)?.course_name || course.course_code,
+                    course_name: course.course_name || catalog.get(course.course_code)?.course_name || course.course_code, credits: course.credits,
+                    ...courseReason(course.course_code, claims, catalog.get(course.course_code)?.recommended_semester,
+                        nextSemester, retakeCodes),
+                    ...priorityOf(decisionByCode.get(course.course_code)),
+                })),
+                agent_claims: claims, summary_metrics: { plan_name: label[selection.strategy] || selection.strategy },
+            };
+        });
+    }
+    return { adapt, label, riskLabel };
+})();

@@ -13,12 +13,14 @@ from ._envelope import fail, now, ok
 def confirm_plan(context: ToolCallContext, candidate: CandidatePlan,
                  student: StudentSnapshot, knowledge: KnowledgeSnapshot,
                  evidence: OntologyEvidenceService, *, min_credits: float,
-                 max_credits: float) -> ToolResult[ConfirmationResult]:
+                 max_credits: float,
+                 available_course_codes: frozenset[str] | None = None) -> ToolResult[ConfirmationResult]:
     """Run StandardValidator again; no LLM or stale validation may confirm a plan."""
     started = now()
     try:
-        validation = StandardValidator(evidence, min_credits=min_credits,
-                                       max_credits=max_credits).validate(candidate, student, knowledge)
+        validation = StandardValidator(evidence, min_credits=min_credits, max_credits=max_credits,
+                                       available_course_codes=available_course_codes,
+                                       ).validate(candidate, student, knowledge)
         if validation.status != "valid":
             return fail(context, "confirm", ToolError(
                 code="FINAL_VALIDATION_FAILED",
