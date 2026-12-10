@@ -22,12 +22,14 @@ class EvidenceSourceError(ValueError):
     """Missing/ambiguous facts or snapshot mismatch; never an academic verdict."""
 
 class OntologyEvidenceService:
-    def __init__(self, ontology_path: str | Path):
+    def __init__(self, ontology_path: str | Path, graph: Graph | None = None):
         path = Path(ontology_path).resolve()
         content = path.read_bytes()
         self.ontology_version = "sha256:" + sha256(content).hexdigest()
         self.source_ref = path.as_uri()
-        self._graph = Graph().parse(data=content, format="xml", publicID=self.source_ref)
+        # A caller that already parsed this exact file can share its graph (read-only here);
+        # parsing the 35 MB RDF/XML twice doubled the server start-up time.
+        self._graph = graph if graph is not None else Graph().parse(data=content, format="xml", publicID=self.source_ref)
         self.query_text = QUERY_PATH.read_text(encoding="utf-8")
         self.query_version = "sha256:" + sha256(self.query_text.encode()).hexdigest()
         self._codes = {}

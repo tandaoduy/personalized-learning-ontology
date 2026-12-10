@@ -8,7 +8,8 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-relations.css', v='24') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-relations-horizontal.css', v='7') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-programs.css', v='1') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-home.css', v='13') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-home.css', v='20') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-courses.css', v='9') }}">
 {% endblock %}
 {% block content %}
 <section class="to-dashboard" data-training-office-dashboard>
@@ -19,6 +20,12 @@
       <h1>{{ workspace_title }}</h1>
       <p>{{ workspace_description }}</p>
     </div>
+    {% if workspace == 'relations' %}
+    <div class="toh-banner__actions">
+      <button type="button" class="toh-btn toh-btn--light" data-dialog-open="course"><i data-lucide="book-plus"></i> Thêm học phần</button>
+      <button type="button" class="toh-btn toh-btn--ghost" data-action="refresh-relations" title="Làm mới dữ liệu"><i data-lucide="refresh-cw"></i> Làm mới</button>
+    </div>
+    {% endif %}
   </header>
   {% endif %}
 
@@ -89,66 +96,28 @@
 
     {% if workspace == 'relations' %}
     <!-- KHU VỰC QUẢN LÝ QUAN HỆ HỌC PHẦN HIỆN ĐẠI -->
-    <div class="to-relations-workspace" data-relations-workspace>
-      <!-- MAIN PANEL -->
-      <section class="to-panel to-panel--relations" id="relations">
-        <div class="to-panel__head to-panel__head--modern">
-          <div class="to-panel__title-wrapper">
-            <span class="to-panel__icon to-panel__icon--modern blue">
-              <i data-lucide="git-branch"></i>
-            </span>
-            <div>
-              <div class="to-panel__title-row">
-                <h2>Tra cứu & Quản lý Quan hệ Học phần</h2>
-              </div>
-              <p>Khám phá chuỗi tiên quyết, quan hệ song hành và cập nhật thông số trực tiếp vào Ontology RDF.</p>
-            </div>
-          </div>
-          <div class="to-panel__head-actions">
-            <button type="button" class="to-btn-action-outline" data-dialog-open="course" title="Thêm học phần mới vào ontology">
-              <i data-lucide="book-plus"></i>
-              <span>Thêm học phần</span>
-            </button>
-            <button type="button" class="to-btn-action-outline" data-dialog-open="relation" title="Thêm liên kết mới giữa hai học phần">
-              <i data-lucide="plus-circle"></i>
-              <span>Thêm quan hệ</span>
-            </button>
-            <button type="button" class="to-btn-refresh-modern" data-action="refresh-relations" title="Làm mới dữ liệu từ hệ thống">
-              <i data-lucide="refresh-cw"></i>
-              <span>Làm mới</span>
+    <div class="to-relations-workspace tc-layout" data-relations-workspace id="relations">
+      <aside class="tc-list">
+        <div class="tc-list__head">
+          <div class="to-search-box to-search-box--modern">
+            <i data-lucide="search"></i>
+            <input type="search" placeholder="Tìm mã hoặc tên học phần..." data-course-search autocomplete="off">
+            <button type="button" class="to-search-clear" data-action="clear-course-search" title="Xóa tìm kiếm" style="display:none;">
+              <i data-lucide="x"></i>
             </button>
           </div>
+          <p class="tc-count" data-course-count></p>
         </div>
+        <div class="tc-list__body to-course-results" data-course-results></div>
+        <script type="application/json" data-course-catalog>{{ course_catalog|tojson }}</script>
+        <script type="application/json" data-course-form-options>{{ course_form_options|tojson }}</script>
+      </aside>
 
-        <div class="to-course-explorer to-course-explorer--modern">
-          <!-- LEFT SIDEBAR: COURSE PICKER -->
-          <aside class="to-course-picker to-course-picker--modern">
-            <div class="to-course-search-wrap">
-              <div class="to-search-box to-search-box--modern">
-                <i data-lucide="search"></i>
-                <input type="search" placeholder="Tìm theo mã hoặc tên học phần..." data-course-search autocomplete="off">
-                <button type="button" class="to-search-clear" data-action="clear-course-search" title="Xóa tìm kiếm" style="display:none;">
-                  <i data-lucide="x"></i>
-                </button>
-              </div>
-            </div>
-
-            <div class="to-course-results to-course-results--modern" data-course-results>
-            </div>
-            <script type="application/json" data-course-catalog>{{ course_catalog|tojson }}</script>
-            <script type="application/json" data-course-form-options>{{ course_form_options|tojson }}</script>
-          </aside>
-
-          <!-- RIGHT WORKSPACE: COURSE DETAIL & RELATION GRAPH -->
-          <section class="to-course-detail to-course-detail--modern" data-course-detail>
-            <div class="to-course-empty">
-              <div class="to-course-empty__icon">
-                <i data-lucide="git-branch"></i>
-              </div>
-              <h3>Chọn một học phần để quản trị</h3>
-              <p>Chọn môn từ danh mục bên trái hoặc nhập mã/tên để xem chuỗi tiên quyết, học phần song hành và đồ thị điều kiện học tập.</p>
-            </div>
-          </section>
+      <section class="tc-detail to-course-detail" data-course-detail>
+        <div class="to-course-empty">
+          <div class="to-course-empty__icon"><i data-lucide="git-branch"></i></div>
+          <h3>Chọn một học phần để quản trị</h3>
+          <p>Chọn học phần ở danh sách bên trái để xem và chỉnh sửa tiên quyết, song hành và thông tin chi tiết.</p>
         </div>
       </section>
     </div>
@@ -469,45 +438,6 @@
   </div>
   {% endif %}
 </section>
-
-<!-- DIALOG THÊM HỌC PHẦN -->
-<dialog class="to-modal-dialog" data-dialog="course">
-  <div class="to-modal-container">
-    <div class="to-modal-header">
-      <div class="to-modal-header__title-box">
-        <div class="to-modal-header__icon" style="background:linear-gradient(135deg,#ecfdf5,#d1fae5);color:#059669;">
-          <i data-lucide="book-plus"></i>
-        </div>
-        <div>
-          <h2>Thêm học phần mới</h2>
-          <div class="to-modal-header__badges"><span class="to-stat-card__badge to-stat-card__badge--blue">Ontology RDF</span></div>
-        </div>
-      </div>
-      <button type="button" class="to-modal-close-btn" data-modal-close aria-label="Đóng"><i data-lucide="x"></i></button>
-    </div>
-    <form class="to-modal-body" data-form="course">
-      <p style="margin-bottom:16px;font-size:.84rem;color:#64748b;line-height:1.5;">Học phần được thêm vào danh mục dùng chung. Học kỳ mở sẽ được thiết lập khi đưa học phần vào CTĐT.</p>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
-        <div>
-          <label style="font-size:.78rem;font-weight:700;color:#334155;text-transform:uppercase;letter-spacing:.04em;display:block;margin-bottom:6px;">Mã học phần</label>
-          <input class="to-select-course" type="text" name="course_code" required maxlength="64" pattern="[A-Za-z0-9_-]{2,64}" placeholder="Ví dụ: INT701" autocomplete="off">
-        </div>
-        <div>
-          <label style="font-size:.78rem;font-weight:700;color:#334155;text-transform:uppercase;letter-spacing:.04em;display:block;margin-bottom:6px;">Số tín chỉ</label>
-          <input class="to-select-course" type="number" name="credits" required min="0" max="30" step="0.5" value="3">
-        </div>
-      </div>
-      <div style="margin-top:16px;">
-        <label style="font-size:.78rem;font-weight:700;color:#334155;text-transform:uppercase;letter-spacing:.04em;display:block;margin-bottom:6px;">Tên học phần</label>
-        <input class="to-select-course" type="text" name="name" required maxlength="200" placeholder="Nhập tên học phần chính thức" autocomplete="off">
-      </div>
-      <div class="to-modal-footer" style="margin:24px -24px -20px;padding:16px 24px;">
-        <button type="button" class="to-btn to-btn--ghost" data-modal-close>Hủy</button>
-        <button type="submit" class="to-btn to-btn--primary"><i data-lucide="plus" style="width:16px;height:16px;"></i> Thêm học phần</button>
-      </div>
-    </form>
-  </div>
-</dialog>
 
 <!-- DIALOG THÊM QUAN HỆ HỌC PHẦN (MODERN MODAL) -->
 <dialog class="to-modal-dialog" data-dialog="relation">
@@ -954,9 +884,11 @@
   </div>
 </dialog>
 
+{% if workspace == 'relations' %}<script defer src="{{ url_for('static', filename='js/training-office/course-create.js', v='3') }}"></script>{% endif %}
 {% if workspace == 'programs' %}
 <script defer src="{{ url_for('static', filename='js/training-office/apply-program.js', v='2') }}"></script>
 {% endif %}
-<script defer src="{{ url_for('static', filename='js/training-office/dashboard.js', v='31') }}"></script>
+<script defer src="{{ url_for('static', filename='js/training-office/dashboard.js', v='41') }}"></script>
 {% if workspace == 'students' %}<script defer src="{{ url_for('static', filename='js/training-office/class-students.js', v='4') }}"></script>{% endif %}
 {% endblock %}
+ 

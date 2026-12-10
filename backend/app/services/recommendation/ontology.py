@@ -56,7 +56,8 @@ class OntologyMixin:
             ontology_uri = ontology_file.as_uri()
 
         self.logger.info("Đang nạp ontology từ %s", ontology_uri)
-        self.graph.parse(ontology_uri, format="xml")
+        from backend.app.services.graph_cache import load_graph
+        self.graph = load_graph(ontology_file, parse_source=ontology_uri)
 
         # Trích xuất chuyên ngành
         for spec in self.graph.subjects(RDF.type, CLASS_Specialization):

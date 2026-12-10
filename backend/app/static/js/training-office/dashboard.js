@@ -211,12 +211,7 @@
 
     const query = (state.courseSearchQuery || '').trim().toLowerCase();
 
-    if (!query) {
-      root.style.display = 'none';
-      root.innerHTML = '';
-      return;
-    }
-    root.style.display = 'grid';
+    root.style.display = 'block';
 
     // Xây dựng chỉ mục quan hệ
     const prereqCounts = {};
@@ -238,11 +233,14 @@
       const pCount = prereqCounts[code] || 0;
       const cCount = coreqCounts[code] || 0;
 
+      const mode = state.courseFilter || 'all';
+      if (mode === 'active' && course.archived) return false;
+      if (mode === 'archived' && !course.archived) return false;
       const str = `${course.code} ${course.name}`.toLowerCase();
-      if (!str.includes(query)) return false;
-
-      return true;
+      return !query || str.includes(query);
     });
+    const countEl = $('[data-course-count]');
+    if (countEl) countEl.textContent = `${filtered.length} học phần`;
 
     // Toggle nút xóa tìm kiếm
     const clearBtn = $('[data-action="clear-course-search"]');
@@ -266,17 +264,18 @@
       const uCount = unlockCounts[course.code] || 0;
 
       return `
-        <button type="button" class="to-course-item ${isActive ? 'is-active' : ''}" data-select-course="${esc(course.code)}">
-          <div class="to-course-item__top">
-            <span class="to-course-item__code">${esc(course.code)}</span>
-            <span class="to-course-item__credits">${Number(course.credits || 0)} TC</span>
-          </div>
-          <div class="to-course-item__name" title="${esc(course.name)}">${esc(course.name || 'Chưa đặt tên')}</div>
-          <div class="to-course-item__badges">
-            ${pCount > 0 ? `<span class="to-micro-badge to-micro-badge--prereq" title="${pCount} môn tiên quyết"><i data-lucide="arrow-left"></i> ${pCount} TQ</span>` : ''}
-            ${uCount > 0 ? `<span class="to-micro-badge to-micro-badge--unlock" title="Mở khóa cho ${uCount} môn sau"><i data-lucide="arrow-right"></i> Mở ${uCount} môn</span>` : ''}
-            ${cCount > 0 ? `<span class="to-micro-badge to-micro-badge--coreq" title="Có môn song hành"><i data-lucide="repeat"></i> Song hành</span>` : ''}
-          </div>
+        <button type="button" class="to-course-item tc-item ${isActive ? 'is-active' : ''} ${course.archived ? 'is-archived' : ''}" data-select-course="${esc(course.code)}">
+          <span class="tc-item__code">${esc(course.code)}</span>
+          <span class="tc-item__main">
+            <span class="tc-item__name">${esc(course.name || 'Chưa đặt tên')}</span>
+            <span class="tc-item__meta">
+              ${pCount > 0 ? `<span><i data-lucide="arrow-left"></i>${pCount} tiên quyết</span>` : ''}
+              ${uCount > 0 ? `<span><i data-lucide="arrow-right"></i>Mở ${uCount} môn</span>` : ''}
+              ${cCount > 0 ? `<span><i data-lucide="repeat"></i>Song hành</span>` : ''}
+              ${course.archived ? '<span class="tc-item__arch">Đã lưu trữ</span>' : ''}
+            </span>
+          </span>
+          <span class="tc-item__credits"><b>${Number(course.credits || 0)}</b>TC</span>
         </button>
       `;
     }).join('');
@@ -351,14 +350,14 @@
     if (pSelect && pOptions) {
       pSelect.value = '';
       pOptions.innerHTML = availablePrereqs.map(c =>
-        `<option value="${esc(c.code)}" label="${esc(c.name)} (${c.credits} TC)"></option>`
+        `<button type="button" class="tcf-combo__item" data-combo-pick="${esc(c.code)}" data-search="${esc((c.code + ' ' + c.name).toLowerCase())}"><b>${esc(c.code)}</b><span>${esc(c.name)}</span><em>${c.credits} TC</em></button>`
       ).join('');
     }
 
     if (cSelect && cOptions) {
       cSelect.value = '';
       cOptions.innerHTML = availableCoreqs.map(c =>
-        `<option value="${esc(c.code)}" label="${esc(c.name)} (${c.credits} TC)"></option>`
+        `<button type="button" class="tcf-combo__item" data-combo-pick="${esc(c.code)}" data-search="${esc((c.code + ' ' + c.name).toLowerCase())}"><b>${esc(c.code)}</b><span>${esc(c.name)}</span><em>${c.credits} TC</em></button>`
       ).join('');
     }
   }
@@ -538,47 +537,73 @@
               <span data-course-credits-label>${credits} Tín chỉ</span>
             </span>
             <span class="to-micro-badge" style="background:#f1f5f9;color:#475569;font-size:0.74rem;padding:3px 8px;">
-              Khoa Công nghệ Thông tin
+              ${esc(course.unit?.path || 'Chưa gán đơn vị quản lý')}
             </span>
+            ${course.level ? `<span class="to-micro-badge" style="background:#eff6ff;color:#1d4ed8;font-size:0.74rem;padding:3px 8px;">${esc(course.level)}</span>` : ''}
           </div>
           <h2>${esc(course.name || 'Chưa đặt tên')}</h2>
+          ${course.name_en ? `<p style="margin:4px 0 0;color:#64748b;font-size:.92rem;">${esc(course.name_en)}</p>` : ''}
         </div>
 
-        <div class="to-course-header-banner__right">
-          <span class="to-ontology-pill">
-            <span class="to-pulse-dot"></span>
-            Ontology Node
-          </span>
-        </div>
+        <div class="to-course-header-banner__right" data-course-archive-bar></div>
       </div>
-
-      <!-- UNLOCKS BANNER -->
-      ${unlocksContent}
 
       <!-- FORM BIÊN TẬP HỌC PHẦN -->
       <form class="to-course-form" data-course-form>
-        <!-- BASIC INFO (TÊN & TÍN CHỈ) -->
-        <div class="to-course-info-grid">
-          <div class="to-field-block">
-            <label>Tên học phần chính thức</label>
-            <div class="to-field-input-wrap">
-              <input type="text" name="name" required value="${esc(course.name)}" placeholder="Nhập tên học phần..." autocomplete="off">
+        <section class="tcf-card">
+          <h4 class="tcf-card__title"><i data-lucide="file-text"></i> Thông tin chung</h4>
+          <div class="tcf-grid">
+            <div class="to-field-block tcf-span-4">
+              <label>Mã học phần</label>
+              <div class="to-field-input-wrap">
+                <input type="text" value="${esc(course.code)}" disabled title="Mã học phần là định danh, không thể đổi">
+              </div>
+            </div>
+            <div class="to-field-block tcf-span-8">
+              <label>Tên học phần (tiếng Việt)</label>
+              <div class="to-field-input-wrap">
+                <input type="text" name="name" required value="${esc(course.name)}" autocomplete="off">
+              </div>
+            </div>
+            <div class="to-field-block tcf-span-6">
+              <label>Tên tiếng Anh</label>
+              <div class="to-field-input-wrap">
+                <input type="text" name="name_en" maxlength="200" value="${esc(course.name_en || '')}" autocomplete="off">
+              </div>
+            </div>
+            <div class="to-field-block tcf-span-3">
+              <label>Số tín chỉ (0 - 10)</label>
+              <div class="to-field-input-wrap">
+                <input type="number" name="credits" data-input-credits min="0" max="10" step="1" inputmode="numeric" data-int-only required value="${credits}">
+              </div>
+            </div>
+            <div class="to-field-block tcf-span-3">
+              <label>Đào tạo trình độ</label>
+              <div class="to-field-input-wrap">
+                <select name="level" class="to-select-course">
+                  <option value="">Chưa chọn</option>
+                  ${(state.courseFormOptions.levels || []).map((l) => `<option value="${esc(l)}" ${l === course.level ? 'selected' : ''}>${esc(l)}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <div class="to-field-block tcf-span-6 tcf-unit-top">
+              <label>Đơn vị quản lý</label>
+              <div class="to-field-input-wrap">
+                <select name="unit_top" class="to-select-course" data-unit-top>
+                  <option value="">Chưa chọn</option>
+                  ${((state.courseFormOptions.units || {}).top || []).map((u) => `<option value="${esc(u.id)}" ${u.id === (course.unit?.parent_id || course.unit?.id) ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <div class="to-field-block tcf-span-6" data-unit-child-wrap hidden>
+              <label>Khoa / Bộ môn trực thuộc</label>
+              <div class="to-field-input-wrap">
+                <select name="unit_child" class="to-select-course" data-unit-child></select>
+              </div>
+              <p class="tcf-err" data-unit-err hidden>Vui lòng chọn khoa / bộ môn trực thuộc.</p>
             </div>
           </div>
-
-          <div class="to-field-block">
-            <label>Số tín chỉ (TC)</label>
-            <div class="to-field-input-wrap">
-              <input type="number" name="credits" data-input-credits min="0" max="30" step="0.5" required value="${credits}">
-            </div>
-            <div class="to-credits-quick-pills">
-              <button type="button" class="to-credit-pill-btn ${credits === 1 ? 'is-selected' : ''}" data-quick-credit="1">1 TC</button>
-              <button type="button" class="to-credit-pill-btn ${credits === 2 ? 'is-selected' : ''}" data-quick-credit="2">2 TC</button>
-              <button type="button" class="to-credit-pill-btn ${credits === 3 ? 'is-selected' : ''}" data-quick-credit="3">3 TC</button>
-              <button type="button" class="to-credit-pill-btn ${credits === 4 ? 'is-selected' : ''}" data-quick-credit="4">4 TC</button>
-            </div>
-          </div>
-        </div>
+        </section>
 
         <!-- RELATIONS EDITOR GRID (PREREQUISITES & COREQUISITES) -->
         <div class="to-relations-editor-grid">
@@ -600,13 +625,15 @@
               <!-- Populated by renderPrereqChips() -->
             </div>
 
-            <div class="to-relation-quick-add">
-              <input class="to-relation-select" type="search" list="prereq-course-options"
-                data-add-prereq-select placeholder="Nhập mã môn tiên quyết..." autocomplete="off">
-              <datalist id="prereq-course-options" data-add-prereq-options></datalist>
-              <button type="button" class="to-relation-add-btn" data-action="add-prereq">
-                <i data-lucide="plus"></i> Thêm
-              </button>
+            <div class="tcf-combo" data-combo>
+              <label class="tcf-combo__label">Thêm học phần tiên quyết</label>
+              <div class="tcf-combo__box">
+                <i data-lucide="search"></i>
+                <input class="tcf-combo__input" type="text" data-add-prereq-select autocomplete="off" aria-label="Thêm học phần tiên quyết">
+                <i data-lucide="chevron-down" class="tcf-combo__chev"></i>
+              </div>
+              <div class="tcf-combo__list" data-add-prereq-options hidden></div>
+              <button type="button" data-action="add-prereq" hidden></button>
             </div>
           </section>
 
@@ -631,16 +658,20 @@
               <!-- Populated by renderCoreqChips() -->
             </div>
 
-            <div class="to-relation-quick-add">
-              <input class="to-relation-select" type="search" list="coreq-course-options"
-                data-add-coreq-select placeholder="Nhập mã môn song hành..." autocomplete="off">
-              <datalist id="coreq-course-options" data-add-coreq-options></datalist>
-              <button type="button" class="to-relation-add-btn" data-action="add-coreq">
-                <i data-lucide="plus"></i> Thêm
-              </button>
+            <div class="tcf-combo" data-combo>
+              <label class="tcf-combo__label">Thêm học phần song hành</label>
+              <div class="tcf-combo__box">
+                <i data-lucide="search"></i>
+                <input class="tcf-combo__input" type="text" data-add-coreq-select autocomplete="off" aria-label="Thêm học phần song hành">
+                <i data-lucide="chevron-down" class="tcf-combo__chev"></i>
+              </div>
+              <div class="tcf-combo__list" data-add-coreq-options hidden></div>
+              <button type="button" data-action="add-coreq" hidden></button>
             </div>
           </section>
         </div>
+
+        ${unlocksContent}
 
         <!-- FOOTER ACTIONS BAR (CLEAN, WHITE & ELEVATED) -->
         <div class="to-course-detail__footer">
@@ -661,6 +692,7 @@
       </form>
     `;
 
+    wireUnitSelects(course);
     renderPrereqChips();
     renderCoreqChips();
     updateQuickAddDropdowns();
@@ -669,24 +701,28 @@
     refreshIcons();
   }
 
+  // Select 1 (trường/khoa/trung tâm) quyết định danh sách ở select 2 (khoa/bộ môn trực thuộc).
+  function wireUnitSelects(course) {
+    const form = $('[data-course-form]');
+    if (!form) return;
+    const top = form.querySelector('[data-unit-top]'), child = form.querySelector('[data-unit-child]');
+    const wrap = form.querySelector('[data-unit-child-wrap]');
+    const children = (state.courseFormOptions.units || {}).children || {};
+    const fill = (selected) => {
+      const kids = children[top.value] || [];
+      wrap.hidden = !kids.length;
+      child.innerHTML = '<option value="">Chọn khoa / bộ môn</option>' +
+        kids.map((u) => `<option value="${esc(u.id)}" ${u.id === selected ? 'selected' : ''}>${esc(u.name)}</option>`).join('');
+    };
+    fill(course.unit?.parent_id ? course.unit.id : '');
+    top.addEventListener('change', () => fill(''));
+    child.addEventListener('change', () => { child.classList.remove('has-error'); form.querySelector('[data-unit-err]')?.setAttribute('hidden', ''); });
+  }
+
   // Thanh lưu trữ / khôi phục học phần (xóa mềm, giữ nguyên lịch sử học của sinh viên)
   function renderArchiveBar(course) {
-    const root = $('[data-course-detail]');
-    if (!root) return;
-    root.querySelector('[data-course-archive-bar]')?.remove();
-    const archived = Boolean(course.archived);
-    const bar = document.createElement('div');
-    bar.setAttribute('data-course-archive-bar', '');
-    bar.style.cssText = 'display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 14px;margin-bottom:12px;border-radius:10px;border:1px solid ' + (archived ? '#fecaca' : '#e5e7eb') + ';background:' + (archived ? '#fef2f2' : '#f9fafb');
-    bar.innerHTML = `
-      <span>${archived
-        ? '<strong>Đã lưu trữ</strong> — học phần không còn được gợi ý cho sinh viên.'
-        : 'Học phần đang áp dụng.'}</span>
-      <button type="button" class="to-btn ${archived ? 'to-btn--ghost' : 'to-btn--danger'}"
-        data-archive-course="${archived ? 'restore' : 'archive'}" data-course-code="${esc(course.code)}">
-        ${archived ? 'Khôi phục học phần' : 'Lưu trữ học phần'}
-      </button>`;
-    root.prepend(bar);
+    const host = $('[data-course-archive-bar]');
+    if (host) host.innerHTML = course.archived ? '<span class="tcf-arch-tag">Đã lưu trữ</span>' : '';
   }
 
   async function toggleCourseArchive(button) {
@@ -1723,6 +1759,11 @@
     }
 
     // Tìm kiếm học phần (Relations Workspace)
+    $$('[data-course-filter]').forEach((btn) => btn.addEventListener('click', () => {
+      state.courseFilter = btn.dataset.courseFilter;
+      $$('[data-course-filter]').forEach((b) => b.classList.toggle('is-active', b === btn));
+      renderCourseResults();
+    }));
     $('[data-course-search]')?.addEventListener('input', (e) => {
       state.courseSearchQuery = e.target.value;
       renderCourseResults();
@@ -1780,6 +1821,53 @@
           message(`Đã sao chép mã học phần: ${code}`);
         });
       }
+    });
+
+    // Số tín chỉ: chỉ nhận số nguyên 0-10
+    document.addEventListener('keydown', (e) => {
+      if (e.target.matches?.('[data-int-only]') && ['.', ',', '-', '+', 'e', 'E'].includes(e.key)) e.preventDefault();
+    });
+    document.addEventListener('input', (e) => {
+      const el = e.target;
+      if (!el.matches?.('[data-int-only]')) return;
+      let v = el.value.replace(/[^0-9]/g, '');
+      if (v !== '' && Number(v) > 10) v = '10';
+      el.value = v === '' ? '' : String(Number(v));
+      const label = $('[data-course-credits-label]');
+      if (label && el.matches('[data-input-credits]')) label.textContent = `${el.value || 0} Tín chỉ`;
+    });
+
+    // Combobox chọn học phần (tiên quyết / song hành)
+    document.addEventListener('input', (e) => {
+      const input = e.target.closest('.tcf-combo__input');
+      if (!input) return;
+      const combo = input.closest('[data-combo]'), list = combo.querySelector('.tcf-combo__list');
+      const q = input.value.trim().toLowerCase();
+      let shown = 0;
+      list.querySelectorAll('.tcf-combo__item').forEach((it) => { const ok = !q || it.dataset.search.includes(q); it.hidden = !ok; if (ok) shown++; });
+      let empty = list.querySelector('.tcf-combo__empty');
+      if (!shown && !empty) { empty = document.createElement('div'); empty.className = 'tcf-combo__empty'; empty.textContent = 'Không tìm thấy học phần'; list.append(empty); }
+      if (empty) empty.hidden = shown > 0;
+      list.hidden = false;
+    });
+    document.addEventListener('focusin', (e) => {
+      const input = e.target.closest('.tcf-combo__input');
+      if (input) input.closest('[data-combo]').querySelector('.tcf-combo__list').hidden = false;
+    });
+    document.addEventListener('mousedown', (e) => {
+      const pick = e.target.closest('[data-combo-pick]');
+      if (pick) {
+        e.preventDefault();
+        const combo = pick.closest('[data-combo]');
+        combo.querySelector('.tcf-combo__input').value = pick.dataset.comboPick;
+        combo.querySelector('.tcf-combo__list').hidden = true;
+        combo.querySelector('[data-action]').click();
+        return;
+      }
+      $$('.tcf-combo__list').forEach((l) => { if (!l.closest('[data-combo]').contains(e.target)) l.hidden = true; });
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') $$('.tcf-combo__list').forEach((l) => { l.hidden = true; });
     });
 
     // Chọn nhanh số tín chỉ từ pill
@@ -1917,14 +2005,30 @@
       const courseCode = state.selectedCourse.code;
       const name = form.name.value.trim();
       const credits = parseFloat(form.credits.value) || 0;
+      const unitTop = form.unit_top.value, unitChild = form.unit_child.value;
+      const hasKids = (((state.courseFormOptions.units || {}).children || {})[unitTop] || []).length > 0;
+      const unitErr = form.querySelector('[data-unit-err]');
+      if (unitErr) unitErr.hidden = true;
+      if (hasKids && !unitChild) {
+        if (unitErr) unitErr.hidden = false;
+        form.unit_child.classList.add('has-error');
+        form.unit_child.focus();
+        form.unit_child.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        message('Vui lòng chọn khoa / bộ môn trực thuộc của đơn vị quản lý.', 'error');
+        return;
+      }
 
+      const submitHtml = submit ? submit.innerHTML : '';
       try {
-        if (submit) submit.disabled = true;
+        if (submit) { submit.disabled = true; submit.textContent = 'Đang lưu...'; }
         const data = await request(`/courses/${encodeURIComponent(courseCode)}`, {
           method: 'PUT',
           body: JSON.stringify({
             name,
             credits,
+            name_en: form.name_en.value.trim(),
+            level: form.level.value,
+            unit_id: unitChild || unitTop,
             prerequisites: state.editingPrereqs,
             corequisites: state.editingCoreqs
           })
@@ -1945,11 +2049,19 @@
         renderCourseResults();
         renderCourseDetail(data);
 
-        message(`Đã lưu học phần ${courseCode} và các ràng buộc vào ontology.`);
+        await window.UIDialogs.alert(`Đã lưu học phần ${courseCode} vào ontology thành công.`, 'Lưu thành công');
       } catch (err) {
-        message(err.message, 'error');
+        const ERR = {
+          INVALID_COURSE_DATA: 'Thông tin học phần không hợp lệ (kiểm tra tên và số tín chỉ 0 - 10).',
+          INVALID_CREDITS: 'Số tín chỉ phải là số nguyên từ 0 đến 10.',
+          INVALID_LEVEL: 'Trình độ đào tạo không hợp lệ.',
+          UNIT_SUBUNIT_REQUIRED: 'Vui lòng chọn khoa / bộ môn trực thuộc.',
+          RELATION_CONFLICT: 'Quan hệ tiên quyết / song hành bị xung đột.'
+        };
+        const code = String(err.message || '').split(':')[0];
+        await window.UIDialogs.alert(`Lưu không thành công. ${ERR[code] || err.message || 'Vui lòng thử lại.'}`, 'Lưu thất bại');
       } finally {
-        if (submit) submit.disabled = false;
+        if (submit && submit.isConnected) { submit.disabled = false; submit.innerHTML = submitHtml; refreshIcons(); }
       }
     });
 

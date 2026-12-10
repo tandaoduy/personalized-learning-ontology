@@ -2,20 +2,58 @@
   {
     "code": "85065",
     "name": "Giáo dục thể chất (Chạy)",
-    "credits": 0,
+    "credits": 0.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "course_type": "CoreCourse",
+    "recommended_semester": "1",
+    "open_semester_type": 12,
+    "curriculum": [
+      {
+        "scope": "required_major",
+        "target": "CNTT"
+      }
+    ],
+    "name_en": "PHYSICAL EDUCATION (RUNNING)",
+    "level": "Đại học",
+    "unit": {
+      "id": "TrungTamTDTT",
+      "name": "Trung tâm Thể dục và Thể thao",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Trung tâm Thể dục và Thể thao"
+    },
+    "archived": false
   },
   {
     "code": "85066",
     "name": "Giáo dục thể chất (Bơi lội)",
-    "credits": 0,
+    "credits": 0.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "course_type": "ElectiveCourse",
+    "recommended_semester": "2",
+    "open_semester_type": 12,
+    "curriculum": [
+      {
+        "scope": "elective_major",
+        "target": "CNTT"
+      }
+    ],
+    "name_en": "PHYSICAL EDUCATION (SWIMMING)",
+    "level": "Đại học",
+    "unit": {
+      "id": "TrungTamTDTT",
+      "name": "Trung tâm Thể dục và Thể thao",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Trung tâm Thể dục và Thể thao"
+    },
+    "archived": false
   },
   {
     "code": "85097",
@@ -526,6 +564,29 @@
     "corequisites": [],
     "required_by": [],
     "prerequisite_chain": []
+  },
+  {
+    "code": "INT6300",
+    "name": "Cơ sở lập trình",
+    "credits": 4.0,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "Cơ sở lập trình",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "INT6900",

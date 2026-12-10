@@ -62,5 +62,23 @@
         });
     }
 
-    window.UIDialogs = { open, confirm, alert: alertDialog };
+    /** Lỗi hiển thị ngay dưới ô nhập (ô nằm trong .toh-field, có thuộc tính name). */
+    function setFieldError(root, name, message) {
+        const label = root.querySelector(`[name="${name}"]`)?.closest('.toh-field');
+        if (!label) return;
+        let note = label.querySelector('.toh-field__err');
+        if (!note) { note = document.createElement('p'); note.className = 'toh-field__err'; note.setAttribute('role', 'alert'); label.appendChild(note); }
+        note.textContent = message || '';
+        label.classList.toggle('has-error', Boolean(message));
+    }
+    function clearFieldErrors(root) {
+        root.querySelectorAll('.toh-field [name]').forEach((input) => setFieldError(root, input.name, ''));
+        const general = root.querySelector('[data-err]'); if (general) general.textContent = '';
+    }
+    function autoClearErrors(root) {
+        const clear = (event) => { if (event.target.name) setFieldError(root, event.target.name, ''); };
+        root.addEventListener('input', clear); root.addEventListener('change', clear);
+    }
+
+    window.UIDialogs = { open, confirm, alert: alertDialog, setFieldError, clearFieldErrors, autoClearErrors };
 })();

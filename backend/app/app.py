@@ -84,7 +84,8 @@ def create_app():
         from backend.app.services.agent_run_store import AgentRunStore
         from backend.app.agent import AgentOrchestrator
 
-        app.ontology_evidence_service = OntologyEvidenceService(Config.ONTOLOGY_PATH)
+        app.ontology_evidence_service = OntologyEvidenceService(
+            Config.ONTOLOGY_PATH, graph=getattr(app.recommendation_engine, "graph", None))
         app.agent_orchestrator = AgentOrchestrator()
         app.agent_run_store = AgentRunStore(Config.AGENT_RUN_STORE)
         print("Agent pipeline initialized successfully")
@@ -99,14 +100,47 @@ def create_app():
     app.admin_account_service = AdminAccountService(os.path.join(Config.BASE_DIR, "data", "accounts.json"), os.path.join(Config.BASE_DIR, "data", "admin_audit.json"))
     app.training_office_service = TrainingOfficeService(Config.ONTOLOGY_PATH, os.path.join(Config.BASE_DIR, "data"), Config.AGENT_RUN_STORE)
 
-    def reload_ontology_services():
-        """Activate the newly published ontology for future requests only."""
-        app.recommendation_engine = RecommendationEngine(Config.ONTOLOGY_PATH, Config.BEAM_WIDTH, Config.REGISTER_MAX_CREDITS,
-            Config.REGISTER_MIN_CREDITS, elective_quotas=Config.ELECTIVE_QUOTAS)
+    import threading
+    _reload_state = {"dirty": False}
+    _reload_lock = threading.Lock()
+
+    def _reload_now():
         from backend.app.services.ontology_evidence_service import OntologyEvidenceService
-        app.ontology_evidence_service = OntologyEvidenceService(Config.ONTOLOGY_PATH)
-        app.progress_risk_analyzer = ProgressRiskAnalyzer(app.recommendation_engine)
+        # Build everything first, then swap, so requests never see a half-loaded state.
+        engine = RecommendationEngine(Config.ONTOLOGY_PATH, Config.BEAM_WIDTH, Config.REGISTER_MAX_CREDITS,
+            Config.REGISTER_MIN_CREDITS, elective_quotas=Config.ELECTIVE_QUOTAS)
+        evidence = OntologyEvidenceService(Config.ONTOLOGY_PATH, graph=getattr(engine, "graph", None))
+        analyzer = ProgressRiskAnalyzer(engine)
+        app.recommendation_engine, app.ontology_evidence_service, app.progress_risk_analyzer = engine, evidence, analyzer
+
+    def reload_ontology_services(background=False):
+        """Activate the newly published ontology for future requests only.
+
+        background=True is lazy: it just marks the engine stale. Parsing 35 MB is CPU-bound and
+        would starve the training-office pages (GIL), so it happens on the next request that
+        actually needs the recommendation engine.
+        """
+        if not background:
+            return _reload_now()
+        with _reload_lock:
+            _reload_state["dirty"] = True
+
+    _STALE_OK_PREFIXES = ("/static", "/training-office", "/api/training-office", "/admin", "/api/admin",
+                          "/api/auth", "/api/health", "/components", "/favicon")
+
+    @app.before_request
+    def _refresh_stale_engine():
+        if not _reload_state["dirty"] or request.path.startswith(_STALE_OK_PREFIXES):
+            return
+        with _reload_lock:
+            if not _reload_state["dirty"]:
+                return
+            _reload_now()
+            _reload_state["dirty"] = False
+
     app.reload_ontology_services = reload_ontology_services
+    if "pytest" not in sys.modules:
+        app.training_office_service.warm_up()
 
     # Đăng ký các blueprint cho API.
     from backend.app.routes import (

@@ -1,6 +1,7 @@
 """Restricted Training Office API."""
 from flask import Blueprint, current_app, jsonify, request, session
 from backend.app.routes.auth_routes import ACCOUNTS_PATH
+from backend.app.services.training_office_service import UNSET
 import json
 from pathlib import Path
 
@@ -10,7 +11,7 @@ bp = Blueprint("training_office", __name__, url_prefix="/api/training-office")
 def _service(): return current_app.training_office_service
 def _deny(): return jsonify(success=False, error="TRAINING_OFFICE_ROLE_REQUIRED"), 403
 def _admin_only(): return jsonify(success=False, error="ADMIN_ROLE_REQUIRED"), 403
-def _reload(): current_app.reload_ontology_services()
+def _reload(): current_app.reload_ontology_services(background=True)
 
 @bp.get("/relations")
 def relations(): return jsonify(success=True, data=_service().list_relations()) if session.get("role") in ALLOWED_ROLES else _deny()
@@ -32,7 +33,11 @@ def create_course():
     if session.get("role") not in ALLOWED_ROLES: return _deny()
     try:
         body = request.get_json(silent=True) or {}
-        record = _service().create_course(session["username"], body.get("course_code"), body.get("name"), body.get("credits"))
+        if not str(body.get("level") or "").strip(): raise ValueError("LEVEL_REQUIRED")
+        if not str(body.get("unit_id") or "").strip(): raise ValueError("UNIT_REQUIRED")
+        record = _service().create_course(session["username"], body.get("course_code"), body.get("name"), body.get("credits"),
+                                          name_en=body.get("name_en"), level=body.get("level"), unit_id=body.get("unit_id"),
+                                          prerequisites=body.get("prerequisites"), corequisites=body.get("corequisites"))
         _reload(); return jsonify(success=True, data=record), 201
     except ValueError as exc: return jsonify(success=False, error=str(exc)), 400
 
@@ -42,7 +47,10 @@ def update_course(course_code):
     try:
         body = request.get_json(silent=True) or {}
         record = _service().update_course(session["username"], course_code, body.get("name"), body.get("credits"),
-                                          body.get("prerequisites"), body.get("corequisites"))
+                                          body.get("prerequisites"), body.get("corequisites"),
+                                          name_en=body["name_en"] if "name_en" in body else UNSET,
+                                          level=body["level"] if "level" in body else UNSET,
+                                          unit_id=body["unit_id"] if "unit_id" in body else UNSET)
         _reload(); return jsonify(success=True, data=record)
     except ValueError as exc: return jsonify(success=False, error=str(exc)), 400
 

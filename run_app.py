@@ -78,7 +78,9 @@ def main():
 
     try:
         from backend.app.app import app
-        app.run(debug=Config.DEBUG, port=5000, use_reloader=Config.DEBUG)
+        # The auto-reloader imports the whole app twice (parent + child), i.e. parses the 35 MB
+        # ontology twice before the server answers. Enable it only on demand: FLASK_RELOAD=1.
+        app.run(debug=Config.DEBUG, port=5000, use_reloader=Config.DEBUG and os.environ.get("FLASK_RELOAD") == "1")
     except KeyboardInterrupt:
         print("\nMáy chủ đã dừng")
     except Exception as exc:

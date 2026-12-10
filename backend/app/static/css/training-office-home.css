@@ -174,3 +174,16 @@ a.toh-stat:hover { transform: translateY(-3px); box-shadow: 0 14px 32px #2563eb2
 .toh-field__err:empty { display: none; }
 .toh-field.has-error input, .toh-field.has-error select { border-color: #dc2626; background: #fffafa; }
 .toh-field.has-error input:focus, .toh-field.has-error select:focus { outline-color: #dc262626; border-color: #dc2626; }
+
+/* Chọn nhiều học phần (thẻ) */
+.toh-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.toh-chips:empty { display: none; }
+.toh-chipx { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 4px 6px 4px 10px; border-radius: 999px; background: #eff6ff; color: #1e3a8a; font-size: .8rem; font-weight: 600; }
+.toh-chipx strong { font-weight: 800; }
+.toh-chipx button { display: grid; place-items: center; width: 20px; height: 20px; border: 0; border-radius: 50%; background: #dbeafe; color: #1e3a8a; cursor: pointer; font-size: 1rem; line-height: 1; }
+.toh-chipx button:hover { background: #bfdbfe; }
+.toh-field[hidden] { display: none !important; }
+.to-course-info-grid--meta { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 14px; }
+.to-course-info-grid--meta select { width: 100%; height: 44px; padding: 0 12px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; color: #0f172a; font-size: .94rem; }
+@media (max-width: 900px) { .to-course-info-grid--meta { grid-template-columns: 1fr; } }
+.toh-formerr:empty { display: none; }

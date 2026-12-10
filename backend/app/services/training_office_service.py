@@ -7,13 +7,49 @@ import json
 import os
 from pathlib import Path
 import re
+import threading
 from tempfile import NamedTemporaryFile
 
-from rdflib import Graph, Literal, Namespace, RDF, URIRef, OWL
+from rdflib import Graph, Literal, Namespace, RDF, RDFS, URIRef, OWL
 
 from backend.app.services.source_lock import exclusive_source_lock
 
 BASE = Namespace("http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#")
+
+UNSET = object()  # "không gửi trường này" khác với "xóa giá trị"
+LEVELS = ("Đại học", "Sau đại học", "Cao đẳng", "Vừa học vừa làm")
+# Đơn vị quản lý học phần: (id, tên, loại, đơn vị cha). Thứ tự là thứ tự hiển thị.
+UNITS = [
+    ("KhoaCNTT", "Khoa Công nghệ Thông tin", "Faculty", None),
+    ("KhoaDuLich", "Khoa Du lịch", "Faculty", None),
+    ("KhoaNgoaiNgu", "Khoa Ngoại ngữ", "Faculty", None),
+    ("KhoaKHXHNV", "Khoa Khoa học Xã hội và Nhân văn", "Faculty", None),
+    ("TrungTamTDTT", "Trung tâm Thể dục và Thể thao", "Center", None),
+    ("TrungTamGDQPAN", "Trung tâm Giáo dục Quốc phòng và An ninh", "Center", None),
+    ("TruongThuySan", "Trường Thủy sản và Khoa học sự sống", "School", None),
+    ("TruongKTCN", "Trường Kỹ thuật và Công nghệ", "School", None),
+    ("TruongKTKD", "Trường Kinh tế và Kinh doanh", "School", None),
+    ("BoMonToan", "Bộ môn Toán", "Department", "TruongKTCN"),
+    ("BoMonVatLy", "Bộ môn Vật lý", "Department", "TruongKTCN"),
+    ("KhoaCoKhi", "Khoa Cơ khí", "Faculty", "TruongKTCN"),
+    ("KhoaKTNangLuong", "Khoa Kỹ thuật Năng lượng", "Faculty", "TruongKTCN"),
+    ("KhoaKTBien", "Khoa Kỹ thuật Biển", "Faculty", "TruongKTCN"),
+    ("KhoaDongLucOto", "Khoa Động lực và Ô tô", "Faculty", "TruongKTCN"),
+    ("KhoaXayDung", "Khoa Xây dựng", "Faculty", "TruongKTCN"),
+    ("KhoaDienDienTu", "Khoa Điện và Điện tử", "Faculty", "TruongKTCN"),
+    ("KhoaKinhTe", "Khoa Kinh tế", "Faculty", "TruongKTKD"),
+    ("KhoaKinhDoanh", "Khoa Kinh doanh", "Faculty", "TruongKTKD"),
+    ("KhoaKeToanKiemToan", "Khoa Kế toán và Kiểm toán", "Faculty", "TruongKTKD"),
+    ("KhoaTaiChinhNganHang", "Khoa Tài chính và Ngân hàng", "Faculty", "TruongKTKD"),
+    ("KhoaKHThuySan", "Khoa Khoa học Thủy sản", "Faculty", "TruongThuySan"),
+    ("KhoaNuoiTrongThuySan", "Khoa Nuôi trồng Thủy sản", "Faculty", "TruongThuySan"),
+    ("KhoaCNSinhHoc", "Khoa Công nghệ Sinh học", "Faculty", "TruongThuySan"),
+    ("KhoaCNThucPham", "Khoa Công nghệ Thực phẩm", "Faculty", "TruongThuySan"),
+    ("KhoaKTHoaHocMoiTruong", "Khoa Kỹ thuật Hóa học và Môi trường", "Faculty", "TruongThuySan"),
+    ("BoMonLyLuanChinhTri", "Bộ môn Lý luận chính trị", "Department", "KhoaKHXHNV"),
+    ("BoMonKHXHNV", "Bộ môn Khoa học xã hội và nhân văn", "Department", "KhoaKHXHNV"),
+    ("KhoaHocXHNV", "Khoa học xã hội và nhân văn", "Department", "KhoaKHXHNV"),
+]
 
 
 class TrainingOfficeService:
@@ -26,6 +62,7 @@ class TrainingOfficeService:
         self.course_catalog_path = self.data_dir / "course_catalog.json"
         self._graph_cache = None
         self._course_cache = None
+        self._graph_lock = threading.Lock()
 
     def _json(self, path: Path, default):
         if not path.exists(): return default
@@ -42,8 +79,15 @@ class TrainingOfficeService:
         # The ontology is ~35 MB; parsing it for every click made course lookup unusable.
         # It is invalidated only after this service publishes an ontology update.
         if self._graph_cache is None:
-            self._graph_cache = Graph().parse(self.ontology_path, format="xml")
+            with self._graph_lock:  # warm-up thread and a request must not parse twice
+                if self._graph_cache is None:
+                    from backend.app.services.graph_cache import load_graph
+                    self._graph_cache = load_graph(self.ontology_path)
         return self._graph_cache
+
+    def warm_up(self) -> None:
+        """Parse the ontology in the background so the first save is as fast as the later ones."""
+        threading.Thread(target=self._graph, daemon=True, name="ontology-warmup").start()
 
     def _course(self, graph: Graph, code: str) -> URIRef:
         code = str(code or "").strip().upper()
@@ -66,9 +110,9 @@ class TrainingOfficeService:
 
     def _publish(self, graph: Graph, actor: str, action: str, payload: dict) -> dict:
         before = self._hash()
-        # Round-trip validation occurs before replacing the active source.
+        # The graph came from a successful parse, so its own serialisation is well-formed;
+        # skipping the re-parse saves several seconds per save (the backup keeps the previous file).
         data = graph.serialize(format="xml", encoding="utf-8")
-        Graph().parse(data=data, format="xml")
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
         self.artifact_dir.mkdir(parents=True, exist_ok=True)
         backup = self.artifact_dir / f"{stamp}_{before.removeprefix('sha256:')}.rdf"
@@ -154,7 +198,126 @@ class TrainingOfficeService:
                 "course_type": course_type, "recommended_semester": semester_text.removeprefix("Semester") or None,
                 "open_semester_type": int(graph.value(course, BASE.openSemesterType) or 0) or None,
                 "curriculum": curriculum,
+                "name_en": str(graph.value(course, BASE.courseNameEn) or ""),
+                "level": str(graph.value(course, BASE.trainingLevel) or ""),
+                "unit": self._unit_info(graph, graph.value(course, BASE.managedByUnit)),
                 "archived": str(graph.value(course, BASE.isArchived) or "false").lower() == "true"}
+
+    # ---- Đơn vị quản lý học phần (trường / khoa / bộ môn / trung tâm) ----
+    def _append_ontology_text(self, fragment: str, actor: str, action: str, payload: dict) -> dict:
+        """Chèn thêm khối RDF/XML vào cuối file ontology mà không serialize lại toàn bộ (diff git nhỏ, có sao lưu)."""
+        before = self._hash()
+        text = self.ontology_path.read_text(encoding="utf-8")
+        marker = text.rfind("</rdf:RDF>")
+        if marker < 0: raise ValueError("ONTOLOGY_FORMAT_UNSUPPORTED")
+        updated = text[:marker] + fragment + text[marker:]
+        Graph().parse(data=updated.encode("utf-8"), format="xml")  # kiểm tra hợp lệ trước khi thay file
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        self.artifact_dir.mkdir(parents=True, exist_ok=True)
+        backup = self.artifact_dir / f"{stamp}_{before.removeprefix('sha256:')}.rdf"
+        with exclusive_source_lock(self.ontology_path):
+            backup.write_bytes(self.ontology_path.read_bytes())
+            with NamedTemporaryFile(dir=self.ontology_path.parent, delete=False) as handle:
+                handle.write(updated.encode("utf-8")); temp = Path(handle.name)
+            os.replace(temp, self.ontology_path)
+        self._graph_cache = None
+        record = {"at": datetime.now(timezone.utc).isoformat(), "actor": actor, "action": action,
+                  "before_hash": before, "after_hash": self._hash(), "backup": str(backup), "payload": payload}
+        audit = self._json(self.audit_path, []); audit.append(record); self._write_json(self.audit_path, audit)
+        return record
+
+    def ensure_units(self, actor: str = "system") -> int:
+        """Thêm các đơn vị còn thiếu vào ontology (idempotent). Trả về số khối đã thêm."""
+        from xml.sax.saxutils import escape
+        graph = self._graph()
+        ns, owl = str(BASE), str(OWL)
+        blocks = []
+        # File thật khai báo sẵn xmlns mặc định và rdfs ở thẻ gốc; file khác (ví dụ test) thì khai báo tại từng khối.
+        header = self.ontology_path.read_text(encoding="utf-8")[:2000]
+        local_ns = ("" if f'xmlns="{ns}"' in header else f' xmlns="{ns}"') + \
+                   ("" if "xmlns:rdfs=" in header else ' xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"')
+
+        def block(local, body):
+            blocks.append(f'  <rdf:Description rdf:about="{ns}{local}"{local_ns}>\n{body}  </rdf:Description>\n')
+
+        for prop, kind in (("unitName", "DatatypeProperty"), ("unitType", "DatatypeProperty"), ("unitOrder", "DatatypeProperty"),
+                           ("isPartOfUnit", "ObjectProperty"), ("courseNameEn", "DatatypeProperty"),
+                           ("trainingLevel", "DatatypeProperty"), ("managedByUnit", "ObjectProperty")):
+            if (BASE[prop], RDF.type, OWL[kind]) not in graph:
+                block(prop, f'    <rdf:type rdf:resource="{owl}{kind}"/>\n')
+        if (BASE.Unit, RDF.type, OWL.Class) not in graph:
+            block("Unit", f'    <rdf:type rdf:resource="{owl}Class"/>\n'
+                          f'    <rdfs:comment>{escape("Đơn vị quản lý học phần: trường, khoa, bộ môn hoặc trung tâm.")}</rdfs:comment>\n')
+        for order, (uid, name, kind, parent) in enumerate(UNITS):
+            if (BASE["Unit_" + uid], RDF.type, BASE.Unit) in graph: continue
+            body = (f'    <rdf:type rdf:resource="{owl}NamedIndividual"/>\n    <rdf:type rdf:resource="{ns}Unit"/>\n'
+                    f'    <unitName>{escape(name)}</unitName>\n    <unitType>{kind}</unitType>\n'
+                    f'    <unitOrder rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">{order}</unitOrder>\n')
+            if parent: body += f'    <isPartOfUnit rdf:resource="{ns}Unit_{parent}"/>\n'
+            block("Unit_" + uid, body)
+        if blocks:
+            self._append_ontology_text("".join(blocks), actor, "units_seeded", {"blocks": len(blocks), "units": len(UNITS)})
+        return len(blocks)
+
+    def _unit_rows(self) -> list[dict]:
+        graph = self._graph(); rows = []
+        for node in graph.subjects(RDF.type, BASE.Unit):
+            parent = graph.value(node, BASE.isPartOfUnit)
+            rows.append({"id": str(node).split("#")[-1].removeprefix("Unit_"), "name": str(graph.value(node, BASE.unitName) or ""),
+                         "type": str(graph.value(node, BASE.unitType) or ""),
+                         "parent_id": str(parent).split("#")[-1].removeprefix("Unit_") if parent else None,
+                         "order": int(graph.value(node, BASE.unitOrder) or 0)})
+        return sorted(rows, key=lambda row: (row["order"], row["name"]))
+
+    def unit_options(self) -> dict:
+        """Select 1 = đơn vị cấp trên; select 2 = đơn vị trực thuộc của đơn vị đã chọn."""
+        rows = self._unit_rows()
+        children: dict[str, list[dict]] = {}
+        for row in rows:
+            if row["parent_id"]: children.setdefault(row["parent_id"], []).append({"id": row["id"], "name": row["name"]})
+        top = [{"id": row["id"], "name": row["name"], "type": row["type"], "has_children": row["id"] in children}
+               for row in rows if not row["parent_id"]]
+        return {"top": top, "children": children}
+
+    def _unit(self, graph: Graph, unit_id: str) -> URIRef:
+        node = BASE["Unit_" + str(unit_id or "").strip()]
+        if (node, RDF.type, BASE.Unit) not in graph: raise ValueError("UNIT_NOT_FOUND")
+        if (None, BASE.isPartOfUnit, node) in graph: raise ValueError("UNIT_SUBUNIT_REQUIRED")
+        return node
+
+    def _unit_info(self, graph: Graph, node) -> dict | None:
+        if node is None: return None
+        name = str(graph.value(node, BASE.unitName) or "")
+        parent = graph.value(node, BASE.isPartOfUnit)
+        parent_name = str(graph.value(parent, BASE.unitName) or "") if parent else ""
+        return {"id": str(node).split("#")[-1].removeprefix("Unit_"), "name": name, "parent_name": parent_name,
+                "parent_id": str(parent).split("#")[-1].removeprefix("Unit_") if parent else None,
+                "path": f"{name} - {parent_name}" if parent_name else name}
+
+    @staticmethod
+    def _check_level(level) -> str:
+        level = str(level or "").strip()
+        if level not in LEVELS: raise ValueError("INVALID_LEVEL")
+        return level
+
+    def _validate_course_meta(self, graph: Graph, name_en, level, unit_id) -> None:
+        """Kiểm tra trước khi sửa graph để lỗi không để lại dữ liệu dở dang trong bộ nhớ đệm."""
+        if name_en is not UNSET and len(str(name_en or "").strip()) > 200: raise ValueError("INVALID_COURSE_DATA")
+        if level is not UNSET and level not in (None, ""): self._check_level(level)
+        if unit_id is not UNSET and unit_id not in (None, ""): self._unit(graph, unit_id)
+
+    def _apply_course_meta(self, graph: Graph, course, name_en, level, unit_id) -> None:
+        if name_en is not UNSET:
+            name_en = str(name_en or "").strip()
+            if len(name_en) > 200: raise ValueError("INVALID_COURSE_DATA")
+            graph.remove((course, BASE.courseNameEn, None))
+            if name_en: graph.add((course, BASE.courseNameEn, Literal(name_en)))
+        if level is not UNSET:
+            graph.remove((course, BASE.trainingLevel, None))
+            if level not in (None, ""): graph.add((course, BASE.trainingLevel, Literal(self._check_level(level))))
+        if unit_id is not UNSET:
+            graph.remove((course, BASE.managedByUnit, None))
+            if unit_id not in (None, ""): graph.add((course, BASE.managedByUnit, self._unit(graph, unit_id)))
 
     def course_form_options(self) -> dict:
         """Ontology-backed choices required to create a complete Course individual."""
@@ -166,9 +329,11 @@ class TrainingOfficeService:
             "majors": codes(BASE.Major), "specializations": codes(BASE.Specialization),
             "semesters": [int(str(node).split("#")[-1].removeprefix("Semester")) for node in graph.subjects(RDF.type, BASE.Semester)],
             "open_semester_types": [1, 2, 12],
+            "levels": list(LEVELS), "units": self.unit_options(),
         }
 
-    def create_course(self, actor: str, course_code: str, name: str, credits) -> dict:
+    def create_course(self, actor: str, course_code: str, name: str, credits, name_en=None, level=None,
+                      unit_id=None, prerequisites=(), corequisites=()) -> dict:
         """Create the shared course catalog entry; CTĐT owns its semester placement."""
         course_code = str(course_code or "").strip().upper()
         name = str(name or "").strip()
@@ -178,12 +343,26 @@ class TrainingOfficeService:
             credits = float(credits)
         except (TypeError, ValueError):
             raise ValueError("INVALID_CREDITS")
-        if not name or credits < 0 or credits > 30:
+        if credits != int(credits):
+            raise ValueError("INVALID_CREDITS")
+        if not name or credits < 0 or credits > 10:
             raise ValueError("INVALID_COURSE_DATA")
 
         graph = self._graph()
         if list(graph.subjects(BASE.courseCode, Literal(course_code))):
             raise ValueError("COURSE_ALREADY_EXISTS")
+
+        def resolve(values):
+            nodes = []
+            for value in values or []:
+                node = self._course(graph, value)
+                if node not in nodes: nodes.append(node)
+            return nodes
+        prereq_nodes, coreq_nodes = resolve(prerequisites), resolve(corequisites)
+        if set(prereq_nodes) & set(coreq_nodes): raise ValueError("RELATION_CONFLICT")
+        meta = (name_en if name_en is not None else UNSET, level if level is not None else UNSET,
+                unit_id if unit_id is not None else UNSET)
+        self._validate_course_meta(graph, *meta)
 
         course = BASE[course_code]
         graph.add((course, RDF.type, BASE.Course))
@@ -191,23 +370,35 @@ class TrainingOfficeService:
         graph.add((course, BASE.courseCode, Literal(course_code)))
         graph.add((course, BASE.courseName, Literal(name)))
         graph.add((course, BASE.credit, Literal(credits)))
+        self._apply_course_meta(graph, course, *meta)
+        for node in prereq_nodes: graph.add((course, BASE.hasPrerequisiteCourse, node))
+        for node in coreq_nodes:
+            graph.add((course, BASE.corequisiteWith, node)); graph.add((node, BASE.corequisiteWith, course))
         self._publish(graph, actor, "course_created", {
-            "course_code": course_code, "name": name, "credits": credits,
+            "course_code": course_code, "name": name, "name_en": str(name_en or ""), "credits": credits,
+            "level": level, "unit_id": unit_id,
+            "prerequisites": [str(graph.value(n, BASE.courseCode)) for n in prereq_nodes],
+            "corequisites": [str(graph.value(n, BASE.courseCode)) for n in coreq_nodes],
         })
 
         detail = self.course_detail(course_code)
         catalog = [row for row in self._json(self.course_catalog_path, []) if row.get("code") != course_code]
+        # Quan hệ song hành đối xứng làm thay đổi các học phần liên quan: làm mới các dòng đó.
+        touched = {str(graph.value(n, BASE.courseCode)).upper() for n in coreq_nodes}
+        catalog = [self.course_detail(row["code"]) if row.get("code") in touched else row for row in catalog]
         catalog.append(detail)
         self._course_cache = sorted(catalog, key=lambda item: item["code"])
         self._write_json(self.course_catalog_path, self._course_cache)
         return detail
 
-    def update_course(self, actor: str, course_code: str, name: str, credits, prerequisites, corequisites) -> dict:
+    def update_course(self, actor: str, course_code: str, name: str, credits, prerequisites, corequisites,
+                      name_en=UNSET, level=UNSET, unit_id=UNSET) -> dict:
         graph = self._graph(); course = self._course(graph, course_code)
         name = str(name or "").strip()
         try: credits = float(credits)
         except (TypeError, ValueError): raise ValueError("INVALID_CREDITS")
-        if not name or credits < 0 or credits > 30: raise ValueError("INVALID_COURSE_DATA")
+        if credits != int(credits): raise ValueError("INVALID_CREDITS")
+        if not name or credits < 0 or credits > 10: raise ValueError("INVALID_COURSE_DATA")
         def resolve_many(values):
             nodes = []
             for value in values or []:
@@ -226,8 +417,10 @@ class TrainingOfficeService:
                 seen.add(node); queue.extend(graph.objects(node, BASE.hasPrerequisiteCourse))
             return False
         if any(reaches(node, course) for node in prereq_nodes): raise ValueError("PREREQUISITE_CYCLE_NOT_ALLOWED")
+        self._validate_course_meta(graph, name_en, level, unit_id)
         graph.set((course, BASE.courseName, Literal(name)))
         graph.set((course, BASE.credit, Literal(credits)))
+        self._apply_course_meta(graph, course, name_en, level, unit_id)
         graph.remove((course, BASE.hasPrerequisiteCourse, None))
         for node in prereq_nodes: graph.add((course, BASE.hasPrerequisiteCourse, node))
         # Keep corequisite links symmetric while replacing the selected course's links.

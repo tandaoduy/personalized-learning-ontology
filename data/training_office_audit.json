@@ -9,5 +9,133 @@
       "assigned_by": "phongdaotao",
       "assigned_at": "2026-12-10T03:57:22.474761+00:00"
     }
+  },
+  {
+    "at": "2026-12-10T07:40:50.778943+00:00",
+    "actor": "seed_units",
+    "action": "units_seeded",
+    "before_hash": "sha256:55b896f5c832eb7403700e4605568259540d02e23472565c4cd29f8e31c94cad",
+    "after_hash": "sha256:522ccde0e9516ea4caf654ba5a687f66c308c95f930e5be3c4d40402ff780832",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261210T074050Z_55b896f5c832eb7403700e4605568259540d02e23472565c4cd29f8e31c94cad.rdf",
+    "payload": {
+      "units": 28
+    }
+  },
+  {
+    "at": "2026-12-10T07:41:54.832814+00:00",
+    "actor": "seed_units",
+    "action": "units_seeded",
+    "before_hash": "sha256:55b896f5c832eb7403700e4605568259540d02e23472565c4cd29f8e31c94cad",
+    "after_hash": "sha256:22e24fcb4057cc5f3b6e8ee8871977f09ed6435eb23bec25b33d62a627a631c2",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261210T074154Z_55b896f5c832eb7403700e4605568259540d02e23472565c4cd29f8e31c94cad.rdf",
+    "payload": {
+      "blocks": 36,
+      "units": 28
+    }
+  },
+  {
+    "at": "2026-12-10T07:54:26.463737+00:00",
+    "actor": "seed_units",
+    "action": "units_seeded",
+    "before_hash": "sha256:22e24fcb4057cc5f3b6e8ee8871977f09ed6435eb23bec25b33d62a627a631c2",
+    "after_hash": "sha256:132da413a669f01f74a989f3958d4d202b46a84eeb9e02d04a1d7276a32e430f",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261210T075426Z_22e24fcb4057cc5f3b6e8ee8871977f09ed6435eb23bec25b33d62a627a631c2.rdf",
+    "payload": {
+      "blocks": 1,
+      "units": 29
+    }
+  },
+  {
+    "at": "2026-12-10T08:45:54.714372+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:132da413a669f01f74a989f3958d4d202b46a84eeb9e02d04a1d7276a32e430f",
+    "after_hash": "sha256:05f3d17ef533347396e9ca5d4cc227207f46e4ffa8316614872f7a80f7d6279d",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261210T084554Z_132da413a669f01f74a989f3958d4d202b46a84eeb9e02d04a1d7276a32e430f.rdf",
+    "payload": {
+      "course_code": "85065",
+      "name": "Giáo dục thể chất (Chạy)",
+      "credits": 0.0,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-10T08:51:41.122786+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:05f3d17ef533347396e9ca5d4cc227207f46e4ffa8316614872f7a80f7d6279d",
+    "after_hash": "sha256:05f3d17ef533347396e9ca5d4cc227207f46e4ffa8316614872f7a80f7d6279d",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261210T085140Z_05f3d17ef533347396e9ca5d4cc227207f46e4ffa8316614872f7a80f7d6279d.rdf",
+    "payload": {
+      "course_code": "85065",
+      "name": "Giáo dục thể chất (Chạy)",
+      "credits": 0.0,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-10T08:52:28.417680+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:05f3d17ef533347396e9ca5d4cc227207f46e4ffa8316614872f7a80f7d6279d",
+    "after_hash": "sha256:05f3d17ef533347396e9ca5d4cc227207f46e4ffa8316614872f7a80f7d6279d",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261210T085228Z_05f3d17ef533347396e9ca5d4cc227207f46e4ffa8316614872f7a80f7d6279d.rdf",
+    "payload": {
+      "course_code": "85065",
+      "name": "Giáo dục thể chất (Chạy)",
+      "credits": 0.0,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-10T08:53:47.236873+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:05f3d17ef533347396e9ca5d4cc227207f46e4ffa8316614872f7a80f7d6279d",
+    "after_hash": "sha256:05f3d17ef533347396e9ca5d4cc227207f46e4ffa8316614872f7a80f7d6279d",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261210T085346Z_05f3d17ef533347396e9ca5d4cc227207f46e4ffa8316614872f7a80f7d6279d.rdf",
+    "payload": {
+      "course_code": "85065",
+      "name": "Giáo dục thể chất (Chạy)",
+      "credits": 0.0,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-10T09:02:21.823087+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:05f3d17ef533347396e9ca5d4cc227207f46e4ffa8316614872f7a80f7d6279d",
+    "after_hash": "sha256:2571a8c2f6fa6b9da7a5fd251dc3cdf39f9f91275e58400a33c65e10c1bc3076",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261210T090221Z_05f3d17ef533347396e9ca5d4cc227207f46e4ffa8316614872f7a80f7d6279d.rdf",
+    "payload": {
+      "course_code": "85066",
+      "name": "Giáo dục thể chất (Bơi lội)",
+      "credits": 0.0,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-10T09:32:31.215446+00:00",
+    "actor": "phongdaotao",
+    "action": "course_created",
+    "before_hash": "sha256:2571a8c2f6fa6b9da7a5fd251dc3cdf39f9f91275e58400a33c65e10c1bc3076",
+    "after_hash": "sha256:7c5b77b9318ce37e946d9360f574720e4db33966c8b840e86dd6b971a54f98ae",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261210T093230Z_2571a8c2f6fa6b9da7a5fd251dc3cdf39f9f91275e58400a33c65e10c1bc3076.rdf",
+    "payload": {
+      "course_code": "INT6300",
+      "name": "Cơ sở lập trình",
+      "name_en": "Cơ sở lập trình",
+      "credits": 4.0,
+      "level": "Đại học",
+      "unit_id": "KhoaCNTT",
+      "prerequisites": [],
+      "corequisites": []
+    }
   }
 ]
