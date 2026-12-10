@@ -41,6 +41,18 @@ class ElectiveQuota(SchemaModel):
     category: Identifier
     max_courses: int = Field(ge=0, strict=True)
 
+class ElectiveGroupPolicy(SchemaModel):
+    """Nhóm tự chọn của CTĐT: phải tích lũy đủ X (tín chỉ hoặc số học phần) từ các học phần trong nhóm."""
+    group_id: Identifier
+    name: str
+    required_credits: float = Field(gt=0, allow_inf_nan=False)  # X; đơn vị theo `unit`
+    unit: Literal["credits", "courses"] = "credits"
+    course_credits: dict[CourseCode, NonNegative] = Field(min_length=1)
+
+    @property
+    def courses(self) -> frozenset[str]:
+        return frozenset(self.course_credits)
+
 class PolicySource(SchemaModel):
     """A resolved policy source used by one knowledge snapshot."""
     domain: Identifier
@@ -72,6 +84,10 @@ class KnowledgeSnapshot(SchemaModel):
     curriculum_courses: frozenset[CourseCode] | None = None
     prior_study_requirements: tuple[PriorStudyRequirement, ...] = ()
     elective_quotas: tuple[ElectiveQuota, ...] = ()
+    # Khi sinh viên theo CTĐT có khung riêng, nhóm tự chọn (theo tín chỉ) của CTĐT thay cho
+    # hạn ngạch chung theo số môn.
+    program_id: Identifier | None = None
+    elective_groups: tuple[ElectiveGroupPolicy, ...] = ()
     source_manifest: SourceManifest | None = None
 
     @model_validator(mode="after")
@@ -79,6 +95,7 @@ class KnowledgeSnapshot(SchemaModel):
         for values in (
             [r.course_code for r in self.prior_study_requirements],
             [q.category for q in self.elective_quotas],
+            [g.group_id for g in self.elective_groups],
         ):
             if len(values) != len(set(values)):
                 raise ValueError("Duplicate policy keys")

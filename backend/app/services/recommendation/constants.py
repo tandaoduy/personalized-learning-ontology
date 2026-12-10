@@ -53,6 +53,18 @@ NON_GPA_ONE_CREDIT_COURSES = frozenset({'SOT301'})
 PHYSICAL_EDUCATION_REGISTRATION_CREDIT = 1
 NON_GPA_ONE_CREDIT_REGISTRATION_CREDIT = 1
 
+# Tín chỉ của học phần trong khung CTĐT (bảng học phần, tổng khối, tổng CTĐT).
+# Ontology vẫn ghi credit=0 cho các môn này vì không tính GPA/tích lũy; giá trị dưới đây
+# chỉ dùng để hiển thị và cộng trong khung CTĐT, KHÔNG dùng cho validator/đăng ký.
+# Học phần Giáo dục thể chất (PhysicalEducationCourse) dùng PHYSICAL_EDUCATION_REGISTRATION_CREDIT.
+PROGRAM_DISPLAY_CREDITS = {
+    'SOT301': 1,   # Nhập môn ngành
+    'QPAD011': 3,
+    'QPAD02': 2,
+    'QPAD033': 1,
+    'QPAD044': 2,
+}
+
 # Môn tương đương: key = mã phụ (sẽ bị loại), value = mã chính (sẽ giữ lại)
 # INT6900 và SOT348 thực chất là cùng một môn thực tập ngành
 EQUIVALENT_COURSES = {

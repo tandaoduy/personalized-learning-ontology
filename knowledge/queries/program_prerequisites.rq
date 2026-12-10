@@ -1,0 +1,11 @@
+# Q_PREREQ_02: tiên quyết riêng của một học phần trong một CTĐT (ghi đè danh mục).
+# Bind ?program (TrainingProgram) và ?course. Không có dòng nào -> dùng Q_PREREQ_01 (danh mục chung).
+# ?mode = "none": không có tiên quyết; "custom": ?prerequisite là danh sách riêng.
+PREFIX : <http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#>
+SELECT ?rule ?mode ?prerequisite WHERE {
+  ?program :hasProgramCourse ?rule .
+  ?rule :ofCourse ?course ;
+        :prerequisiteMode ?mode .
+  OPTIONAL { ?rule :programPrerequisite ?prerequisite }
+}
+ORDER BY STR(?prerequisite)

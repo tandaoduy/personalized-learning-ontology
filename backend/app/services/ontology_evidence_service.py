@@ -55,7 +55,64 @@ class OntologyEvidenceService:
             bindings["subject"] = next(iter(subjects))
         return bindings
 
-    def get_prerequisite_evidence(self, course_code: str, expected_ontology_version: str) -> OntologyFactEvidence:
+    def _program_node(self, program_id):
+        """TrainingProgram có programCode = program_id (hoặc IRI TrainingProgram_<id>)."""
+        from rdflib import Literal
+        if not program_id:
+            return None
+        program_type = URIRef(BASE + "TrainingProgram")
+        for node in self._graph.subjects(URIRef(BASE + "programCode"), Literal(str(program_id))):
+            if (node, RDF_TYPE, program_type) in self._graph:
+                return node
+        node = URIRef(BASE + "TrainingProgram_" + str(program_id))
+        return node if (node, RDF_TYPE, program_type) in self._graph else None
+
+    def _program_relation_evidence(self, relation: str, program_id, code: str, subject):
+        """Evidence cho tiên quyết/song hành RIÊNG của CTĐT (Q_PREREQ_02/Q_COREQ_02); None nếu CTĐT không ghi đè."""
+        program = self._program_node(program_id)
+        if program is None:
+            return None
+        prereq = relation == "prerequisite"
+        query_path = QUERY_PATH.parent / ("program_prerequisites.rq" if prereq else "program_corequisites.rq")
+        query_text = query_path.read_text(encoding="utf-8")
+        rows = list(self._graph.query(query_text, initBindings={"program": program, "course": subject}))
+        if not rows:
+            return None
+        rules = {row[0] for row in rows}
+        if len(rules) != 1 or len({str(row[1]) for row in rows}) != 1:
+            raise EvidenceSourceError("Ambiguous program-specific " + relation)
+        rule, mode = rows[0][0], rows[0][1]
+        has_rule, of_course = URIRef(BASE + "hasProgramCourse"), URIRef(BASE + "ofCourse")
+        mode_prop = URIRef(BASE + ("prerequisiteMode" if prereq else "corequisiteMode"))
+        link_prop = URIRef(BASE + ("programPrerequisite" if prereq else "programCorequisite"))
+        relations = [RDFTriple(subject=str(program), predicate=str(has_rule), object=str(rule)),
+                     RDFTriple(subject=str(rule), predicate=str(of_course), object=str(subject)),
+                     RDFTriple(subject=str(rule), predicate=str(mode_prop), object=str(mode), object_kind="literal",
+                               datatype=str(mode.datatype) if getattr(mode, "datatype", None) else None)]
+        codes = []
+        for row in rows:
+            obj = row[2]
+            if obj is None:
+                continue
+            values = list(self._graph.objects(obj, CODE))
+            if not isinstance(obj, URIRef) or len(values) != 1 or self._codes.get(str(values[0]).strip().upper()) != {obj}:
+                raise EvidenceSourceError("Program-specific " + relation + " has missing or ambiguous course code")
+            codes.append(str(values[0]).strip().upper())
+            relations.append(RDFTriple(subject=str(rule), predicate=str(link_prop), object=str(obj)))
+            relations.append(RDFTriple(subject=str(obj), predicate=str(CODE), object=str(values[0]),
+                object_kind="literal", datatype=str(values[0].datatype) if values[0].datatype else None,
+                language=values[0].language))
+        query_version = "sha256:" + sha256(query_text.encode()).hexdigest()
+        identifier = sha256((self.ontology_version + query_version + str(program) + str(subject)).encode()).hexdigest()
+        extra = {"prerequisite_codes": tuple(codes)} if prereq else {"corequisite_codes": tuple(codes)}
+        return OntologyFactEvidence(evidence_id="ONTO_" + identifier, course_code=code,
+            source_ref=self.source_ref, ontology_version=self.ontology_version,
+            query_id="Q_PREREQ_02" if prereq else "Q_COREQ_02", query_version=query_version, query_text=query_text,
+            subject_uri=str(subject), triples=tuple(relations), captured_at=datetime.now(timezone.utc), **extra)
+
+    def get_prerequisite_evidence(self, course_code: str, expected_ontology_version: str,
+                                  program_id: str | None = None) -> OntologyFactEvidence:
+        """Tiên quyết của học phần; nếu CTĐT `program_id` ghi đè thì dùng tiên quyết riêng của CTĐT đó."""
         if expected_ontology_version != self.ontology_version:
             raise EvidenceSourceError("Ontology snapshot version mismatch")
         code = course_code.strip().upper()
@@ -65,6 +122,9 @@ class OntologyEvidenceService:
         subject = next(iter(subjects))
         if not isinstance(subject, URIRef):
             raise EvidenceSourceError("Course must have a stable IRI")
+        override = self._program_relation_evidence("prerequisite", program_id, code, subject)
+        if override is not None:
+            return override
         relations, codes = [], []
         for row in self._graph.query(self.query_text, initBindings={"course": subject}):
             obj = row[0]
@@ -144,7 +204,8 @@ class OntologyEvidenceService:
             exists=bool(subjects), catalog_credit=catalog_credit_value,
             triples=triples, captured_at=datetime.now(timezone.utc))
 
-    def get_corequisite_evidence(self, course_code: str, expected_ontology_version: str) -> OntologyFactEvidence:
+    def get_corequisite_evidence(self, course_code: str, expected_ontology_version: str,
+                                 program_id: str | None = None) -> OntologyFactEvidence:
         if expected_ontology_version != self.ontology_version:
             raise EvidenceSourceError("Ontology snapshot version mismatch")
         code = course_code.strip().upper()
@@ -154,6 +215,9 @@ class OntologyEvidenceService:
         subject = next(iter(subjects))
         if not isinstance(subject, URIRef):
             raise EvidenceSourceError("Course must have a stable IRI")
+        override = self._program_relation_evidence("corequisite", program_id, code, subject)
+        if override is not None:
+            return override
         query_path = QUERY_PATH.parent / "corequisites.rq"
         query_text = query_path.read_text(encoding="utf-8")
         query_version = "sha256:" + sha256(query_text.encode()).hexdigest()

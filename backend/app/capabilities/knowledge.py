@@ -3,7 +3,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 
-from backend.app.schemas import (CourseInfo, ElectiveQuota, KnowledgeContext, KnowledgeSnapshot,
+from backend.app.schemas import (CourseInfo, ElectiveGroupPolicy, ElectiveQuota, KnowledgeContext, KnowledgeSnapshot,
     KnowledgeVersion, PlanningRequest, PolicyManifest, StudentSnapshot, ToolCallContext, ToolError, ToolResult)
 from backend.app.services.ontology_evidence_service import OntologyEvidenceService
 from backend.app.services.recommendation_engine import RecommendationEngine
@@ -25,22 +25,46 @@ def load_knowledge_context(context: ToolCallContext, request: PlanningRequest, s
         source_manifest = resolve_source_manifest()
         policy = {"min": engine.min_credits, "max": engine.max_credits, "quotas": engine.elective_quotas,
                   "source_manifest_hash": source_manifest.content_hash}
+        # Khung CTĐT riêng (nếu sinh viên theo CTĐT đã được Phòng Đào tạo nhập khung): danh sách
+        # học phần và nhóm tự chọn theo tín chỉ. Chỉ thêm vào policy khi có để hash cũ không đổi.
+        program = engine.program_curriculum_for(student.student_id) if hasattr(engine, "program_curriculum_for") else None
+        groups = ()
+        if program:
+            # Chỉ phần chung + phần của chuyên ngành sinh viên (specialization_id là URI ontology của chuyên ngành).
+            spec = str(student.specialization_id or "").split("#")[-1] or None
+            program = {**program, "courses": {c: e for c, e in program["courses"].items()
+                                              if not e["specialization"] or e["specialization"] == spec}}
+            groups = tuple(ElectiveGroupPolicy(group_id=gid, name=g["name"], required_credits=g["required"], unit=g["unit"],
+                course_credits={c: float(engine.course_data.get(c, {}).get("credit", 0) or 0) for c in sorted(g["courses"])})
+                for gid, g in sorted(program["groups"].items())
+                if g["courses"] and (not g["specialization"] or g["specialization"] == spec))
+            policy["program"] = {"program_id": program["program_id"], "courses": sorted(program["courses"]),
+                                 "groups": [g.model_dump(mode="json") for g in groups]}
+            # Tiên quyết/song hành riêng của CTĐT (chỉ thêm khi có, để hash của CTĐT không ghi đè giữ nguyên).
+            course_rules = {c: {k: e[k] for k in ("prereqs", "coreqs") if e.get(k) is not None}
+                            for c, e in sorted(program["courses"].items()) if e.get("prereqs") is not None or e.get("coreqs") is not None}
+            if course_rules:
+                policy["program"]["course_rules"] = course_rules
         policy_hash = "sha256:" + sha256(json.dumps(policy, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
         versions = KnowledgeVersion(student_version=student.student_version,
             curriculum_version=student.curriculum_id, ontology_version=evidence.ontology_version,
             rule_version=RULE_VERSION, offering_version=policy_hash)
         codes = frozenset(engine.course_data)
+        curriculum_codes = frozenset(c for c in program["courses"] if c in engine.course_data) if program else codes
         knowledge = KnowledgeSnapshot(snapshot_id="knowledge-" + policy_hash.removeprefix("sha256:")[:16],
             versions=versions, captured_at=started, curriculum_id=student.curriculum_id,
             target_term_id=request.target_term_id, ontology_ref=evidence.source_ref,
             rules_ref="standard-academic-v3", offerings_ref=policy_hash,
             target_semester_type=1 if (student.current_semester + 1) % 2 else 2,
-            curriculum_courses=codes,
+            curriculum_courses=curriculum_codes,
+            program_id=program["program_id"] if program else None,
+            elective_groups=groups,
             # Do not assert an empty prior-study baseline. Reuse the available,
             # versioned prerequisite relation from ontology_v23; a distinct policy
             # source is still declared unavailable in source_manifest.json.
             prior_study_requirements=tuple({"course_code": code,
-                "required_courses": tuple(engine.course_data[code].get("prereqs", ())) } for code in sorted(codes)),
+                "required_courses": tuple(engine._effective_prereqs(code, program) if program
+                                          else engine.course_data[code].get("prereqs", ())) } for code in sorted(codes)),
             elective_quotas=tuple(ElectiveQuota(category=k, max_courses=v) for k, v in sorted(engine.elective_quotas.items())),
             source_manifest=source_manifest)
         catalog = tuple(CourseInfo(course_code=code, credits=float(info.get("credit", 0)),

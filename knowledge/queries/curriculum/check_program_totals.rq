@@ -1,0 +1,41 @@
+# Q_CURR_CHECK_09 – Tổng tín chỉ CTĐT đã lưu = phần chung + phần chuyên ngành lớn nhất.
+# Mỗi phần đóng góp requiredCredits + X (chỉ khi X tính theo tín chỉ); phần có countsTowardTotal = false (I.4) không tính.
+PREFIX : <http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#>
+SELECT ?program ?stored ?common ?largestSpecialization ?computed
+WHERE {
+  {
+    SELECT ?program (COALESCE(SUM(?v), 0) AS ?common)
+    WHERE {
+      ?program a :TrainingProgram ; :totalCredits ?anyTotal .
+      OPTIONAL {
+        ?program :hasCurriculumSection ?s .
+        ?s :countsTowardTotal ?counts ; :requiredCredits ?r .
+        FILTER(STR(?counts) = "true")
+        FILTER NOT EXISTS { ?s :forSpecialization ?anySpec }
+        OPTIONAL { ?s :electiveRequirement ?x0 ; :electiveRequirementUnit ?u . FILTER(STR(?u) = "credits") }
+        BIND(?r + COALESCE(?x0, 0) AS ?v)
+      }
+    }
+    GROUP BY ?program
+  }
+  OPTIONAL {
+    SELECT ?program (MAX(?specTotal) AS ?largestSpecialization)
+    WHERE {
+      {
+        SELECT ?program ?spec (SUM(?v2) AS ?specTotal)
+        WHERE {
+          ?program :hasCurriculumSection ?s .
+          ?s :forSpecialization ?spec ; :countsTowardTotal ?counts ; :requiredCredits ?r .
+          FILTER(STR(?counts) = "true")
+          OPTIONAL { ?s :electiveRequirement ?x0 ; :electiveRequirementUnit ?u . FILTER(STR(?u) = "credits") }
+          BIND(?r + COALESCE(?x0, 0) AS ?v2)
+        }
+        GROUP BY ?program ?spec
+      }
+    }
+    GROUP BY ?program
+  }
+  ?program :totalCredits ?stored .
+  BIND(?common + COALESCE(?largestSpecialization, 0) AS ?computed)
+  FILTER(ABS(?stored - ?computed) > 0.001)
+}

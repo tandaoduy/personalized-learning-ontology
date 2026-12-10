@@ -1,0 +1,71 @@
+# Q_CURR_CHECK_11 – Tiên quyết/song hành riêng của CTĐT (nút ProgramCourse) phải hợp lệ:
+#   gắn với đúng 1 CTĐT, trỏ tới học phần thuộc khung của CTĐT đó, mode là none|custom,
+#   none thì không có danh sách, custom thì có ít nhất 1 môn, không tự tham chiếu,
+#   môn được tham chiếu có mã, và không vừa là tiên quyết vừa là song hành.
+PREFIX : <http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#>
+SELECT DISTINCT ?program ?rule ?code ?problem
+WHERE {
+  {
+    ?rule a :ProgramCourse .
+    FILTER NOT EXISTS { ?anyProgram :hasProgramCourse ?rule }
+    BIND("không gắn với CTĐT nào" AS ?problem)
+  } UNION {
+    ?program :hasProgramCourse ?rule .
+    ?other :hasProgramCourse ?rule .
+    FILTER(?other != ?program)
+    BIND("gắn với nhiều CTĐT" AS ?problem)
+  } UNION {
+    ?program :hasProgramCourse ?rule .
+    FILTER NOT EXISTS { ?rule :ofCourse ?anyCourse }
+    BIND("thiếu ofCourse" AS ?problem)
+  } UNION {
+    ?program :hasProgramCourse ?rule .
+    ?rule :ofCourse ?course .
+    ?course :courseCode ?code .
+    FILTER NOT EXISTS {
+      ?program :hasCurriculumSection ?section .
+      ?section ?membership ?course .
+      FILTER(?membership IN (:hasRequiredCourse, :hasElectiveCourse))
+    }
+    BIND("học phần không thuộc khung của CTĐT" AS ?problem)
+  } UNION {
+    ?program :hasProgramCourse ?rule .
+    ?rule :ofCourse ?course .
+    OPTIONAL { ?course :courseCode ?code }
+    VALUES (?modeProp ?linkProp ?label) {
+      (:prerequisiteMode :programPrerequisite "tiên quyết")
+      (:corequisiteMode :programCorequisite "song hành")
+    }
+    {
+      ?rule ?modeProp ?mode .
+      FILTER(STR(?mode) NOT IN ("none", "custom"))
+      BIND(CONCAT("mode ", ?label, " không hợp lệ: ", STR(?mode)) AS ?problem)
+    } UNION {
+      ?rule ?modeProp ?mode ; ?linkProp ?linked .
+      FILTER(STR(?mode) = "none")
+      BIND(CONCAT("mode none nhưng vẫn có ", ?label) AS ?problem)
+    } UNION {
+      ?rule ?modeProp ?mode .
+      FILTER(STR(?mode) = "custom")
+      FILTER NOT EXISTS { ?rule ?linkProp ?any }
+      BIND(CONCAT("mode custom nhưng không có ", ?label) AS ?problem)
+    } UNION {
+      ?rule ?linkProp ?linked .
+      FILTER NOT EXISTS { ?rule ?modeProp ?anyMode }
+      BIND(CONCAT("có ", ?label, " nhưng thiếu mode") AS ?problem)
+    } UNION {
+      ?rule ?linkProp ?course .
+      BIND(CONCAT(?label, " trỏ về chính học phần") AS ?problem)
+    } UNION {
+      ?rule ?linkProp ?linked .
+      FILTER NOT EXISTS { ?linked :courseCode ?anyCode }
+      BIND(CONCAT(?label, " trỏ tới học phần không có mã") AS ?problem)
+    }
+  } UNION {
+    ?program :hasProgramCourse ?rule .
+    ?rule :ofCourse ?course ; :programPrerequisite ?both ; :programCorequisite ?both .
+    OPTIONAL { ?course :courseCode ?code }
+    BIND("một môn vừa là tiên quyết vừa là song hành" AS ?problem)
+  }
+}
+ORDER BY STR(?program) STR(?rule) ?problem

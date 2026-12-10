@@ -25,7 +25,8 @@
       "parent_id": null,
       "path": "Trung tâm Thể dục và Thể thao"
     },
-    "archived": false
+    "archived": false,
+    "program_credits": 1.0
   },
   {
     "code": "85066",
@@ -53,75 +54,90 @@
       "parent_id": null,
       "path": "Trung tâm Thể dục và Thể thao"
     },
-    "archived": false
+    "archived": false,
+    "program_credits": 1.0
   },
   {
     "code": "85097",
     "name": "Giáo dục thể chất (Bóng đá)",
-    "credits": 0,
+    "credits": 0.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 1.0,
+    "archived": false
   },
   {
     "code": "85098",
     "name": "Giáo dục thể chất (Bóng chuyền)",
-    "credits": 0,
+    "credits": 0.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 1.0,
+    "archived": false
   },
   {
     "code": "85105",
     "name": "Giáo dục thể chất (Cầu lông)",
-    "credits": 0,
+    "credits": 0.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 1.0,
+    "archived": false
   },
   {
     "code": "85108",
     "name": "Giáo dục thể chất (Taekwondo)",
-    "credits": 0,
+    "credits": 0.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 1.0,
+    "archived": false
   },
   {
     "code": "851111",
     "name": "Giáo dục thể chất (Aerobic)",
-    "credits": 0,
+    "credits": 0.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 1.0,
+    "archived": false
   },
   {
     "code": "AUE319",
     "name": "Nhập môn ngành Kỹ thuật ô tô",
-    "credits": 0,
+    "credits": 0.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 0.0,
+    "archived": false
   },
   {
     "code": "BUA319",
     "name": "Nhập môn Quản trị học",
-    "credits": 2,
+    "credits": 2.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 2.0,
+    "archived": false
   },
   {
     "code": "CCN6203",
     "name": "Nguyên lý máy học",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [
       "MAT322",
       "SOT315"
@@ -137,68 +153,82 @@
         "from": "CCN6203",
         "to": "SOT315"
       }
-    ]
+    ],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "COS6200",
     "name": "Nhập môn ngành Khoa học máy tính",
-    "credits": 0,
+    "credits": 0.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 0.0,
+    "archived": false
   },
   {
     "code": "EPM320",
     "name": "Con người và môi trường",
-    "credits": 2,
+    "credits": 2.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 2.0,
+    "archived": false
   },
   {
     "code": "FLS310",
     "name": "Tiếng Anh A1",
-    "credits": 0,
+    "credits": 0.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 0.0,
+    "archived": false
   },
   {
     "code": "FLS312",
     "name": "Tiếng Anh A2.1",
-    "credits": 0,
+    "credits": 0.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 0.0,
+    "archived": false
   },
   {
     "code": "FLS313",
     "name": "Tiếng Anh A2.2",
-    "credits": 0,
+    "credits": 0.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 0.0,
+    "archived": false
   },
   {
     "code": "FLS314",
     "name": "Tiếng Anh B1.1",
-    "credits": 4,
+    "credits": 4.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [
       "FLS315"
     ],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 4.0,
+    "archived": false
   },
   {
     "code": "FLS315",
     "name": "Tiếng Anh B1.2",
-    "credits": 4,
+    "credits": 4.0,
     "prerequisites": [
       "FLS314"
     ],
@@ -209,30 +239,36 @@
         "from": "FLS315",
         "to": "FLS314"
       }
-    ]
+    ],
+    "program_credits": 4.0,
+    "archived": false
   },
   {
     "code": "INS304",
     "name": "Phân tích số liệu và Kinh doanh thông minh",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "INS305",
     "name": "Hệ hỗ trợ quyết định",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "INS325",
     "name": "Hệ điều hành",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [],
     "corequisites": [
       "NEC321"
@@ -240,12 +276,14 @@
     "required_by": [
       "NEC329"
     ],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "INS326",
     "name": "Cấu trúc dữ liệu và giải thuật",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [
       "SOT315"
     ],
@@ -260,21 +298,43 @@
         "from": "INS326",
         "to": "SOT315"
       }
-    ]
+    ],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "INS327",
     "name": "Kiến trúc máy tính và hệ điều hành",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "course_type": "CoreCourse",
+    "recommended_semester": "2",
+    "open_semester_type": 12,
+    "curriculum": [
+      {
+        "scope": "required_major",
+        "target": "KHMT"
+      }
+    ],
+    "name_en": "COMPUTER ARCHITECTURE AND OPERATING SYSTEM",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false,
+    "program_credits": 3.0
   },
   {
     "code": "INS330",
     "name": "Cơ sở dữ liệu",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [
       "SOT315",
       "SOT381"
@@ -295,12 +355,14 @@
         "from": "INS330",
         "to": "SOT381"
       }
-    ]
+    ],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "INS335",
     "name": "Thống kê máy tính",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [
       "MAT322"
     ],
@@ -311,21 +373,25 @@
         "from": "INS335",
         "to": "MAT322"
       }
-    ]
+    ],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "INS336",
     "name": "Hệ thống thông tin địa lý (GIS)",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "INS339",
     "name": "Hệ quản trị cơ sở dữ liệu",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [
       "INS330"
     ],
@@ -344,12 +410,14 @@
         "from": "INS330",
         "to": "SOT381"
       }
-    ]
+    ],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "INS360",
     "name": "Phân tích thiết kế hệ thống thông tin",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [
       "INS330"
     ],
@@ -368,84 +436,126 @@
         "from": "INS330",
         "to": "SOT381"
       }
-    ]
+    ],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "INS361",
     "name": "Cơ sở dữ liệu phân tán",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "INS362",
     "name": "Khai phá dữ liệu",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 3.0,
+    "archived": false
+  },
+  {
+    "code": "INS6200",
+    "name": "Khoa học dữ liệu",
+    "credits": 3.0,
+    "program_credits": 3.0,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "Data Science",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "INT6201",
     "name": "Học sâu ứng dụng",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "INT6202",
     "name": "Dữ liệu đa phương tiện",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "INT6204",
     "name": "Hệ thống hoạch định nguồn lực doanh nghiệp",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "INT6205",
     "name": "Linux server và quản trị mạng",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "INT6206",
     "name": "Lý thuyết đồ thị trong Hệ thống mạng",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "INT6207",
     "name": "IoT và Ứng dụng",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "INT6209",
     "name": "Các chủ đề nâng cao trong công nghệ phần mềm",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [
       "SOT349"
     ],
@@ -456,21 +566,25 @@
         "from": "INT6209",
         "to": "SOT349"
       }
-    ]
+    ],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "INT6210",
     "name": "Quản lý rủi ro",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "INT6211",
     "name": "Ứng dụng cơ sở dữ liệu",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [
       "INS330"
     ],
@@ -489,48 +603,82 @@
         "from": "INS330",
         "to": "SOT381"
       }
-    ]
+    ],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "INT6212",
     "name": "Xử lý tín hiệu số",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "INT6213",
     "name": "Chuyên đề Truyền thông và Mạng máy tính",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "INT6214",
     "name": "Mạng thế hệ mới",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "INT6215",
     "name": "Kỹ thuật phát hiện và tấn công mạng",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 3.0,
+    "archived": false
+  },
+  {
+    "code": "INT6217",
+    "name": "Học máy",
+    "credits": 3.0,
+    "program_credits": 3.0,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "Machine learning",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "INT6220",
     "name": "Phát triển phần mềm hướng đối tượng",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [
       "SOT331"
     ],
@@ -545,25 +693,31 @@
         "from": "SOT331",
         "to": "SOT315"
       }
-    ]
+    ],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "INT6221",
     "name": "Lập trình Python cho học máy",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "INT6236",
     "name": "Nhập môn trí tuệ nhân tạo",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "INT6300",
@@ -586,107 +740,128 @@
       "parent_id": null,
       "path": "Khoa Công nghệ Thông tin"
     },
-    "archived": false
+    "archived": false,
+    "program_credits": 4.0
   },
   {
     "code": "INT6900",
     "name": "Thực tập ngành nghề",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "INT6901",
     "name": "Đồ án tốt nghiệp(CNTT)",
-    "credits": 10,
+    "credits": 10.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 10.0,
+    "archived": false
   },
   {
     "code": "INT6902",
     "name": "Chuyên đề tốt nghiệp (CNTT)",
-    "credits": 5,
+    "credits": 5.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 5.0,
+    "archived": false
   },
   {
     "code": "INT6903",
     "name": "Đồ án cơ sở ngành",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "MAE3098",
     "name": "Nhập môn ngành KT Cơ khí động lực",
-    "credits": 0,
+    "credits": 0.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 0.0,
+    "archived": false
   },
   {
     "code": "MAE3099",
     "name": "Nhập môn ngành Khoa học hàng hải",
-    "credits": 0,
+    "credits": 0.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 0.0,
+    "archived": false
   },
   {
     "code": "MAE3207",
     "name": "Khoa học quản lý",
-    "credits": 2,
+    "credits": 2.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 2.0,
+    "archived": false
   },
   {
     "code": "MAE331",
     "name": "Kỹ thuật thủy khí",
-    "credits": 2,
+    "credits": 2.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 2.0,
+    "archived": false
   },
   {
     "code": "MAT322",
     "name": "Xác suất - Thống kê",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [
       "CCN6203",
       "INS335"
     ],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "MAT327",
     "name": "Toán 1",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [
       "MAT328"
     ],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "MAT328",
     "name": "Toán 2",
-    "credits": 2,
+    "credits": 2.0,
     "prerequisites": [
       "MAT327"
     ],
@@ -697,57 +872,69 @@
         "from": "MAT328",
         "to": "MAT327"
       }
-    ]
+    ],
+    "program_credits": 2.0,
+    "archived": false
   },
   {
     "code": "MEM340",
     "name": "Cơ học ứng dụng",
-    "credits": 4,
+    "credits": 4.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 4.0,
+    "archived": false
   },
   {
     "code": "MEM341",
     "name": "Đồ họa kỹ thuật (1LT, 1TH)",
-    "credits": 2,
+    "credits": 2.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 2.0,
+    "archived": false
   },
   {
     "code": "MEM342",
     "name": "Vật liệu học",
-    "credits": 2,
+    "credits": 2.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 2.0,
+    "archived": false
   },
   {
     "code": "MEM347",
     "name": "Vẽ kỹ thuật (2LT+1TH)",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "MKT372",
     "name": "Nhập môn Marketing",
-    "credits": 2,
+    "credits": 2.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 2.0,
+    "archived": false
   },
   {
     "code": "NEC311",
     "name": "Lập trình Python",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [
       "SOT315",
       "SOT331"
@@ -767,12 +954,14 @@
         "from": "SOT331",
         "to": "SOT315"
       }
-    ]
+    ],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "NEC321",
     "name": "Kiến trúc máy tính",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [
@@ -780,12 +969,14 @@
       "NEC355",
       "SOT345"
     ],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "NEC324",
     "name": "Mạng không dây và di động",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [
       "NEC329"
     ],
@@ -808,12 +999,14 @@
         "from": "NEC329",
         "to": "SOT381"
       }
-    ]
+    ],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "NEC326",
     "name": "An toàn và bảo mật thông tin",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [
       "NEC329",
       "SOT320"
@@ -845,12 +1038,14 @@
         "from": "SOT320",
         "to": "SOT315"
       }
-    ]
+    ],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "NEC329",
     "name": "Mạng máy tính",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [
       "INS325",
       "NEC321",
@@ -876,12 +1071,14 @@
         "from": "NEC329",
         "to": "SOT381"
       }
-    ]
+    ],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "NEC331",
     "name": "Lập trình Java",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [
       "SOT315"
     ],
@@ -892,12 +1089,14 @@
         "from": "NEC331",
         "to": "SOT315"
       }
-    ]
+    ],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "NEC350",
     "name": "Thiết kế và cài đặt mạng",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [
       "NEC329"
     ],
@@ -920,12 +1119,14 @@
         "from": "NEC329",
         "to": "SOT381"
       }
-    ]
+    ],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "NEC355",
     "name": "An toàn mạng",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [
       "NEC321",
       "NEC329"
@@ -953,44 +1154,52 @@
         "from": "NEC329",
         "to": "SOT381"
       }
-    ]
+    ],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "PHY310",
     "name": "Vật lý đại cương 1",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "PHY311",
     "name": "T.Hành Vật lý đại cương 1",
-    "credits": 1,
+    "credits": 1.0,
     "prerequisites": [],
     "corequisites": [
       "PHY310"
     ],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 1.0,
+    "archived": false
   },
   {
     "code": "POL307",
     "name": "Triết học Mâc-Lênin",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [
       "POL308",
       "POL309"
     ],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "POL308",
     "name": "Chủ nghĩa xã hội khoa học",
-    "credits": 2,
+    "credits": 2.0,
     "prerequisites": [
       "POL307",
       "POL309"
@@ -1013,12 +1222,14 @@
         "from": "POL309",
         "to": "POL307"
       }
-    ]
+    ],
+    "program_credits": 2.0,
+    "archived": false
   },
   {
     "code": "POL309",
     "name": "Kinh tế Chính trị Mác - Lênin",
-    "credits": 2,
+    "credits": 2.0,
     "prerequisites": [
       "POL307"
     ],
@@ -1033,12 +1244,14 @@
         "from": "POL309",
         "to": "POL307"
       }
-    ]
+    ],
+    "program_credits": 2.0,
+    "archived": false
   },
   {
     "code": "POL310",
     "name": "Lịch sử Đảng Cộng sản Việt Nam",
-    "credits": 2,
+    "credits": 2.0,
     "prerequisites": [
       "POL308",
       "POL309"
@@ -1066,12 +1279,14 @@
         "from": "POL309",
         "to": "POL307"
       }
-    ]
+    ],
+    "program_credits": 2.0,
+    "archived": false
   },
   {
     "code": "POL333",
     "name": "Tư tưởng Hồ Chí Minh",
-    "credits": 2,
+    "credits": 2.0,
     "prerequisites": [
       "POL308",
       "POL309"
@@ -1099,66 +1314,80 @@
         "from": "POL309",
         "to": "POL307"
       }
-    ]
+    ],
+    "program_credits": 2.0,
+    "archived": false
   },
   {
     "code": "QPAD011",
     "name": "Giáo dục Quốc phòng - An ninh 1 (Đường lối quốc phòng của Đảng Cộng sản Việt Nam)",
-    "credits": 0,
+    "credits": 0.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "QPAD02",
     "name": "Giáo dục Quốc phòng - An ninh 2 (Công tác quốc phòng và an ninh)",
-    "credits": 0,
+    "credits": 0.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 2.0,
+    "archived": false
   },
   {
     "code": "QPAD033",
     "name": "Giáo dục Quốc phòng - An ninh 3 (Quân sự chung)",
-    "credits": 0,
+    "credits": 0.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 1.0,
+    "archived": false
   },
   {
     "code": "QPAD044",
     "name": "Giáo dục Quốc phòng - An ninh 4 (Kỹ thuật chiến đấu bộ binh và chiến thuật)",
-    "credits": 0,
+    "credits": 0.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 2.0,
+    "archived": false
   },
   {
     "code": "SH1",
     "name": "Sinh hoạt Cuối tuần",
-    "credits": 0,
+    "credits": 0.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 0.0,
+    "archived": false
   },
   {
     "code": "SOT301",
     "name": "Nhập môn ngành Công nghệ thông tin",
-    "credits": 0,
+    "credits": 0.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 1.0,
+    "archived": false
   },
   {
     "code": "SOT315",
     "name": "Nhập môn lập trình",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [
@@ -1176,12 +1405,14 @@
       "SOT347",
       "SOT357"
     ],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "SOT320",
     "name": "Kỹ thuật lập trình (2LT + 1LT)",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [
       "SOT315"
     ],
@@ -1200,12 +1431,14 @@
         "from": "SOT320",
         "to": "SOT315"
       }
-    ]
+    ],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "SOT331",
     "name": "Lập trình hướng đối tượng",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [
       "SOT315"
     ],
@@ -1221,21 +1454,56 @@
         "from": "SOT331",
         "to": "SOT315"
       }
-    ]
+    ],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "SOT332",
     "name": "Toán rời rạc",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 3.0,
+    "archived": false
+  },
+  {
+    "code": "SOT335",
+    "name": "Thiết kế giao diện Web",
+    "credits": 4.0,
+    "program_credits": 4.0,
+    "prerequisites": [
+      "SOT315"
+    ],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [
+      {
+        "from": "SOT335",
+        "to": "SOT315"
+      }
+    ],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "SOT336",
     "name": "Kỹ thuật đồ họa",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [
       "SOT315"
     ],
@@ -1246,12 +1514,14 @@
         "from": "SOT336",
         "to": "SOT315"
       }
-    ]
+    ],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "SOT341",
     "name": "Xử lý ảnh",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [
       "SOT315"
     ],
@@ -1262,12 +1532,14 @@
         "from": "SOT341",
         "to": "SOT315"
       }
-    ]
+    ],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "SOT344",
     "name": "Trí tuệ nhân tạo",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [
       "INS326",
       "SOT315",
@@ -1296,12 +1568,14 @@
         "from": "SOT320",
         "to": "SOT315"
       }
-    ]
+    ],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "SOT345",
     "name": "Lập trình thiết bị nhúng",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [
       "NEC321",
       "SOT315"
@@ -1317,12 +1591,14 @@
         "from": "SOT345",
         "to": "SOT315"
       }
-    ]
+    ],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "SOT347",
     "name": "Thiết kế Web",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [
       "SOT315",
       "SOT381"
@@ -1340,51 +1616,61 @@
         "from": "SOT347",
         "to": "SOT381"
       }
-    ]
+    ],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "SOT348",
     "name": "TTập Ngành (6 tuần)",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "SOT349",
     "name": "Công nghệ phần mềm",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [
       "INT6209",
       "SOT357"
     ],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "SOT352",
     "name": "Quản lý dự án phần mềm",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "SOT355",
     "name": "Phát triển ứng dụng Web",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "SOT357",
     "name": "Kiểm thử phần mềm",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [
       "SOT315",
       "SOT349"
@@ -1400,12 +1686,14 @@
         "from": "SOT357",
         "to": "SOT349"
       }
-    ]
+    ],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "SOT366",
     "name": "Phát triển phần mềm mã nguồn mở",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [
       "INS330",
       "SOT320",
@@ -1446,21 +1734,49 @@
         "from": "SOT347",
         "to": "SOT381"
       }
-    ]
+    ],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "SOT375",
     "name": "Tiếng Anh chuyên ngành (CN thông tin)",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 3.0,
+    "archived": false
+  },
+  {
+    "code": "SOT378",
+    "name": "Phát triển ứng dụng Web 1",
+    "credits": 3.0,
+    "program_credits": 3.0,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "SOT379",
     "name": "Lập trình thiết bị di động",
-    "credits": 4,
+    "credits": 4.0,
     "prerequisites": [
       "SOT320",
       "SOT331"
@@ -1484,12 +1800,14 @@
         "from": "SOT331",
         "to": "SOT315"
       }
-    ]
+    ],
+    "program_credits": 4.0,
+    "archived": false
   },
   {
     "code": "SOT380",
     "name": "Kiến trúc và thiết kế phần mềm",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [
       "SOT320",
       "SOT331"
@@ -1513,12 +1831,14 @@
         "from": "SOT331",
         "to": "SOT315"
       }
-    ]
+    ],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "SOT381",
     "name": "Tin học đại cương A (LT+TH)",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [
@@ -1526,60 +1846,122 @@
       "NEC329",
       "SOT347"
     ],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 3.0,
+    "archived": false
+  },
+  {
+    "code": "SOT383",
+    "name": "Phát triển ứng dụng Web 2",
+    "credits": 3.0,
+    "program_credits": 3.0,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
+  },
+  {
+    "code": "SOT384",
+    "name": "Đồ án Phát triển ứng dụng Web",
+    "credits": 2.0,
+    "program_credits": 2.0,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "SSH313",
     "name": "Pháp luật đại cương",
-    "credits": 2,
+    "credits": 2.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 2.0,
+    "archived": false
   },
   {
     "code": "SSH378",
     "name": "Tư duy phản biện",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 3.0,
+    "archived": false
   },
   {
     "code": "SSH379",
     "name": "Ngôn ngữ học thuật",
-    "credits": 2,
+    "credits": 2.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 2.0,
+    "archived": false
   },
   {
     "code": "SSH380",
     "name": "Văn hóa Việt Nam",
-    "credits": 2,
+    "credits": 2.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 2.0,
+    "archived": false
   },
   {
     "code": "SSH381",
     "name": "Thường thức mỹ thuật",
-    "credits": 2,
+    "credits": 2.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 2.0,
+    "archived": false
   },
   {
     "code": "TRE312",
     "name": "Thương mại điện tử (CNTT)",
-    "credits": 3,
+    "credits": 3.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
-    "prerequisite_chain": []
+    "prerequisite_chain": [],
+    "program_credits": 3.0,
+    "archived": false
   }
 ]

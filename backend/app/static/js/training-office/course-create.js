@@ -8,7 +8,7 @@
   const readJson = (selector) => { try { return JSON.parse(document.querySelector(selector)?.textContent || 'null'); } catch { return null; } };
   const options = readJson('[data-course-form-options]') || {};
   const catalog = (readJson('[data-course-catalog]') || []).filter((c) => !c.archived);
-  const levels = options.levels || ['Đại học', 'Sau đại học', 'Cao đẳng', 'Vừa học vừa làm'];
+  const levels = options.levels || ['Đại học', 'Sau đại học'];  // danh mục do máy chủ cung cấp (LEVELS)
   const units = options.units || { top: [], children: {} };
 
   const ERRORS = {

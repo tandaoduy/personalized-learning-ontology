@@ -1,0 +1,11 @@
+# Q_CURR_CHECK_03 – Mỗi (khối, chuyên ngành) chỉ có một phần trong một CTĐT.
+PREFIX : <http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#>
+SELECT ?program ?block ?specializationKey (COUNT(DISTINCT ?section) AS ?sections)
+WHERE {
+  ?program :hasCurriculumSection ?section .
+  ?section :knowledgeBlock ?block .
+  OPTIONAL { ?section :forSpecialization ?spec }
+  BIND(COALESCE(STR(?spec), "") AS ?specializationKey)
+}
+GROUP BY ?program ?block ?specializationKey
+HAVING (COUNT(DISTINCT ?section) > 1)

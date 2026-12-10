@@ -70,7 +70,8 @@ class CandidateGenerationMixin:
                 if ccc in bundle:
                     continue
                 bundle.add(ccc)
-                coreqs = self.course_data.get(ccc, {}).get('corequisites', [])
+                coreqs = (self._effective_coreqs(ccc, program) if program
+                          else self.course_data.get(ccc, {}).get('corequisites', []))
                 for co in coreqs:
                     if co in passed_courses:
                         continue
@@ -97,8 +98,14 @@ class CandidateGenerationMixin:
                 ),
             )
 
+        program = self._program_for_profile(_student) if hasattr(self, "_program_for_profile") else None
+        program_courses = program["courses"] if program else {}
+        group_remaining = self._program_group_remaining(program, passed_courses) if program else {}
+
         def quota_fill_score(counts: Dict[str, int]) -> int:
             score = 0
+            for gid, group_left in group_remaining.items():
+                score += min(counts.get("group:" + gid, 0), group_left)
             for cat in ELECTIVE_QUOTA_KEYS:
                 remaining_quota = max(
                     0,
@@ -154,6 +161,20 @@ class CandidateGenerationMixin:
                     next_elective_counts = dict(state.elective_counts)
                     quota_ok = True
                     for bc in bundle_codes:
+                        entry = program_courses.get(bc)
+                        if entry is not None:
+                            # Nhóm tự chọn của CTĐT (X tín chỉ hoặc X học phần): chỉ thêm môn khi nhóm còn thiếu.
+                            gid = entry["group"]
+                            if gid:
+                                key = "group:" + gid
+                                if next_elective_counts.get(key, 0) >= group_remaining.get(gid, 0):
+                                    quota_ok = False
+                                    break
+                                next_elective_counts[key] = (
+                                    next_elective_counts.get(key, 0)
+                                    + self._group_weight(program["groups"][gid], bc)
+                                )
+                            continue
                         cat = self.course_data.get(bc, {}).get('elective_category')
                         if cat in ELECTIVE_QUOTA_KEYS:
                             next_elective_counts[cat] = (

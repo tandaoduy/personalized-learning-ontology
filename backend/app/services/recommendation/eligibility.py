@@ -106,6 +106,12 @@ class EligibilityMixin:
         student_major = student.major.strip() if getattr(student, 'major', None) else ""
         normalized_student_major = self._normalize_text(student_major) if student_major else ""
 
+        # Khung CTĐT riêng của sinh viên (nếu có): quyết định môn nào thuộc chương trình,
+        # bắt buộc/tự chọn, học kỳ khuyến nghị và nhóm tự chọn theo tín chỉ.
+        program = self._program_for_profile(student) if hasattr(self, "_program_for_profile") else None
+        program_courses = program["courses"] if program else {}
+        group_remaining = self._program_group_remaining(program, passed_courses) if program else {}
+
         def exclude_course(code_: str, info_: Dict[str, Any], failed_rules: List[str], reasons: List[str]):
             is_specialization_course = bool(info_.get('specializations'))
             excluded_courses.append(ExcludedCourse(
@@ -159,6 +165,16 @@ class EligibilityMixin:
                 )
                 continue
 
+            entry = program_courses.get(code)
+            if program and entry is None:
+                exclude_course(
+                    code,
+                    info,
+                    ["not_in_program"],
+                    [f"học phần không thuộc CTĐT {program['program_id']} của sinh viên"],
+                )
+                continue
+
             # 2. Chuyên ngành: nếu chưa chọn chuyên ngành thì gom toàn bộ học phần chuyên ngành,
             # không để các môn này rơi sang nhóm sai kỳ mở/chưa đến kỳ khuyến nghị.
             spec_ok = True
@@ -172,6 +188,9 @@ class EligibilityMixin:
                 if specs:
                     spec_ok = False
 
+            if entry is not None:
+                # Phần chung của CTĐT luôn áp dụng; phần chuyên ngành chỉ cho đúng chuyên ngành đã chọn.
+                spec_ok = self._program_spec_matches(entry, student)
             if not spec_ok:
                 if has_selected_specialization:
                     reason = f"không khớp chuyên ngành đã chọn: {student_spec}"
@@ -183,7 +202,17 @@ class EligibilityMixin:
             # Ưu tiên hạn ngạch tự chọn hơn lý do tiên quyết: khi nhóm đã đủ,
             # học phần không còn là lựa chọn của sinh viên ở bất kỳ trường hợp nào.
             cat = info.get('elective_category')
-            if cat in ELECTIVE_QUOTA_KEYS and (remaining_elective_counts or {}).get(cat, 0) <= 0:
+            if entry is not None and entry["group"] and group_remaining.get(entry["group"], 0) <= 0:
+                group = program["groups"][entry["group"]]
+                unit = "học phần" if group["unit"] == "courses" else "tín chỉ"
+                exclude_course(
+                    code,
+                    info,
+                    ["elective_quota"],
+                    [f"Nhóm tự chọn {group['name']} đã đủ {group['required']:g} {unit}."],
+                )
+                continue
+            if entry is None and cat in ELECTIVE_QUOTA_KEYS and (remaining_elective_counts or {}).get(cat, 0) <= 0:
                 exclude_course(
                     code,
                     info,
@@ -205,6 +234,9 @@ class EligibilityMixin:
                 if specs:
                     spec_ok = False
 
+            if entry is not None:
+                # Phần chung của CTĐT luôn áp dụng; phần chuyên ngành chỉ cho đúng chuyên ngành đã chọn.
+                spec_ok = self._program_spec_matches(entry, student)
             if not spec_ok:
                 if has_selected_specialization:
                     reason = f"không khớp chuyên ngành đã chọn: {student_spec}"
@@ -225,6 +257,8 @@ class EligibilityMixin:
                 if majors and not info.get('is_required_major', False):
                     major_ok = False
 
+            if entry is not None:
+                major_ok = True  # CTĐT đã liệt kê học phần này
             if not major_ok:
                 exclude_course(
                     code,
@@ -238,11 +272,13 @@ class EligibilityMixin:
             # hiển thị theo lý do hạn ngạch tự chọn thay vì "thiếu tiên quyết".
             # Nhờ vậy CVHT/SV không hiểu nhầm rằng cần học lại một nhóm tự chọn đã đủ.
             completed_elective_prereqs = []
-            for prereq_code in info.get('prereqs', []):
+            course_prereqs = self._effective_prereqs(code, program) if program else info.get('prereqs', [])
+            for prereq_code in course_prereqs:
                 prereq_info = self.course_data.get(prereq_code, {})
                 prereq_category = prereq_info.get('elective_category')
                 if (
-                    prereq_category in ELECTIVE_QUOTA_KEYS
+                    entry is None
+                    and prereq_category in ELECTIVE_QUOTA_KEYS
                     and (remaining_elective_counts or {}).get(prereq_category, 0) <= 0
                 ):
                     completed_elective_prereqs.append(prereq_code)
@@ -263,7 +299,7 @@ class EligibilityMixin:
             # 4. Tiên quyết
             missing_prereqs = []
             failed_prereqs = []
-            for p in info.get('prereqs', []):
+            for p in course_prereqs:
                 if p in failed_courses:
                     failed_prereqs.append(p)
                 elif p not in passed_courses:
@@ -283,6 +319,8 @@ class EligibilityMixin:
 
             # 5. Ràng buộc học kỳ bắt buộc (Thực tập ngành kỳ 7, Đồ án/Chuyên đề kỳ 8)
             rec_sem_info = info.get('recommended_sem', 99)
+            if entry is not None:
+                rec_sem_info = self._program_entry_semester(program, entry)
             course_name_norm = self._normalize_text(str(info.get('name', '')))
             is_internship = (code in internship_codes) or ('thuc tap nganh' in course_name_norm)
 
@@ -380,6 +418,9 @@ class EligibilityMixin:
 
             is_mandatory = info.get('is_required_major') or info.get('is_required_specialization')
             is_elective = bool(info.get('elective_category')) or info.get('is_elective_major') or info.get('is_elective_specialization')
+            if entry is not None:
+                is_mandatory = entry["kind"] == "required"
+                is_elective = not is_mandatory
             delay_score = max(0, current_sem - rec_sem_info) if is_mandatory else 0
 
             debt_weight = self.heuristic_weights['debt']
@@ -450,7 +491,7 @@ class EligibilityMixin:
                 heuristic_score=H,
                 total_priority_score=priority_score,
                 reasons=reasons,
-                corequisites=info.get('corequisites', []),
+                corequisites=self._effective_coreqs(code, program) if program else info.get('corequisites', []),
                 priority_tier=tier_name,
                 priority_components={
                     "tier": float(tier_score),

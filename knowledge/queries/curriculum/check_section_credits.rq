@@ -1,0 +1,31 @@
+# Q_CURR_CHECK_04 – requiredCredits / electiveOptionCredits / electiveOptionCount đã lưu trên mỗi phần
+# phải khớp với tổng tính lại từ tín chỉ của các học phần trong phần đó
+# (programCredit nếu có — tín chỉ trong khung CTĐT của môn ontology ghi 0 TC như GDTC/GDQP-AN — ngược lại credit).
+PREFIX : <http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#>
+SELECT ?program ?section ?storedRequired ?computedRequired ?storedOptions ?computedOptions ?storedCount ?computedCount
+WHERE {
+  {
+    SELECT ?section (COALESCE(SUM(?rc), 0) AS ?computedRequired)
+    WHERE {
+      ?section a :CurriculumSection .
+      OPTIONAL { ?section :hasRequiredCourse ?r . OPTIONAL { ?r :credit ?rc0 } OPTIONAL { ?r :programCredit ?rcp } BIND(COALESCE(?rcp, ?rc0, 0) AS ?rc) }
+    }
+    GROUP BY ?section
+  }
+  {
+    SELECT ?section (COALESCE(SUM(?ec), 0) AS ?computedOptions) (COUNT(?e) AS ?computedCount)
+    WHERE {
+      ?section a :CurriculumSection .
+      OPTIONAL { ?section :hasElectiveCourse ?e . OPTIONAL { ?e :credit ?ec0 } OPTIONAL { ?e :programCredit ?ecp } BIND(COALESCE(?ecp, ?ec0, 0) AS ?ec) }
+    }
+    GROUP BY ?section
+  }
+  ?program :hasCurriculumSection ?section .
+  OPTIONAL { ?section :requiredCredits ?storedRequired }
+  OPTIONAL { ?section :electiveOptionCredits ?storedOptions }
+  OPTIONAL { ?section :electiveOptionCount ?storedCount }
+  FILTER(!BOUND(?storedRequired) || !BOUND(?storedOptions) || !BOUND(?storedCount)
+         || ABS(?storedRequired - ?computedRequired) > 0.001
+         || ABS(?storedOptions - ?computedOptions) > 0.001
+         || ?storedCount != ?computedCount)
+}

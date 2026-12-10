@@ -1377,7 +1377,7 @@
                   <button type="button" class="to-btn-icon-action" data-apply-program="${esc(p.program_id)}" title="Áp dụng chương trình cho cả lớp">
                     <i data-lucide="users"></i>
                   </button>
-                  <button type="button" class="to-btn-icon-action" data-edit-program="${esc(p.program_id)}" data-program-name="${esc(p.name)}" title="Cập nhật tên chương trình">
+                  <button type="button" class="to-btn-icon-action" data-edit-program="${esc(p.program_id)}" data-program-name="${esc(p.name)}" title="Cập nhật tên & học phần">
                     <i data-lucide="edit-3"></i>
                   </button>
                   <button type="button" class="to-btn-icon-action to-btn-icon-action--danger" data-archive-program="${esc(p.program_id)}" title="Lưu trữ chương trình">
@@ -1388,6 +1388,9 @@
                     <i data-lucide="rotate-ccw"></i>
                   </button>
                 `}
+                <button type="button" class="to-btn-icon-action to-btn-icon-action--danger" data-delete-program="${esc(p.program_id)}" title="Xóa vĩnh viễn chương trình">
+                  <i data-lucide="trash-2"></i>
+                </button>
               </div>
             </div>
           </div>
@@ -1441,6 +1444,9 @@
                     <i data-lucide="rotate-ccw" style="width:14px;height:14px;"></i>
                   </button>
                 `}
+                <button type="button" class="to-btn-icon-action to-btn-icon-action--danger" style="width:32px;height:32px;" data-delete-program="${esc(p.program_id)}" title="Xóa vĩnh viễn">
+                  <i data-lucide="trash-2" style="width:14px;height:14px;"></i>
+                </button>
               </div>
             </td>
           </tr>
@@ -1449,6 +1455,11 @@
     }
 
     refreshIcons();
+  }
+
+  // Khung CTĐT được nhập trên trang riêng cho dễ nhìn.
+  function openProgramEditor(programId) {
+    window.location.href = `/training-office/programs/${encodeURIComponent(programId)}`;
   }
 
   async function openCurriculumExplorer(programId) {
@@ -1482,6 +1493,7 @@
       if (semEl) semEl.textContent = `${res.semesters_count || 8} Kỳ`;
       if (courseEl) courseEl.textContent = `${res.total_courses || 0} Môn`;
       if (creditEl) creditEl.textContent = `${res.total_credits || 0} TC`;
+      if (creditEl) creditEl.title = `Bắt buộc ${res.required_credits || 0} TC · Tự chọn ${res.elective_credits || 0} TC`;
       if (classEl) classEl.textContent = `${res.classes_count || 0} Lớp`;
       if (studEl) studEl.textContent = `${res.students_count || 0} SV`;
       if (tabCount) tabCount.textContent = res.classes_count || 0;
@@ -1514,6 +1526,11 @@
       const container = $('[data-semesters-container]');
       const pick = state.selectedSemesterPick;
 
+      const picker = $('[data-sem-selector]');
+      if (picker) {
+        picker.innerHTML = `<button type="button" class="to-sem-btn" data-sem-pick="all">Tất cả ${(data.semesters || []).length} kỳ</button>` +
+          (data.semesters || []).map(s => `<button type="button" class="to-sem-btn" data-sem-pick="${s.semester}">Học kỳ ${s.semester}</button>`).join('');
+      }
       $$('[data-sem-pick]').forEach(b => {
         b.classList.toggle('active', b.dataset.semPick === pick);
       });
@@ -1537,6 +1554,8 @@
                 <div class="to-sem-card__head-badges">
                   <span class="to-badge to-badge--blue">${s.course_count || (s.courses || []).length} học phần</span>
                   <span class="to-badge to-badge--green">${s.total_credits} tín chỉ</span>
+                  <span class="to-badge to-badge--blue">Bắt buộc ${s.required_credits ?? 0} TC</span>
+                  ${s.elective_option_credits ? `<span class="to-badge to-badge--gray">Tự chọn (lựa chọn) ${s.elective_option_credits} TC</span>` : ''}
                 </div>
               </div>
               <div style="overflow-x:auto;">
@@ -1547,6 +1566,7 @@
                       <th>Tên học phần</th>
                       <th style="width:90px;text-align:center;">Số TC</th>
                       <th style="width:170px;">Khối kiến thức</th>
+                      <th style="width:90px;">Loại</th>
                       <th>Điều kiện tiên quyết</th>
                     </tr>
                   </thead>
@@ -1567,6 +1587,7 @@
                             ${esc(c.type_label || c.type)}
                           </span>
                         </td>
+                        <td>${c.kind === 'elective' ? 'Tự chọn' : 'Bắt buộc'}${c.block ? ` <span class="to-badge to-badge--gray" style="font-size:0.7rem;">${esc(c.block)}${c.specialization ? ' · ' + esc(c.specialization) : ''}</span>` : ''}</td>
                         <td>
                           ${(c.prerequisites && c.prerequisites.length > 0)
                             ? c.prerequisites.map(p => `<span class="to-badge to-badge--blue" style="font-size:0.7rem;margin-right:4px;">${esc(p)}</span>`).join('')
@@ -1614,7 +1635,25 @@
     // Tab 3: Knowledge structure
     if (state.selectedCurriculumTab === 'structure') {
       const breakdownWrap = $('[data-knowledge-breakdown]');
-      if (breakdownWrap) {
+      if (breakdownWrap && data.has_own_curriculum) {
+        // Khung theo khối kiến thức: I. Giáo dục tổng quát / II. Giáo dục chuyên nghiệp.
+        const unit = (sec) => sec.elective_unit === 'courses' ? 'học phần' : 'TC';
+        const secHtml = (sec) => `<div style="font-size:0.8rem;color:#334155;padding:6px 0;border-top:1px dashed #e2e8f0;">
+            ${sec.specialization ? `<strong style="color:#7c3aed;">CN ${esc(sec.specialization_name || sec.specialization)}</strong> · ` : (sec.block === 'II.2' ? '<strong>Phần chung của ngành</strong> · ' : '')}
+            Bắt buộc <b>${sec.required_credits} TC</b> (${(sec.required_courses || []).length} môn)
+            ${sec.elective_required != null ? ` · Tự chọn: tích lũy <b>${sec.elective_required} ${unit(sec)}</b> trong ${(sec.elective_courses || []).length} môn (từ HK${sec.start_semester})` : ''}
+          </div>`;
+        const specTotals = Object.values(data.totals_by_specialization || {});
+        breakdownWrap.innerHTML = `<div class="to-knowledge-card"><strong>Tổng ${data.total_credits} TC</strong>
+            <div style="font-size:0.78rem;color:#64748b;">Phần chung ${data.common_credits ?? data.total_credits} TC${specTotals.length ? ' · ' + specTotals.map(t => `${esc(t.name)}: ${t.total_credits} TC`).join(', ') : ''} · không tính khối I.4</div></div>` +
+          (data.knowledge_blocks || []).map(part => `<div class="to-knowledge-card">
+            <strong>${esc(part.part)}. ${esc(part.name)}</strong>
+            ${part.blocks.map(b => `<div style="margin-top:8px;">
+              <div style="font-weight:700;font-size:0.84rem;color:#0f172a;">${esc(b.block)} ${esc(b.name)}${b.counts_toward_total ? '' : ' <small style="color:#94a3b8;">(không tính vào tổng)</small>'}</div>
+              ${b.sections.length ? b.sections.map(secHtml).join('') : '<div style="font-size:0.78rem;color:#94a3b8;">Chưa có học phần.</div>'}
+            </div>`).join('')}
+          </div>`).join('');
+      } else if (breakdownWrap) {
         const dist = data.credit_by_type || [];
         if (dist.length === 0) {
           breakdownWrap.innerHTML = '<div style="text-align:center;padding:30px;color:#64748b;">Chưa có dữ liệu cơ cấu.</div>';
@@ -2075,6 +2114,10 @@
         f.program_id.readOnly = false;
         $('[data-program-dialog-title]').textContent = 'Tạo chương trình đào tạo';
         $('[data-program-submit]').textContent = 'Tạo chương trình';
+        const infoRoot = $('[data-program-info]');
+        if (infoRoot && window.ProgramInfoForm) {
+          window.ProgramInfoForm.mount(infoRoot).catch(err => message(err.message, 'error'));
+        }
       }
       if (b.dataset.dialogOpen === 'relation') {
         populateRelationModalCourses();
@@ -2379,23 +2422,38 @@
     $$('[data-form]:not([data-form="assignment"]):not([data-form="batch-assignment"]):not([data-form="course"]):not([data-course-form])').forEach(form => {
       form.addEventListener('submit', async e => {
         e.preventDefault();
+        // Đang gửi: bỏ qua lần bấm/Enter lặp (ghi ontology mất vài giây), tránh tạo hai lần.
+        if (form.dataset.busy) return;
+        form.dataset.busy = '1';
+        const submitButtons = [...form.querySelectorAll('button[type="submit"], button:not([type])')];
+        submitButtons.forEach(b => { b.disabled = true; });
         const d = Object.fromEntries(new FormData(form));
         try {
           if (form.dataset.form === 'relation') {
             await request(`/relations/${d.relation}`, { method: 'PUT', body: JSON.stringify({ ...d, enabled: true }) });
           }
           if (form.dataset.form === 'program') {
-            await request(d.mode === 'edit' ? `/programs/${encodeURIComponent(d.program_id)}` : '/programs', {
-              method: d.mode === 'edit' ? 'PUT' : 'POST',
-              body: JSON.stringify(d)
-            });
+            // CTĐT mới luôn trống; chuyển sang trang riêng để thêm học phần.
+            const infoRoot = $('[data-program-info]');
+            const invalid = window.ProgramInfoForm.validate(infoRoot);
+            if (invalid) { message(invalid, 'error'); return; }
+            const { name, info } = window.ProgramInfoForm.collect(infoRoot);
+            const created = await request('/programs', { method: 'POST', body: JSON.stringify({ program_id: d.program_id, name, info }) });
+            form.closest('dialog')?.close();
+            openProgramEditor(created?.program_id || String(d.program_id).trim().toUpperCase());
+            return;
           }
           form.closest('dialog')?.close();
           form.reset();
           await loadAll();
           message('Đã lưu thay đổi.');
         } catch (err) {
-          message(err.message, 'error');
+          const programErrors = { PROGRAM_ALREADY_EXISTS: 'Mã CTĐT đã tồn tại.', INVALID_PROGRAM: 'Mã hoặc tên CTĐT không hợp lệ.' };
+          const infoText = form.dataset.form === 'program' ? window.ProgramInfoForm?.explain(err.message, $('[data-program-info]')) : null;
+          message((form.dataset.form === 'program' && (programErrors[err.message] || infoText)) || err.message, 'error');
+        } finally {
+          delete form.dataset.busy;
+          submitButtons.forEach(b => { b.disabled = false; });
         }
       });
     });
@@ -2420,16 +2478,29 @@
       // Chỉnh sửa chương trình đào tạo
       const editProgram = e.target.closest('[data-edit-program]');
       if (editProgram) {
-        const f = $('[data-form="program"]');
-        f.reset();
-        f.mode.value = 'edit';
-        f.program_id.value = editProgram.dataset.editProgram;
-        f.program_id.readOnly = true;
-        f.name.value = editProgram.dataset.programName;
-        $('[data-program-dialog-title]').textContent = 'Cập nhật chương trình đào tạo';
-        const submitSpan = $('[data-program-submit] span') || $('[data-program-submit]');
-        submitSpan.textContent = 'Lưu cập nhật';
-        $('[data-dialog="program"]').showModal();
+        openProgramEditor(editProgram.dataset.editProgram, editProgram.dataset.programName);
+        return;
+      }
+
+      // Xóa hẳn CTĐT (chỉ khi không còn lớp/sinh viên theo học)
+      const deleteProg = e.target.closest('[data-delete-program]');
+      if (deleteProg) {
+        const progId = deleteProg.dataset.deleteProgram;
+        const ok = await window.UIDialogs.confirm({
+          title: 'Xóa chương trình đào tạo?', confirmLabel: 'Xóa vĩnh viễn', danger: true,
+          message: `Xóa hẳn CTĐT ${progId} cùng toàn bộ khung học phần và nhóm tự chọn của nó khỏi ontology? Học phần trong danh mục không bị xóa. Bản sao ontology trước khi xóa được lưu trong nhật ký phiên bản.`
+        });
+        if (!ok) return;
+        try {
+          await request(`/programs/${encodeURIComponent(progId)}/permanent`, { method: 'DELETE' });
+          await loadAll();
+          message(`Đã xóa chương trình đào tạo ${progId}.`);
+        } catch (err) {
+          const [code, count] = String(err.message || '').split(':');
+          message(code === 'PROGRAM_IN_USE'
+            ? `Không thể xóa: còn ${count} lớp/sinh viên đang theo học CTĐT ${progId}. Hãy chuyển họ sang CTĐT khác trước.`
+            : err.message, 'error');
+        }
         return;
       }
 

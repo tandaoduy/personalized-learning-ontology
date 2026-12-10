@@ -1,0 +1,18 @@
+# Q_CURR_CHECK_07 – startSemester của nhóm tự chọn = học kỳ sớm nhất của các môn tự chọn trong nhóm.
+PREFIX : <http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#>
+SELECT ?program ?section ?stored ?computed
+WHERE {
+  {
+    SELECT ?program ?section (MIN(?n) AS ?computed)
+    WHERE {
+      ?program :hasCurriculumSection ?section ; :hasCurriculum ?cur .
+      ?section :hasElectiveCourse ?course .
+      ?cur :hasSemester ?sem .
+      ?sem a :ProgramSemester ; :hasCourse ?course ; :semesterNumber ?n .
+    }
+    GROUP BY ?program ?section
+  }
+  ?section :electiveRequirement ?x .
+  OPTIONAL { ?section :startSemester ?stored }
+  FILTER(!BOUND(?stored) || ?stored != ?computed)
+}

@@ -12,12 +12,15 @@ from tempfile import NamedTemporaryFile
 
 from rdflib import Graph, Literal, Namespace, RDF, RDFS, URIRef, OWL
 
+from backend.app.services.recommendation.constants import PHYSICAL_EDUCATION_REGISTRATION_CREDIT, PROGRAM_DISPLAY_CREDITS
 from backend.app.services.source_lock import exclusive_source_lock
 
 BASE = Namespace("http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#")
 
 UNSET = object()  # "không gửi trường này" khác với "xóa giá trị"
-LEVELS = ("Đại học", "Sau đại học", "Cao đẳng", "Vừa học vừa làm")
+# Danh mục dùng thống nhất trong toàn dự án (học phần và CTĐT): giá trị lưu ontology -> nhãn tiếng Anh.
+LEVELS = {"Đại học": "Undergraduate", "Sau đại học": "Postgraduate"}          # trình độ đào tạo
+STUDY_MODES = {"Chính quy": "Full time", "Vừa làm vừa học": "Part time"}      # hình thức đào tạo
 # Đơn vị quản lý học phần: (id, tên, loại, đơn vị cha). Thứ tự là thứ tự hiển thị.
 UNITS = [
     ("KhoaCNTT", "Khoa Công nghệ Thông tin", "Faculty", None),
@@ -145,21 +148,44 @@ class TrainingOfficeService:
             return self._course_cache
         # This compact catalog avoids parsing the 35 MB RDF/XML document during a search.
         # It is refreshed whenever a course is saved below.
-        if self.course_catalog_path.exists():
-            self._course_cache = self._json(self.course_catalog_path, [])
-            if self._course_cache:
-                return self._course_cache
+        cached = self._json(self.course_catalog_path, []) if self.course_catalog_path.exists() else []
+        # Chỉ mục cũ chưa có program_credits thì dựng lại một lần từ ontology.
+        if cached and all("program_credits" in row for row in cached):
+            self._course_cache = cached
+            return self._course_cache
+        previous = {row.get("code"): row for row in cached}
         graph = self._graph()
         rows = []
         for course in graph.subjects(BASE.courseCode, None):
             code = str(graph.value(course, BASE.courseCode) or "").strip().upper()
             if code:
-                rows.append({"code": code, "name": str(graph.value(course, BASE.courseName) or "").strip(),
+                rows.append({**previous.get(code, {}), "code": code, "name": str(graph.value(course, BASE.courseName) or "").strip(),
                              "credits": float(graph.value(course, BASE.credit) or 0),
+                             "program_credits": self._program_credit(graph, course),
                              "archived": str(graph.value(course, BASE.isArchived) or "false").lower() == "true"})
         self._course_cache = sorted(rows, key=lambda item: item["code"])
         self._write_json(self.course_catalog_path, self._course_cache)
         return self._course_cache
+
+    @staticmethod
+    def _program_credit(graph: Graph, course) -> float:
+        """Tín chỉ của học phần trong khung CTĐT.
+
+        Ontology ghi 0 TC cho GDTC, GDQP-AN và Nhập môn ngành (không tính GPA/tích lũy);
+        trong khung CTĐT các môn này vẫn mang số tín chỉ vốn có của chúng.
+        """
+        credit = float(graph.value(course, BASE.credit) or 0)
+        if credit > 0:
+            return credit
+        stored = graph.value(course, BASE.programCredit)
+        if stored is not None:
+            return float(stored)
+        code = str(graph.value(course, BASE.courseCode) or "").strip().upper()
+        if code in PROGRAM_DISPLAY_CREDITS:
+            return float(PROGRAM_DISPLAY_CREDITS[code])
+        if (course, RDF.type, BASE.PhysicalEducationCourse) in graph:
+            return float(PHYSICAL_EDUCATION_REGISTRATION_CREDIT)
+        return credit
 
     def course_detail(self, course_code: str) -> dict:
         code = str(course_code or "").strip().upper()
@@ -193,8 +219,8 @@ class TrainingOfficeService:
         semester_node = graph.value(course, BASE.recommendedInSemester)
         semester_text = str(semester_node).split("#")[-1] if semester_node else ""
         return {"code": code_of(course), "name": str(graph.value(course, BASE.courseName) or "").strip(),
-                "credits": float(graph.value(course, BASE.credit) or 0), "prerequisites": prerequisites,
-                "corequisites": corequisites, "required_by": required_by, "prerequisite_chain": chain,
+                "credits": float(graph.value(course, BASE.credit) or 0), "program_credits": self._program_credit(graph, course),
+                "prerequisites": prerequisites, "corequisites": corequisites, "required_by": required_by, "prerequisite_chain": chain,
                 "course_type": course_type, "recommended_semester": semester_text.removeprefix("Semester") or None,
                 "open_semester_type": int(graph.value(course, BASE.openSemesterType) or 0) or None,
                 "curriculum": curriculum,
@@ -278,6 +304,14 @@ class TrainingOfficeService:
         top = [{"id": row["id"], "name": row["name"], "type": row["type"], "has_children": row["id"] in children}
                for row in rows if not row["parent_id"]]
         return {"top": top, "children": children}
+
+    PROGRAM_UNIT_TYPES = ("Faculty", "School")   # khoa, trường (không gồm trung tâm)
+
+    def program_unit_options(self) -> list[dict]:
+        """Đơn vị được giao quản lý CTĐT: chỉ khoa/trường cấp trên cùng (không bộ môn, không khoa trực thuộc
+        trường, không trung tâm)."""
+        return [{"id": row["id"], "name": row["name"], "type": row["type"]} for row in self._unit_rows()
+                if not row["parent_id"] and row["type"] in self.PROGRAM_UNIT_TYPES]
 
     def _unit(self, graph: Graph, unit_id: str) -> URIRef:
         node = BASE["Unit_" + str(unit_id or "").strip()]
@@ -446,9 +480,13 @@ class TrainingOfficeService:
         graph = self._graph(); course = self._course(graph, course_code)
         code = str(graph.value(course, BASE.courseCode)).strip().upper()
         if archived:
-            dependents = sorted({str(graph.value(node, BASE.courseCode)).strip().upper()
-                                 for node in graph.subjects(BASE.hasPrerequisiteCourse, course)
-                                 if str(graph.value(node, BASE.isArchived) or "false").lower() != "true"})
+            dependents = {str(graph.value(node, BASE.courseCode)).strip().upper()
+                          for node in graph.subjects(BASE.hasPrerequisiteCourse, course)
+                          if str(graph.value(node, BASE.isArchived) or "false").lower() != "true"}
+            # Tiên quyết riêng của CTĐT cũng là một phụ thuộc.
+            dependents |= {str(graph.value(graph.value(rule, BASE.ofCourse), BASE.courseCode) or "").strip().upper()
+                           for rule in graph.subjects(BASE.programPrerequisite, course)} - {""}
+            dependents = sorted(dependents)
             if dependents:
                 raise ValueError("COURSE_IN_USE:" + ",".join(dependents))
         graph.set((course, BASE.isArchived, Literal(archived)))
@@ -480,97 +518,147 @@ class TrainingOfficeService:
         return self._publish(graph, actor, f"{relation}_{'added' if enabled else 'removed'}", {
             "course_code": course_code.upper(), "related_course_code": related_course_code.upper()})
 
+    COURSE_TYPE_ORDER = ["CoreCourse", "FoundationCourse", "GeneralEducationCourse", "ElectiveCourse",
+                         "GraduationCourse", "PhysicalEducationCourse"]
+    COURSE_TYPE_LABELS = {
+        "FoundationCourse": "Cơ sở ngành",
+        "CoreCourse": "Chuyên ngành bắt buộc",
+        "ElectiveCourse": "Chuyên ngành tự chọn",
+        "GeneralEducationCourse": "Đại cương",
+        "GraduationCourse": "Tốt nghiệp",
+        "PhysicalEducationCourse": "Giáo dục thể chất",
+    }
+
     def list_programs(self) -> list[dict]:
         graph = self._graph(); rows = []
-        catalog = self.list_courses()
-        default_courses_count = len(catalog)
-        default_credits_count = sum(float(c.get("credits", 0)) for c in catalog)
+        catalog = None  # chỉ cần cho CTĐT cũ chưa có khung riêng
         for subject in graph.subjects(RDF.type, BASE.TrainingProgram):
-            prog_id = str(graph.value(subject, BASE.programCode) or subject).split("#")[-1]
+            prog_id = self._program_code(graph, subject)
             followers = list(graph.subjects(BASE.followsTrainingProgram, subject))
             classes_count = len([s for s in followers if not str(s).split("#")[-1].startswith("SV_")])
             students_count = len([s for s in followers if str(s).split("#")[-1].startswith("SV_")])
+            own = self._own_curriculum_rows(graph, subject)
+            if own is not None:
+                course_count = len(own)
+                total_credits = float(graph.value(subject, BASE.totalCredits) or 0)
+                semesters_count = max([8] + [row["semester"] for row in own])
+            else:
+                catalog = catalog if catalog is not None else self.list_courses()
+                course_count = len(catalog)
+                total_credits = sum(float(c.get("credits", 0)) for c in catalog)
+                semesters_count = 8
             rows.append({
                 "program_id": prog_id,
                 "name": str(graph.value(subject, BASE.programName) or ""),
                 "archived": str(graph.value(subject, BASE.isArchived) or "false").lower() == "true",
-                "course_count": default_courses_count,
-                "total_credits": default_credits_count,
-                "semesters_count": 8,
+                "course_count": course_count,
+                "total_credits": total_credits,
+                "semesters_count": semesters_count,
                 "classes_count": classes_count,
                 "students_count": students_count
             })
         return sorted(rows, key=lambda item: item["program_id"])
+
+    def _program_course_item(self, graph: Graph, c, semester: int, kind: str | None, section: dict | None = None,
+                             rule: dict | None = None) -> dict:
+        types = [str(t).split("#")[-1] for t in graph.objects(c, RDF.type)]
+        c_type = next((t for t in self.COURSE_TYPE_ORDER if t in types), "Course")
+        if kind is None: kind = "elective" if c_type == "ElectiveCourse" else "required"
+        return {
+            "code": str(graph.value(c, BASE.courseCode) or "").strip().upper(),
+            "name": str(graph.value(c, BASE.courseName) or "").strip(),
+            "credits": self._program_credit(graph, c),
+            "catalog_credits": float(graph.value(c, BASE.credit) or 0),
+            "type": c_type,
+            "type_label": self.COURSE_TYPE_LABELS.get(c_type, "Học phần"),
+            "kind": kind,
+            "block": section["block"] if section else None,
+            "specialization": section["specialization"] if section else None,
+            "section_id": section["section_id"] if section else None,
+            "open_semester_type": int(graph.value(c, BASE.openSemesterType) or 0) or None,
+            **self._relation_fields(graph, c, rule or {}),
+            "semester": semester,
+        }
+
+    def _relation_fields(self, graph: Graph, course, rule: dict) -> dict:
+        """prerequisites/corequisites là quan hệ ÁP DỤNG trong CTĐT; catalog_* là quan hệ chung của học phần."""
+        fields = {}
+        for relation in ("prerequisite", "corequisite"):
+            catalog = self._catalog_relation(graph, course, relation)
+            mode = rule.get(f"{relation}_mode", "catalog")
+            fields[f"{relation}_mode"] = mode
+            fields[f"catalog_{relation}s"] = catalog
+            fields[f"{relation}s"] = catalog if mode == "catalog" else list(rule.get(f"{relation}s", []))
+        return fields
+
+    def specialization_options(self, allowed: set[str] | None = None) -> list[dict]:
+        """Chuyên ngành trong ontology; có `allowed` thì chỉ các chuyên ngành đó (chuyên ngành của CTĐT)."""
+        graph = self._graph(); rows = []
+        for node in graph.subjects(RDF.type, BASE.Specialization):
+            majors = [str(m).split("#")[-1] for m in graph.subjects(BASE.hasSpecialization, node)]
+            if allowed is not None and str(node).split("#")[-1] not in allowed: continue
+            rows.append({"id": str(node).split("#")[-1], "name": str(graph.value(node, BASE.specializationName) or ""),
+                         "majors": sorted(majors)})
+        return sorted(rows, key=lambda r: (r["majors"], r["name"]))
 
     def program_detail(self, program_id: str) -> dict:
         graph = self._graph()
         node = self._program(graph, program_id)
         name = str(graph.value(node, BASE.programName) or "")
         archived = str(graph.value(node, BASE.isArchived) or "false").lower() == "true"
-        prog_code = str(graph.value(node, BASE.programCode) or program_id).split("#")[-1]
+        prog_code = self._program_code(graph, node)
 
         followers = list(graph.subjects(BASE.followsTrainingProgram, node))
         raw_classes = [str(s).split("#")[-1] for s in followers if not str(s).split("#")[-1].startswith("SV_")]
         students_count = len([s for s in followers if str(s).split("#")[-1].startswith("SV_")])
-        
-        classes = []
-        for c_code in sorted(raw_classes):
-            display = c_code.replace("Class_", "").replace("_", ".")
-            classes.append({"code": c_code, "name": display})
+        classes = [{"code": c, "name": c.replace("Class_", "").replace("_", ".")} for c in sorted(raw_classes)]
 
-        semesters = []
-        all_courses = []
-        credit_by_type = {}
-        type_labels = {
-            "FoundationCourse": "Cơ sở ngành",
-            "CoreCourse": "Chuyên ngành bắt buộc",
-            "ElectiveCourse": "Chuyên ngành tự chọn",
-            "GeneralEducationCourse": "Đại cương",
-            "GraduationCourse": "Tốt nghiệp",
-            "PhysicalEducationCourse": "Giáo dục thể chất"
-        }
+        own = self._own_curriculum_rows(graph, node)
+        sections = self._own_sections(graph, node) if own is not None else []
+        section_by_id = {s["section_id"]: s for s in sections}
+        if own is not None:
+            rules = self._program_course_rules(graph, node)
+            items = [self._program_course_item(graph, r["node"], r["semester"], r["kind"], section_by_id.get(r.get("section_id")),
+                                               rules.get(str(graph.value(r["node"], BASE.courseCode) or "").strip().upper()))
+                     for r in own]
+            semester_numbers = range(1, max([8] + [r["semester"] for r in own]) + 1)
+        else:
+            # CTĐT cũ chưa có khung riêng: dùng học kỳ khuyến nghị chung của học phần.
+            items = [self._program_course_item(graph, c, i, None)
+                     for i in range(1, 9) for c in graph.subjects(BASE.recommendedInSemester, BASE[f"Semester{i}"])]
+            semester_numbers = range(1, 9)
 
-        for sem_i in range(1, 9):
-            sem_node = BASE[f"Semester{sem_i}"]
-            sem_courses = []
-            for c in graph.subjects(BASE.recommendedInSemester, sem_node):
-                code = str(graph.value(c, BASE.courseCode) or "").strip().upper()
-                c_name = str(graph.value(c, BASE.courseName) or "").strip()
-                creds = float(graph.value(c, BASE.credit) or 0)
-                types = [str(t).split("#")[-1] for t in graph.objects(c, RDF.type)]
-                c_type = next((t for t in ["CoreCourse", "FoundationCourse", "GeneralEducationCourse", "ElectiveCourse", "GraduationCourse", "PhysicalEducationCourse"] if t in types), "Course")
-                prereqs = sorted([str(graph.value(p, BASE.courseCode) or "").strip().upper() for p in graph.objects(c, BASE.hasPrerequisiteCourse)])
-                coreqs = sorted([str(graph.value(p, BASE.courseCode) or "").strip().upper() for p in graph.objects(c, BASE.corequisiteWith)])
-                
-                credit_by_type[c_type] = credit_by_type.get(c_type, 0.0) + creds
+        def counted(x):  # học phần tính vào tổng: không thuộc I.4, không thuộc phần riêng của chuyên ngành
+            return x["block"] not in self.NON_CREDIT_BLOCKS and not x["specialization"]
 
-                item = {
-                    "code": code,
-                    "name": c_name,
-                    "credits": creds,
-                    "type": c_type,
-                    "type_label": type_labels.get(c_type, "Học phần"),
-                    "prerequisites": prereqs,
-                    "corequisites": coreqs,
-                    "semester": sem_i
-                }
-                sem_courses.append(item)
-                all_courses.append(item)
-
-            sem_courses.sort(key=lambda x: x["code"])
-            sem_creds = sum(x["credits"] for x in sem_courses)
+        credit_by_type, semesters = {}, []
+        for item in items:
+            credit_by_type[item["type"]] = credit_by_type.get(item["type"], 0.0) + item["credits"]
+        for sem_i in semester_numbers:
+            sem_courses = sorted((x for x in items if x["semester"] == sem_i), key=lambda x: (x["block"] or "", x["code"]))
+            required = sum(x["credits"] for x in sem_courses if x["kind"] == "required" and counted(x))
+            options = sum(x["credits"] for x in sem_courses if x["kind"] == "elective" and counted(x))
             semesters.append({
                 "semester": sem_i,
                 "title": f"Học kỳ {sem_i}",
                 "course_count": len(sem_courses),
-                "total_credits": sem_creds,
+                "total_credits": required + options,
+                "required_credits": required,
+                "elective_option_credits": options,
                 "courses": sem_courses
             })
 
-        total_credits = sum(s["total_credits"] for s in semesters)
-
+        if own is not None:
+            totals = self._program_totals(sections)
+        else:  # dữ liệu cũ không có khối kiến thức: giữ cách tính cũ
+            required_total = sum(s["required_credits"] for s in semesters)
+            elective_total = sum(s["elective_option_credits"] for s in semesters)
+            totals = {"total_credits": required_total + elective_total, "required_credits": required_total,
+                      "elective_credits": elective_total, "totals_by_specialization": {}}
+        type_total = sum(credit_by_type.values())
         formatted_type_distribution = [
-            {"type": k, "label": type_labels.get(k, k), "credits": v, "percentage": round((v / total_credits) * 100, 1) if total_credits > 0 else 0}
+            {"type": k, "label": self.COURSE_TYPE_LABELS.get(k, k), "credits": v,
+             "percentage": round((v / type_total) * 100, 1) if type_total > 0 else 0}
             for k, v in sorted(credit_by_type.items(), key=lambda x: x[1], reverse=True) if v > 0
         ]
 
@@ -578,8 +666,14 @@ class TrainingOfficeService:
             "program_id": prog_code,
             "name": name,
             "archived": archived,
-            "total_courses": len(all_courses),
-            "total_credits": total_credits,
+            "has_own_curriculum": own is not None,
+            "info": self._program_info(graph, node),
+            "total_courses": len(items),
+            **totals,
+            "knowledge_blocks": self._block_tree(sections),
+            "sections": sections,
+            "specialization_options": self.specialization_options(self._allowed_specializations(graph, node)),
+            "block_options": [{"block": b, "name": n, "part": p} for b, n, p in self.KNOWLEDGE_BLOCKS],
             "semesters_count": len(semesters),
             "semesters": semesters,
             "classes_count": len(classes),
@@ -588,22 +682,670 @@ class TrainingOfficeService:
             "credit_by_type": formatted_type_distribution
         }
 
-    def create_program(self, actor: str, program_id: str, name: str) -> dict:
+    # ---- Khung CTĐT riêng theo khối kiến thức ----
+    # I. Giáo dục tổng quát (I.1–I.4) và II. Giáo dục chuyên nghiệp (II.1–II.3). Mỗi khối gồm phần bắt buộc
+    # và (có thể) một nhóm tự chọn "tích lũy đủ X"; riêng II.2 có phần chung của ngành và phần riêng của
+    # từng chuyên ngành. Bắt buộc/tự chọn là thuộc tính của (CTĐT, môn): cùng một môn có thể bắt buộc ở
+    # CTĐT này và tự chọn ở CTĐT khác.
+    MAX_PROGRAM_SEMESTERS = 12
+    COURSE_KINDS = ("required", "elective")
+    PARTS = {"I": "Giáo dục tổng quát", "II": "Giáo dục chuyên nghiệp"}
+    KNOWLEDGE_BLOCKS = (
+        ("I.1", "Xã hội, Nhân văn và Nghệ thuật", "I"),
+        ("I.2", "Toán, Tin học, Tự nhiên, Công nghệ và Môi trường", "I"),
+        ("I.3", "Ngoại ngữ", "I"),
+        ("I.4", "Thể chất và Quốc phòng – An ninh", "I"),
+        ("II.1", "Cơ sở ngành", "II"),
+        ("II.2", "Ngành", "II"),
+        ("II.3", "Tốt nghiệp", "II"),
+    )
+    BLOCK_NAMES = {b: n for b, n, _ in KNOWLEDGE_BLOCKS}
+    SPECIALIZATION_BLOCK = "II.2"
+    NON_CREDIT_BLOCKS = frozenset({"I.4"})        # chứng chỉ riêng: không cộng vào tổng tín chỉ CTĐT
+    UNITS = ("credits", "courses")
+
+    @classmethod
+    def _default_unit(cls, block: str) -> str:
+        return "courses" if block in cls.NON_CREDIT_BLOCKS else "credits"
+
+    @staticmethod
+    def _section_id(block: str, specialization: str | None) -> str:
+        return block.replace(".", "_") + (f"_{specialization}" if specialization else "")
+
+    def _section_label(self, block: str, specialization_name: str | None) -> str:
+        return f"{block} {self.BLOCK_NAMES[block]}" + (f" – CN {specialization_name}" if specialization_name else "")
+
+    @staticmethod
+    def _num(value: float) -> Literal:
+        return Literal(int(value)) if float(value).is_integer() else Literal(float(value))
+
+    @staticmethod
+    def _program_code(graph: Graph, node) -> str:
+        return str(graph.value(node, BASE.programCode) or node).split("#")[-1]
+
+    def _ensure_curriculum_vocabulary(self, graph: Graph) -> None:
+        """Khai báo (idempotent) lớp/thuộc tính dùng cho khung CTĐT riêng."""
+        def declare(local, kind, label, **extra):
+            node = BASE[local]
+            graph.add((node, RDF.type, kind)); graph.add((node, RDFS.label, Literal(label, lang="vi")))
+            for predicate, value in extra.items(): graph.add((node, getattr(RDFS, predicate), value))
+        declare("ProgramSemester", OWL.Class, "Học kỳ trong khung CTĐT", subClassOf=BASE.Semester)
+        declare("CurriculumSection", OWL.Class, "Phần của khối kiến thức trong CTĐT (chung hoặc theo chuyên ngành)")
+        declare("hasRequiredCourse", OWL.ObjectProperty, "có học phần bắt buộc", subPropertyOf=BASE.hasCourse)
+        declare("hasElectiveCourse", OWL.ObjectProperty, "có học phần tự chọn", subPropertyOf=BASE.hasCourse)
+        declare("hasCurriculumSection", OWL.ObjectProperty, "có phần khối kiến thức")
+        declare("forSpecialization", OWL.ObjectProperty, "dành cho chuyên ngành")
+        declare("knowledgeBlock", OWL.DatatypeProperty, "mã khối kiến thức (I.1…II.3)")
+        declare("knowledgeBlockName", OWL.DatatypeProperty, "tên khối kiến thức")
+        declare("knowledgePart", OWL.DatatypeProperty, "phần (I: giáo dục tổng quát, II: giáo dục chuyên nghiệp)")
+        declare("electiveRequirement", OWL.DatatypeProperty, "số lượng tự chọn phải tích lũy (X)")
+        declare("electiveRequirementUnit", OWL.DatatypeProperty, "đơn vị của X: credits hoặc courses")
+        declare("programCredit", OWL.DatatypeProperty,
+                "tín chỉ của học phần trong khung CTĐT khi credit=0 (GDTC, GDQP-AN, Nhập môn ngành); không dùng cho GPA/tích lũy")
+        declare("countsTowardTotal", OWL.DatatypeProperty, "có tính vào tổng tín chỉ CTĐT")
+        declare("startSemester", OWL.DatatypeProperty, "học kỳ sớm nhất của nhóm tự chọn")
+        declare("totalCredits", OWL.DatatypeProperty, "tổng số tín chỉ")
+        declare("requiredCredits", OWL.DatatypeProperty, "số tín chỉ bắt buộc")
+        declare("electiveCredits", OWL.DatatypeProperty, "số tín chỉ tự chọn phải tích lũy")
+        declare("electiveOptionCredits", OWL.DatatypeProperty, "tổng tín chỉ các học phần tự chọn được đưa ra")
+        declare("electiveOptionCount", OWL.DatatypeProperty, "số học phần tự chọn được đưa ra")
+        declare("courseCount", OWL.DatatypeProperty, "số học phần")
+        # Tiên quyết / song hành theo CTĐT: ghi đè quan hệ chung của học phần cho riêng một CTĐT.
+        declare("ProgramCourse", OWL.Class, "Quy định riêng của một học phần trong một CTĐT")
+        declare("hasProgramCourse", OWL.ObjectProperty, "có quy định học phần riêng")
+        declare("ofCourse", OWL.ObjectProperty, "áp dụng cho học phần")
+        declare("prerequisiteMode", OWL.DatatypeProperty, "cách xác định tiên quyết trong CTĐT: none | custom")
+        declare("programPrerequisite", OWL.ObjectProperty, "học phần tiên quyết (riêng của CTĐT)")
+        declare("corequisiteMode", OWL.DatatypeProperty, "cách xác định song hành trong CTĐT: none | custom")
+        declare("programCorequisite", OWL.ObjectProperty, "học phần song hành (riêng của CTĐT)")
+
+    def _allowed_specializations(self, graph: Graph, program) -> set[str] | None:
+        """Chuyên ngành được dùng trong khung: các chuyên ngành chọn cho CTĐT (hasProgramSpecialization).
+        CTĐT cũ chưa gắn ngành và chưa chọn chuyên ngành: None (không giới hạn)."""
+        if program is None: return None
+        chosen = {str(s).split("#")[-1] for s in graph.objects(program, BASE.hasProgramSpecialization)}
+        if chosen or graph.value(program, BASE.forMajor) is not None: return chosen
+        return None
+
+    def _specialization(self, graph: Graph, value, allowed: set[str] | None = None) -> str | None:
+        spec = str(value or "").strip()
+        if not spec: return None
+        if (BASE[spec], RDF.type, BASE.Specialization) not in graph: raise ValueError(f"SPECIALIZATION_NOT_FOUND:{spec}")
+        if allowed is not None and spec not in allowed: raise ValueError(f"SPECIALIZATION_NOT_IN_PROGRAM:{spec}")
+        return spec
+
+    # ---- Thông tin chung về chương trình (mục I của văn bản CTĐT) ----
+    PROGRAM_LEVELS = LEVELS
+    STUDY_MODES = STUDY_MODES
+    LANGUAGES = {"Tiếng Việt": "Vietnamese", "Tiếng Anh": "English", "Tiếng Việt và Tiếng Anh": "Vietnamese and English"}
+    # field -> (thuộc tính ontology, bắt buộc?)
+    PROGRAM_INFO = {
+        "unit_id": ("managedByUnit", True), "major_id": ("forMajor", True),
+        "name_en": ("programNameEn", False), "major_code": ("majorCode", True),
+        "level": ("studyLevel", True), "study_mode": ("studyMode", True),
+        "duration_years": ("trainingDuration", True), "language": ("teachingLanguage", True),
+        "degree_name": ("degreeName", True), "degree_name_en": ("degreeNameEn", False),
+        "last_updated": ("lastUpdated", True),
+    }
+
+    def program_form_options(self) -> dict:
+        """Lựa chọn cho form thông tin chung của CTĐT (đơn vị, ngành, trình độ, hình thức, ngôn ngữ)."""
+        graph = self._graph()
+        codes_by_major: dict[str, str] = {}
+        for program in graph.subjects(RDF.type, BASE.TrainingProgram):  # gợi ý mã ngành đã dùng cho ngành này
+            major, code = graph.value(program, BASE.forMajor), graph.value(program, BASE.majorCode)
+            if major is not None and code is not None:
+                codes_by_major.setdefault(str(major).split("#")[-1], str(code))
+        majors = sorted(({"id": str(m).split("#")[-1], "name": str(graph.value(m, BASE.majorName) or str(m).split("#")[-1]),
+                          "code": codes_by_major.get(str(m).split("#")[-1]),
+                          "specializations": self._major_specializations(graph, m)}
+                         for m in graph.subjects(RDF.type, BASE.Major)), key=lambda m: m["name"])
+        pair = lambda d: [{"value": k, "label": f"{k} ({v})"} for k, v in d.items()]
+        return {"units": self.program_unit_options(), "majors": majors, "levels": pair(self.PROGRAM_LEVELS),
+                "study_modes": pair(self.STUDY_MODES), "languages": pair(self.LANGUAGES)}
+
+    SPECIALIZATION_ID = re.compile(r"[A-Z][A-Z0-9_]{1,19}")
+
+    @staticmethod
+    def _spec_item(graph: Graph, node) -> dict:
+        return {"id": str(node).split("#")[-1], "name": str(graph.value(node, BASE.specializationName) or str(node).split("#")[-1])}
+
+    def _major_specializations(self, graph: Graph, major) -> list[dict]:
+        return sorted((self._spec_item(graph, s) for s in graph.objects(major, BASE.hasSpecialization)
+                       if (s, RDF.type, BASE.Specialization) in graph), key=lambda x: x["name"])
+
+    def _program_specializations(self, graph: Graph, program) -> list[dict]:
+        return sorted((self._spec_item(graph, s) for s in graph.objects(program, BASE.hasProgramSpecialization)),
+                      key=lambda x: x["name"])
+
+    def _normalize_program_specializations(self, graph: Graph, raw: dict, major_id: str) -> tuple[list[str], list[dict]] | None:
+        """Chuyên ngành của CTĐT: chọn trong các chuyên ngành của ngành, hoặc tạo mới (gắn vào ngành).
+        Trả về None nếu yêu cầu không gửi mục này (giữ nguyên)."""
+        if "specializations" not in raw and "new_specializations" not in raw: return None
+        chosen, new = raw.get("specializations") or [], raw.get("new_specializations") or []
+        if not isinstance(chosen, list) or not isinstance(new, list): raise ValueError("INVALID_PROGRAM_INFO:specializations")
+        major = BASE[major_id]
+        ids: list[str] = []
+        for value in chosen:
+            spec = str(value or "").strip()
+            if (BASE[spec], RDF.type, BASE.Specialization) not in graph: raise ValueError(f"SPECIALIZATION_NOT_FOUND:{spec}")
+            if (major, BASE.hasSpecialization, BASE[spec]) not in graph: raise ValueError(f"SPECIALIZATION_NOT_IN_MAJOR:{spec}")
+            if spec not in ids: ids.append(spec)
+        names = {self._spec_item(graph, s)["name"].casefold(): s for s in graph.objects(major, BASE.hasSpecialization)}
+        created = []
+        for item in new:
+            if not isinstance(item, dict): raise ValueError("INVALID_PROGRAM_INFO:specializations")
+            spec = str(item.get("id") or "").strip().upper()
+            name = re.sub(r"\s+", " ", str(item.get("name") or "")).strip()[:200]
+            if not name: raise ValueError("SPECIALIZATION_NAME_REQUIRED")
+            if not self.SPECIALIZATION_ID.fullmatch(spec): raise ValueError(f"INVALID_SPECIALIZATION_ID:{spec}")
+            if name.casefold() in names: raise ValueError(f"SPECIALIZATION_NAME_TAKEN:{name}")
+            if (BASE[spec], None, None) in graph or any(c["id"] == spec for c in created):
+                raise ValueError(f"SPECIALIZATION_ID_TAKEN:{spec}")
+            created.append({"id": spec, "name": name}); names[name.casefold()] = BASE[spec]
+            ids.append(spec)
+        return ids, created
+
+    def _normalize_program_info(self, graph: Graph, raw: dict) -> dict:
+        """Kiểm tra thông tin chung; trường bắt buộc thiếu -> PROGRAM_INFO_REQUIRED:<trường>."""
+        if not isinstance(raw, dict): raise ValueError("INVALID_PROGRAM_INFO:body")
+        text = lambda key, limit=200: re.sub(r"\s+", " ", str(raw.get(key) or "")).strip()[:limit] or None
+        info = {key: text(key) for key in self.PROGRAM_INFO}
+        for key, (_, required) in self.PROGRAM_INFO.items():
+            if required and info[key] is None: raise ValueError(f"PROGRAM_INFO_REQUIRED:{key}")
+        unit = BASE["Unit_" + info["unit_id"]]
+        # Đơn vị quản lý CTĐT chỉ ở cấp khoa/trường (đơn vị cấp trên), không phải bộ môn hay khoa trực thuộc trường.
+        if ((unit, RDF.type, BASE.Unit) not in graph or graph.value(unit, BASE.isPartOfUnit) is not None
+                or str(graph.value(unit, BASE.unitType) or "") not in self.PROGRAM_UNIT_TYPES):
+            raise ValueError("INVALID_PROGRAM_INFO:unit_id")
+        if (BASE[info["major_id"]], RDF.type, BASE.Major) not in graph: raise ValueError("INVALID_PROGRAM_INFO:major_id")
+        if not re.fullmatch(r"\d{6,8}", info["major_code"]): raise ValueError("INVALID_PROGRAM_INFO:major_code")
+        for key, allowed in (("level", self.PROGRAM_LEVELS), ("study_mode", self.STUDY_MODES), ("language", self.LANGUAGES)):
+            if info[key] not in allowed: raise ValueError(f"INVALID_PROGRAM_INFO:{key}")
+        try:
+            years = float(info["duration_years"].replace(",", "."))
+        except ValueError:
+            raise ValueError("INVALID_PROGRAM_INFO:duration_years")
+        if not 1 <= years <= self.MAX_PROGRAM_SEMESTERS / 2 or not (years * 2).is_integer():
+            raise ValueError("INVALID_PROGRAM_INFO:duration_years")
+        info["duration_years"] = int(years) if years.is_integer() else years
+        month = re.fullmatch(r"(\d{4})-(\d{2})|(\d{1,2})/(\d{4})", info["last_updated"])
+        if not month: raise ValueError("INVALID_PROGRAM_INFO:last_updated")
+        year, mon = (int(month[1]), int(month[2])) if month[1] else (int(month[4]), int(month[3]))
+        if not (1 <= mon <= 12 and 1900 <= year <= 2100): raise ValueError("INVALID_PROGRAM_INFO:last_updated")
+        info["last_updated"] = f"{year:04d}-{mon:02d}"
+        specs = self._normalize_program_specializations(graph, raw, info["major_id"])
+        if specs is not None: info["specializations"], info["new_specializations"] = specs
+        return info
+
+    def _ensure_program_info_vocabulary(self, graph: Graph) -> None:
+        labels = {"managedByUnit": "đơn vị được giao quản lý", "forMajor": "thuộc ngành đào tạo",
+                  "programNameEn": "tên chương trình (tiếng Anh)", "majorCode": "mã số ngành đào tạo",
+                  "studyLevel": "trình độ đào tạo", "studyMode": "hình thức đào tạo",
+                  "trainingDuration": "thời gian đào tạo (năm)", "teachingLanguage": "ngôn ngữ đào tạo",
+                  "degreeName": "tên văn bằng sau tốt nghiệp", "degreeNameEn": "tên văn bằng (tiếng Anh)",
+                  "lastUpdated": "thời gian cập nhật CTĐT (YYYY-MM)",
+                  "hasProgramSpecialization": "có chuyên ngành (CTĐT đào tạo chuyên ngành này)"}
+        for local, label in labels.items():
+            kind = OWL.ObjectProperty if local in ("managedByUnit", "forMajor", "hasProgramSpecialization") else OWL.DatatypeProperty
+            graph.add((BASE[local], RDF.type, kind)); graph.add((BASE[local], RDFS.label, Literal(label, lang="vi")))
+
+    def _write_program_info(self, graph: Graph, node, info: dict) -> None:
+        self._ensure_program_info_vocabulary(graph)
+        for key, (prop, _) in self.PROGRAM_INFO.items():
+            graph.remove((node, BASE[prop], None))
+            value = info.get(key)
+            if value is None: continue
+            if key == "unit_id": graph.add((node, BASE[prop], BASE["Unit_" + value]))
+            elif key == "major_id": graph.add((node, BASE[prop], BASE[value]))
+            elif key == "duration_years": graph.add((node, BASE[prop], self._num(value)))
+            else: graph.add((node, BASE[prop], Literal(value)))
+        if "specializations" in info:
+            major = BASE[info["major_id"]]
+            for item in info.get("new_specializations", []):
+                spec = BASE[item["id"]]
+                graph.add((spec, RDF.type, BASE.Specialization)); graph.add((spec, RDF.type, OWL.NamedIndividual))
+                graph.add((spec, BASE.specializationName, Literal(item["name"])))
+                graph.add((major, BASE.hasSpecialization, spec))
+            graph.remove((node, BASE.hasProgramSpecialization, None))
+            for spec in info["specializations"]: graph.add((node, BASE.hasProgramSpecialization, BASE[spec]))
+
+    def _program_info(self, graph: Graph, node) -> dict:
+        info = {}
+        for key, (prop, _) in self.PROGRAM_INFO.items():
+            value = graph.value(node, BASE[prop])
+            if value is None: info[key] = None
+            elif key == "unit_id": info[key] = str(value).split("#")[-1].removeprefix("Unit_")
+            elif key == "major_id": info[key] = str(value).split("#")[-1]
+            elif key == "duration_years": info[key] = float(value) if not float(value).is_integer() else int(float(value))
+            else: info[key] = str(value)
+        unit = graph.value(node, BASE.managedByUnit); major = graph.value(node, BASE.forMajor)
+        info["unit"] = self._unit_info(graph, unit)
+        info["major_name"] = str(graph.value(major, BASE.majorName) or "") if major is not None else None
+        info["level_en"] = self.PROGRAM_LEVELS.get(info["level"])
+        info["study_mode_en"] = self.STUDY_MODES.get(info["study_mode"])
+        info["language_en"] = self.LANGUAGES.get(info["language"])
+        info["semester_limit"] = self._semester_limit(info["duration_years"])
+        info["specializations"] = self._program_specializations(graph, node)
+        return info
+
+    def _semester_limit(self, duration_years) -> int:
+        """Số học kỳ tối đa của khung: 2 học kỳ mỗi năm đào tạo (CTĐT cũ chưa có thời gian: tối đa 12)."""
+        return min(self.MAX_PROGRAM_SEMESTERS, int(float(duration_years) * 2 + 0.5)) if duration_years else self.MAX_PROGRAM_SEMESTERS
+
+    def _normalize_program_courses(self, graph: Graph, courses, sections=None,
+                                   semester_limit: int | None = None, allowed_specs: set[str] | None = None) -> tuple[list[dict], list[dict]]:
+        """Kiểm tra toàn bộ dữ liệu TRƯỚC khi sửa graph; tín chỉ luôn lấy từ ontology."""
+        semester_limit = semester_limit or self.MAX_PROGRAM_SEMESTERS
+        if courses is None: courses = []
+        if not isinstance(courses, list): raise ValueError("INVALID_PROGRAM_COURSES")
+        rows, seen = [], set()
+        for raw in courses:
+            if not isinstance(raw, dict): raise ValueError("INVALID_PROGRAM_COURSES")
+            code = str(raw.get("course_code") or raw.get("code") or "").strip().upper()
+            if not code: raise ValueError("INVALID_PROGRAM_COURSES")
+            # Một mã môn chỉ xuất hiện đúng một lần trong một CTĐT (được phép có ở nhiều CTĐT khác nhau).
+            if code in seen: raise ValueError(f"DUPLICATE_PROGRAM_COURSE:{code}")
+            seen.add(code)
+            semester_text = str(raw.get("semester") if raw.get("semester") is not None else "").strip()
+            if not re.fullmatch(r"\d{1,2}", semester_text) or not 1 <= int(semester_text) <= semester_limit:
+                raise ValueError(f"INVALID_SEMESTER:{code}")
+            block = str(raw.get("block") or "").strip().upper()
+            if block not in self.BLOCK_NAMES: raise ValueError(f"INVALID_BLOCK:{code}")
+            spec = self._specialization(graph, raw.get("specialization"), allowed_specs)
+            if spec and block != self.SPECIALIZATION_BLOCK: raise ValueError(f"SPECIALIZATION_ONLY_IN_II2:{code}")
+            course = self._course(graph, code)
+            if str(graph.value(course, BASE.isArchived) or "false").lower() == "true":
+                raise ValueError(f"COURSE_ARCHIVED:{code}")
+            kind = raw.get("kind")
+            if kind in (None, ""):
+                kind = "elective" if (course, RDF.type, BASE.ElectiveCourse) in graph else "required"
+            if kind not in self.COURSE_KINDS: raise ValueError(f"INVALID_COURSE_KIND:{code}")
+            prereq_mode, prereqs = self._relation_override(graph, code, raw, "prerequisite")
+            coreq_mode, coreqs = self._relation_override(graph, code, raw, "corequisite")
+            if prereq_mode == "custom" and coreq_mode == "custom" and set(prereqs) & set(coreqs):
+                raise ValueError(f"PREREQUISITE_COREQUISITE_CONFLICT:{code},{sorted(set(prereqs) & set(coreqs))[0]}")
+            rows.append({"code": code, "node": course, "semester": int(semester_text), "kind": kind, "block": block,
+                         "specialization": spec, "section_id": self._section_id(block, spec),
+                         "credits": self._program_credit(graph, course),
+                         "prerequisite_mode": prereq_mode, "prerequisites": prereqs,
+                         "corequisite_mode": coreq_mode, "corequisites": coreqs})
+        self._check_prerequisite_cycles(graph, rows)
+
+        requirements = {}
+        if sections is not None and not isinstance(sections, list): raise ValueError("INVALID_SECTIONS")
+        for raw in sections or []:
+            if not isinstance(raw, dict): raise ValueError("INVALID_SECTIONS")
+            block = str(raw.get("block") or "").strip().upper()
+            if block not in self.BLOCK_NAMES: raise ValueError("INVALID_SECTIONS")
+            spec = self._specialization(graph, raw.get("specialization"), allowed_specs)
+            if spec and block != self.SPECIALIZATION_BLOCK: raise ValueError(f"SPECIALIZATION_ONLY_IN_II2:{spec}")
+            sid = self._section_id(block, spec)
+            if sid in requirements: raise ValueError(f"DUPLICATE_SECTION:{sid}")
+            value = raw.get("elective_required")
+            if value in (None, ""): continue  # phần không có tự chọn
+            unit = str(raw.get("elective_unit") or self._default_unit(block))
+            if unit not in self.UNITS: raise ValueError(f"INVALID_ELECTIVE_UNIT:{sid}")
+            try:
+                x = float(value)
+            except (TypeError, ValueError):
+                raise ValueError(f"INVALID_ELECTIVE_REQUIREMENT:{sid}")
+            step_ok = x.is_integer() if unit == "courses" else (x * 2).is_integer()
+            if not x > 0 or x > 200 or not step_ok: raise ValueError(f"INVALID_ELECTIVE_REQUIREMENT:{sid}")
+            requirements[sid] = {"x": x, "unit": unit}
+
+        section_rows = {}
+        for row in rows:
+            sec = section_rows.setdefault(row["section_id"], {
+                "section_id": row["section_id"], "block": row["block"], "block_name": self.BLOCK_NAMES[row["block"]],
+                "part": row["block"].split(".")[0], "specialization": row["specialization"],
+                "specialization_name": str(graph.value(BASE[row["specialization"]], BASE.specializationName) or "") if row["specialization"] else None,
+                "counts_toward_total": row["block"] not in self.NON_CREDIT_BLOCKS,
+                "required_courses": [], "elective_courses": []})
+            sec["required_courses" if row["kind"] == "required" else "elective_courses"].append(row)
+        for sid in requirements:
+            if sid not in section_rows or not section_rows[sid]["elective_courses"]:
+                raise ValueError(f"ELECTIVE_REQUIREMENT_WITHOUT_COURSES:{sid}")
+        result = []
+        for sid, sec in sorted(section_rows.items()):
+            electives = sec["elective_courses"]
+            req = requirements.get(sid)
+            if electives and req is None: raise ValueError(f"ELECTIVE_REQUIREMENT_MISSING:{sid}")
+            option_credits = sum(r["credits"] for r in electives)
+            if req:
+                available = len(electives) if req["unit"] == "courses" else option_credits
+                # Không thể bắt sinh viên tích lũy nhiều hơn những gì nhóm tự chọn đưa ra.
+                if req["x"] > available: raise ValueError(f"ELECTIVE_REQUIREMENT_EXCEEDS_OPTIONS:{sid}")
+            result.append({
+                **{k: v for k, v in sec.items() if k not in ("required_courses", "elective_courses")},
+                "label": self._section_label(sec["block"], sec["specialization_name"]),
+                "required_credits": sum(r["credits"] for r in sec["required_courses"]),
+                "elective_required": req["x"] if req else None,
+                "elective_unit": req["unit"] if req else None,
+                "elective_option_credits": option_credits,
+                "elective_option_count": len(electives),
+                "start_semester": min((r["semester"] for r in electives), default=None),
+                "required_courses": sorted(r["code"] for r in sec["required_courses"]),
+                "elective_courses": sorted(r["code"] for r in electives),
+            })
+        return rows, result
+
+    RELATION_MODES = ("catalog", "none", "custom")
+    CATALOG_RELATION = {"prerequisite": BASE.hasPrerequisiteCourse, "corequisite": BASE.corequisiteWith}
+
+    def _catalog_relation(self, graph: Graph, course, relation: str) -> list[str]:
+        return sorted({str(graph.value(p, BASE.courseCode) or "").strip().upper()
+                       for p in graph.objects(course, self.CATALOG_RELATION[relation])} - {""})
+
+    def _relation_override(self, graph: Graph, code: str, raw: dict, relation: str) -> tuple[str, list[str]]:
+        """Tiên quyết/song hành của (CTĐT, môn): 'catalog' dùng quan hệ chung của học phần, 'none' bỏ hẳn,
+        'custom' dùng danh sách riêng. Cùng một môn có thể cần tiên quyết ở CTĐT A nhưng không cần ở CTĐT B."""
+        upper = relation.upper()
+        mode = str(raw.get(f"{relation}_mode") or "catalog").strip().lower()
+        if mode not in self.RELATION_MODES: raise ValueError(f"INVALID_{upper}_MODE:{code}")
+        if mode != "custom": return mode, []
+        values = raw.get(f"{relation}s") or []
+        if isinstance(values, str): values = re.split(r"[\s,;]+", values)
+        if not isinstance(values, list): raise ValueError(f"INVALID_{upper}S:{code}")
+        codes = []
+        for value in values:
+            other = str(value or "").strip().upper()
+            if not other or other in codes: continue
+            if other == code: raise ValueError(f"{upper}_SELF:{code}")
+            try:
+                node = self._course(graph, other)
+            except ValueError:
+                raise ValueError(f"{upper}_NOT_FOUND:{code},{other}")
+            if str(graph.value(node, BASE.isArchived) or "false").lower() == "true":
+                raise ValueError(f"{upper}_ARCHIVED:{code},{other}")
+            codes.append(other)
+        # Danh sách riêng rỗng nghĩa là không có quan hệ.
+        return ("custom", sorted(codes)) if codes else ("none", [])
+
+    def _check_prerequisite_cycles(self, graph: Graph, rows: list[dict]) -> None:
+        """Tiên quyết riêng không được tạo vòng (A cần B, B cần … A) khi ghép với tiên quyết chung."""
+        override = {r["code"]: r["prerequisites"] for r in rows if r["prerequisite_mode"] != "catalog"}
+        if not override: return
+        cache: dict[str, list[str]] = {}
+        def prereqs(code: str) -> list[str]:
+            if code in override: return override[code]
+            if code not in cache:
+                nodes = list(graph.subjects(BASE.courseCode, Literal(code)))
+                cache[code] = self._catalog_relation(graph, nodes[0], "prerequisite") if len(nodes) == 1 else []
+            return cache[code]
+        for start, direct in sorted(override.items()):
+            stack, seen = list(direct), set()
+            while stack:
+                current = stack.pop()
+                if current == start: raise ValueError(f"PREREQUISITE_CYCLE:{start}")
+                if current in seen: continue
+                seen.add(current); stack.extend(prereqs(current))
+
+    def _program_course_rules(self, graph: Graph, program) -> dict[str, dict]:
+        """Tiên quyết/song hành riêng của CTĐT, theo mã học phần (chỉ các môn có ghi đè)."""
+        rules = {}
+        for node in graph.objects(program, BASE.hasProgramCourse):
+            course = graph.value(node, BASE.ofCourse)
+            code = str(graph.value(course, BASE.courseCode) or "").strip().upper() if course is not None else ""
+            if not code: continue
+            def codes(predicate): return sorted(str(graph.value(c, BASE.courseCode) or "").strip().upper() for c in graph.objects(node, predicate))
+            prereq_mode = graph.value(node, BASE.prerequisiteMode); coreq_mode = graph.value(node, BASE.corequisiteMode)
+            rules[code] = {"prerequisite_mode": str(prereq_mode) if prereq_mode is not None else "catalog",
+                           "prerequisites": codes(BASE.programPrerequisite),
+                           "corequisite_mode": str(coreq_mode) if coreq_mode is not None else "catalog",
+                           "corequisites": codes(BASE.programCorequisite)}
+        return rules
+
+    def _remove_program_course_rules(self, graph: Graph, program) -> None:
+        for node in list(graph.objects(program, BASE.hasProgramCourse)):
+            graph.remove((node, None, None)); graph.remove((program, BASE.hasProgramCourse, node))
+
+    @classmethod
+    def _section_credits(cls, section: dict) -> tuple[float, float]:
+        """(bắt buộc, tự chọn phải tích lũy) theo tín chỉ; X theo số học phần không quy đổi được ra tín chỉ."""
+        elective = section["elective_required"] if section.get("elective_unit") == "credits" else 0
+        return section["required_credits"], float(elective or 0)
+
+    def _program_totals(self, sections: list[dict]) -> dict:
+        """Tổng CTĐT = các phần chung (trừ I.4) + phần chuyên ngành (lấy chuyên ngành có tổng lớn nhất)."""
+        required = elective = 0.0
+        by_spec = {}
+        for sec in sections:
+            if not sec["counts_toward_total"]: continue
+            req, ele = self._section_credits(sec)
+            if sec["specialization"]:
+                spec = by_spec.setdefault(sec["specialization"], {"name": sec["specialization_name"], "required": 0.0, "elective": 0.0})
+                spec["required"] += req; spec["elective"] += ele
+            else:
+                required += req; elective += ele
+        common = required + elective
+        totals_by_spec = {k: {"name": v["name"], "total_credits": common + v["required"] + v["elective"],
+                              "required_credits": required + v["required"], "elective_credits": elective + v["elective"]}
+                          for k, v in sorted(by_spec.items())}
+        widest = max(totals_by_spec.values(), key=lambda v: v["total_credits"], default=None)
+        return {"total_credits": widest["total_credits"] if widest else common,
+                "required_credits": widest["required_credits"] if widest else required,
+                "elective_credits": widest["elective_credits"] if widest else elective,
+                "common_credits": common, "totals_by_specialization": totals_by_spec}
+
+    def _block_tree(self, sections: list[dict]) -> list[dict]:
+        """Cây hiển thị: Phần → Khối → các phần (chung / chuyên ngành)."""
+        tree = []
+        for part, part_name in self.PARTS.items():
+            blocks = []
+            for block, name, p in self.KNOWLEDGE_BLOCKS:
+                if p != part: continue
+                secs = [s for s in sections if s["block"] == block]
+                blocks.append({"block": block, "name": name, "counts_toward_total": block not in self.NON_CREDIT_BLOCKS,
+                               "sections": sorted(secs, key=lambda s: (s["specialization"] is not None, s["specialization_name"] or ""))})
+            tree.append({"part": part, "name": part_name, "blocks": blocks})
+        return tree
+
+    def _write_program_curriculum(self, graph: Graph, program, rows: list[dict], sections: list[dict]) -> dict:
+        """Thay toàn bộ khung của CTĐT bằng `rows`/`sections` và ghi các tổng tín chỉ vào ontology."""
+        self._ensure_curriculum_vocabulary(graph)
+        # Môn ontology ghi 0 TC nhưng có tín chỉ trong khung CTĐT: ghi programCredit (credit giữ nguyên 0)
+        # để các truy vấn kiểm tra khung tính lại tổng giống máy chủ.
+        for r in rows:
+            if r["credits"] != float(graph.value(r["node"], BASE.credit) or 0):
+                graph.set((r["node"], BASE.programCredit, self._num(r["credits"])))
+        code = self._program_code(graph, program)
+        curriculum = BASE["Curriculum_" + code]
+        # CTĐT cũ có thể đang dùng chung Curriculum_IT: chỉ gỡ liên kết của CTĐT này, không xóa khung dùng chung.
+        for old in list(graph.objects(program, BASE.hasCurriculum)):
+            if old != curriculum: graph.remove((program, BASE.hasCurriculum, old))
+        for sem in list(graph.objects(curriculum, BASE.hasSemester)):
+            if (sem, RDF.type, BASE.ProgramSemester) in graph:
+                graph.remove((sem, None, None)); graph.remove((curriculum, BASE.hasSemester, sem))
+        for predicate in (BASE.hasCurriculumSection, BASE.hasElectiveGroup):  # hasElectiveGroup: mô hình cũ
+            for node in list(graph.objects(program, predicate)):
+                graph.remove((node, None, None)); graph.remove((program, predicate, node))
+        for predicate in (BASE.totalCredits, BASE.requiredCredits, BASE.electiveCredits,
+                          BASE.electiveOptionCredits, BASE.courseCount):
+            graph.remove((program, predicate, None)); graph.remove((curriculum, predicate, None))
+        self._remove_program_course_rules(graph, program)
+
+        graph.add((curriculum, RDF.type, BASE.Curriculum)); graph.add((curriculum, RDF.type, OWL.NamedIndividual))
+        graph.add((program, BASE.hasCurriculum, curriculum))
+        counted = [r for r in rows if r["block"] not in self.NON_CREDIT_BLOCKS and not r["specialization"]]
+        last = max((r["semester"] for r in rows), default=0)
+        for number in range(1, last + 1):  # cả học kỳ trống ở giữa cũng có tổng = 0
+            sem = BASE[f"ProgramSemester_{code}_{number}"]
+            in_sem = [r for r in counted if r["semester"] == number]
+            required = sum(r["credits"] for r in in_sem if r["kind"] == "required")
+            options = sum(r["credits"] for r in in_sem if r["kind"] == "elective")
+            graph.add((sem, RDF.type, BASE.ProgramSemester)); graph.add((sem, RDF.type, OWL.NamedIndividual))
+            graph.add((sem, BASE.semesterNumber, Literal(number))); graph.add((curriculum, BASE.hasSemester, sem))
+            graph.add((sem, BASE.totalCredits, self._num(required + options)))
+            graph.add((sem, BASE.requiredCredits, self._num(required)))
+            graph.add((sem, BASE.electiveOptionCredits, self._num(options)))
+            graph.add((sem, BASE.courseCount, Literal(sum(1 for r in rows if r["semester"] == number))))
+        for row in rows:
+            sem = BASE[f"ProgramSemester_{code}_{row['semester']}"]
+            graph.add((sem, BASE.hasCourse, row["node"]))
+            graph.add((sem, BASE.hasRequiredCourse if row["kind"] == "required" else BASE.hasElectiveCourse, row["node"]))
+        for row in rows:
+            if row.get("prerequisite_mode", "catalog") == "catalog" and row.get("corequisite_mode", "catalog") == "catalog":
+                continue
+            rule = BASE[f"ProgramCourse_{code}_{re.sub(r'[^A-Za-z0-9]', '_', row['code'])}"]
+            graph.add((rule, RDF.type, BASE.ProgramCourse)); graph.add((rule, RDF.type, OWL.NamedIndividual))
+            graph.add((program, BASE.hasProgramCourse, rule)); graph.add((rule, BASE.ofCourse, row["node"]))
+            for relation, predicate in (("prerequisite", BASE.programPrerequisite), ("corequisite", BASE.programCorequisite)):
+                if row[f"{relation}_mode"] == "catalog": continue
+                graph.add((rule, BASE[f"{relation}Mode"], Literal(row[f"{relation}_mode"])))
+                for other in row[f"{relation}s"]: graph.add((rule, predicate, self._course(graph, other)))
+        nodes = {r["code"]: r["node"] for r in rows}
+        for sec in sections:
+            snode = BASE[f"CurriculumSection_{code}_{sec['section_id']}"]
+            graph.add((snode, RDF.type, BASE.CurriculumSection)); graph.add((snode, RDF.type, OWL.NamedIndividual))
+            graph.add((program, BASE.hasCurriculumSection, snode))
+            graph.add((snode, BASE.knowledgeBlock, Literal(sec["block"])))
+            graph.add((snode, BASE.knowledgeBlockName, Literal(sec["block_name"])))
+            graph.add((snode, BASE.knowledgePart, Literal(sec["part"])))
+            graph.add((snode, BASE.countsTowardTotal, Literal(sec["counts_toward_total"])))
+            if sec["specialization"]: graph.add((snode, BASE.forSpecialization, BASE[sec["specialization"]]))
+            graph.add((snode, BASE.requiredCredits, self._num(sec["required_credits"])))
+            graph.add((snode, BASE.electiveOptionCredits, self._num(sec["elective_option_credits"])))
+            graph.add((snode, BASE.electiveOptionCount, Literal(sec["elective_option_count"])))
+            if sec["elective_required"] is not None:
+                graph.add((snode, BASE.electiveRequirement, self._num(sec["elective_required"])))
+                graph.add((snode, BASE.electiveRequirementUnit, Literal(sec["elective_unit"])))
+                graph.add((snode, BASE.startSemester, Literal(sec["start_semester"])))
+            for c in sec["required_courses"]: graph.add((snode, BASE.hasRequiredCourse, nodes[c]))
+            for c in sec["elective_courses"]: graph.add((snode, BASE.hasElectiveCourse, nodes[c]))
+        totals = self._program_totals(sections)
+        for target in (program, curriculum):
+            graph.add((target, BASE.totalCredits, self._num(totals["total_credits"])))
+            graph.add((target, BASE.requiredCredits, self._num(totals["required_credits"])))
+            graph.add((target, BASE.electiveCredits, self._num(totals["elective_credits"])))
+            graph.add((target, BASE.courseCount, Literal(len(rows))))
+        return {"program_id": code, "course_count": len(rows), **totals, "sections": sections,
+                "courses": [{"course_code": r["code"], "semester": r["semester"], "kind": r["kind"], "block": r["block"],
+                             "specialization": r["specialization"], "credits": r["credits"],
+                             "prerequisite_mode": r.get("prerequisite_mode", "catalog"), "prerequisites": r.get("prerequisites", []),
+                             "corequisite_mode": r.get("corequisite_mode", "catalog"), "corequisites": r.get("corequisites", [])}
+                            for r in rows]}
+
+    def _own_sections(self, graph: Graph, program) -> list[dict]:
+        sections = []
+        for snode in graph.objects(program, BASE.hasCurriculumSection):
+            block = str(graph.value(snode, BASE.knowledgeBlock) or "")
+            spec_node = graph.value(snode, BASE.forSpecialization)
+            spec = str(spec_node).split("#")[-1] if spec_node is not None else None
+            spec_name = str(graph.value(spec_node, BASE.specializationName) or spec) if spec_node is not None else None
+            x = graph.value(snode, BASE.electiveRequirement)
+            counts = graph.value(snode, BASE.countsTowardTotal)
+            def codes(predicate): return sorted(str(graph.value(c, BASE.courseCode) or "").strip().upper() for c in graph.objects(snode, predicate))
+            sections.append({
+                "section_id": self._section_id(block, spec), "block": block, "block_name": self.BLOCK_NAMES.get(block, block),
+                "part": block.split(".")[0], "specialization": spec, "specialization_name": spec_name,
+                "label": self._section_label(block, spec_name) if block in self.BLOCK_NAMES else block,
+                # Literal(False) là "falsy" nên không dùng `or` để đặt mặc định.
+                "counts_toward_total": counts is None or str(counts).lower() == "true",
+                "required_credits": float(graph.value(snode, BASE.requiredCredits) or 0),
+                "elective_required": float(x) if x is not None else None,
+                "elective_unit": str(graph.value(snode, BASE.electiveRequirementUnit)) if x is not None else None,
+                "elective_option_credits": float(graph.value(snode, BASE.electiveOptionCredits) or 0),
+                "elective_option_count": int(graph.value(snode, BASE.electiveOptionCount) or 0),
+                "start_semester": int(graph.value(snode, BASE.startSemester)) if x is not None else None,
+                "required_courses": codes(BASE.hasRequiredCourse), "elective_courses": codes(BASE.hasElectiveCourse),
+            })
+        return sorted(sections, key=lambda s: s["section_id"])
+
+    def _own_curriculum_rows(self, graph: Graph, program) -> list[dict] | None:
+        """Đọc khung riêng của CTĐT; None nếu CTĐT chưa có khung riêng (dữ liệu cũ)."""
+        code = self._program_code(graph, program)
+        curriculum = BASE["Curriculum_" + code]
+        if (program, BASE.hasCurriculum, curriculum) not in graph: return None
+        section_of = {}
+        for snode in graph.objects(program, BASE.hasCurriculumSection):
+            block = str(graph.value(snode, BASE.knowledgeBlock) or "")
+            spec_node = graph.value(snode, BASE.forSpecialization)
+            sid = self._section_id(block, str(spec_node).split("#")[-1] if spec_node is not None else None)
+            for predicate in (BASE.hasRequiredCourse, BASE.hasElectiveCourse):
+                for c in graph.objects(snode, predicate): section_of[c] = sid
+        rows = []
+        for sem in graph.objects(curriculum, BASE.hasSemester):
+            if (sem, RDF.type, BASE.ProgramSemester) not in graph: continue
+            number = int(graph.value(sem, BASE.semesterNumber) or 0)
+            for predicate, kind in ((BASE.hasRequiredCourse, "required"), (BASE.hasElectiveCourse, "elective")):
+                rows.extend({"node": c, "semester": number, "kind": kind, "section_id": section_of.get(c)}
+                            for c in graph.objects(sem, predicate))
+        return rows
+
+    def set_program_courses(self, actor: str, program_id: str, courses, sections=None) -> dict:
+        """Phòng Đào tạo nhập (thay thế) khung CTĐT: học phần (khối, chuyên ngành, bắt buộc/tự chọn,
+        học kỳ khuyến nghị) và số X tự chọn của từng phần; tổng tín chỉ được tính và ghi vào ontology."""
+        graph = self._graph(); program = self._program(graph, str(program_id or "").strip())
+        if str(graph.value(program, BASE.isArchived) or "false").lower() == "true": raise ValueError("PROGRAM_ARCHIVED")
+        limit = self._semester_limit(graph.value(program, BASE.trainingDuration))
+        rows, secs = self._normalize_program_courses(graph, courses, sections, limit, self._allowed_specializations(graph, program))
+        summary = self._write_program_curriculum(graph, program, rows, secs)
+        self._publish(graph, actor, "program_courses_updated", summary)
+        return summary
+
+    def create_program(self, actor: str, program_id: str, name: str, info: dict | None = None) -> dict:
+        """Tạo CTĐT hoàn toàn trống (khung riêng, 0 học phần) kèm thông tin chung (đơn vị, ngành, mã ngành,
+        trình độ, hình thức, thời gian, ngôn ngữ, văn bằng, thời gian cập nhật); học phần thêm sau."""
         program_id = str(program_id or "").strip().upper(); name = str(name or "").strip()
         if not program_id or not name or not program_id.replace("_", "").replace("-", "").isalnum(): raise ValueError("INVALID_PROGRAM")
         graph = self._graph(); node = BASE["TrainingProgram_" + program_id]
         if (node, RDF.type, BASE.TrainingProgram) in graph: raise ValueError("PROGRAM_ALREADY_EXISTS")
+        details = self._normalize_program_info(graph, info) if info is not None else None
         graph.add((node, RDF.type, BASE.TrainingProgram)); graph.add((node, BASE.programCode, Literal(program_id)))
         graph.add((node, BASE.programName, Literal(name))); graph.add((node, BASE.isArchived, Literal(False)))
-        graph.add((node, BASE.hasCurriculum, BASE.Curriculum_IT))
-        return self._publish(graph, actor, "program_created", {"program_id": program_id, "name": name})
+        if details: self._write_program_info(graph, node, details)
+        summary = self._write_program_curriculum(graph, node, [], [])
+        record = self._publish(graph, actor, "program_created", {"name": name, **(details or {}), **summary})
+        return {**record, "curriculum": summary}
 
-    def update_program(self, actor: str, program_id: str, name: str) -> dict:
+    def delete_program(self, actor: str, program_id: str) -> dict:
+        """Xóa hẳn một CTĐT khỏi ontology. Chỉ cho phép khi không còn lớp/sinh viên nào theo học
+        (followsTrainingProgram); khung dùng chung với CTĐT khác (vd. Curriculum_IT) được giữ lại."""
+        graph = self._graph(); program = self._program(graph, str(program_id or "").strip())
+        code = self._program_code(graph, program)
+        followers = sorted(str(s).split("#")[-1] for s in graph.subjects(BASE.followsTrainingProgram, program))
+        if followers: raise ValueError(f"PROGRAM_IN_USE:{len(followers)}")
+        removed_curricula = []
+        for curriculum in list(graph.objects(program, BASE.hasCurriculum)):
+            shared = any(other != program for other in graph.subjects(BASE.hasCurriculum, curriculum))
+            if shared: continue
+            for sem in list(graph.objects(curriculum, BASE.hasSemester)):
+                if (sem, RDF.type, BASE.ProgramSemester) in graph: graph.remove((sem, None, None))
+            graph.remove((curriculum, None, None)); graph.remove((None, None, curriculum))
+            removed_curricula.append(str(curriculum).split("#")[-1])
+        for predicate in (BASE.hasCurriculumSection, BASE.hasElectiveGroup, BASE.hasProgramCourse):
+            for node in list(graph.objects(program, predicate)):
+                graph.remove((node, None, None))
+        name = str(graph.value(program, BASE.programName) or "")
+        graph.remove((program, None, None)); graph.remove((None, None, program))
+        record = {"program_id": code, "name": name, "removed_curricula": removed_curricula}
+        self._publish(graph, actor, "program_deleted", record)
+        return record
+
+    def update_program(self, actor: str, program_id: str, name: str, info: dict | None = None) -> dict:
+        """Đổi tên CTĐT; nếu có `info` thì cập nhật cả thông tin chung."""
         program_id, name = str(program_id or "").strip(), str(name or "").strip()
         if not name: raise ValueError("INVALID_PROGRAM_NAME")
         graph = self._graph(); node = self._program(graph, program_id)
+        details = None
+        if info is not None:
+            details = self._normalize_program_info(graph, info)
+            # Rút ngắn thời gian đào tạo không được làm "rơi" các học phần ở học kỳ sau cùng.
+            own = self._own_curriculum_rows(graph, node) or []
+            last = max((r["semester"] for r in own), default=0)
+            if last > self._semester_limit(details["duration_years"]): raise ValueError(f"DURATION_TOO_SHORT:{last}")
+            if "specializations" in details:
+                # Không bỏ chuyên ngành khỏi CTĐT khi khung còn học phần của chuyên ngành đó.
+                for section in graph.objects(node, BASE.hasCurriculumSection):
+                    spec = graph.value(section, BASE.forSpecialization)
+                    if spec is None or str(spec).split("#")[-1] in details["specializations"]: continue
+                    if any(graph.objects(section, BASE.hasCourse)) or any(graph.objects(section, BASE.hasRequiredCourse)) \
+                            or any(graph.objects(section, BASE.hasElectiveCourse)):
+                        raise ValueError(f"SPECIALIZATION_IN_USE:{str(spec).split('#')[-1]}")
         graph.set((node, BASE.programName, Literal(name)))
-        return self._publish(graph, actor, "program_updated", {"program_id": program_id, "name": name})
+        if details: self._write_program_info(graph, node, details)
+        return self._publish(graph, actor, "program_updated", {"program_id": program_id, "name": name, **(details or {})})
 
     def archive_program(self, actor: str, program_id: str) -> dict:
         graph = self._graph(); node = self._program(graph, str(program_id).strip())

@@ -1,0 +1,10 @@
+# Q_COREQ_02: song hành riêng của một học phần trong một CTĐT (ghi đè danh mục).
+# Bind ?program và ?course. Không có dòng nào -> dùng Q_COREQ_01 (danh mục chung).
+PREFIX : <http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#>
+SELECT ?rule ?mode ?corequisite WHERE {
+  ?program :hasProgramCourse ?rule .
+  ?rule :ofCourse ?course ;
+        :corequisiteMode ?mode .
+  OPTIONAL { ?rule :programCorequisite ?corequisite }
+}
+ORDER BY STR(?corequisite)

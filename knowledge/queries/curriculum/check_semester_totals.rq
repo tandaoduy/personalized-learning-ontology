@@ -1,0 +1,47 @@
+# Q_CURR_CHECK_08 – Tổng theo học kỳ đã lưu khớp với tổng tính lại: requiredCredits / electiveOptionCredits chỉ
+# tính học phần thuộc phần chung (không gắn chuyên ngành) và không thuộc khối I.4; totalCredits = tổng hai giá trị.
+PREFIX : <http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#>
+SELECT ?program ?semester ?storedRequired ?computedRequired ?storedOptions ?computedOptions ?storedTotal
+WHERE {
+  {
+    SELECT ?sem (COALESCE(SUM(?rc), 0) AS ?computedRequired)
+    WHERE {
+      ?sem a :ProgramSemester .
+      OPTIONAL {
+        ?sem :hasRequiredCourse ?r .
+        ?cur :hasSemester ?sem . ?prog :hasCurriculum ?cur ; :hasCurriculumSection ?s .
+        ?s :hasRequiredCourse ?r ; :knowledgeBlock ?b .
+        FILTER(STR(?b) != "I.4")
+        FILTER NOT EXISTS { ?s :forSpecialization ?anySpec }
+        OPTIONAL { ?r :credit ?rc0 } OPTIONAL { ?r :programCredit ?rcp } BIND(COALESCE(?rcp, ?rc0, 0) AS ?rc)
+      }
+    }
+    GROUP BY ?sem
+  }
+  {
+    SELECT ?sem (COALESCE(SUM(?ec), 0) AS ?computedOptions)
+    WHERE {
+      ?sem a :ProgramSemester .
+      OPTIONAL {
+        ?sem :hasElectiveCourse ?e .
+        ?cur :hasSemester ?sem . ?prog :hasCurriculum ?cur ; :hasCurriculumSection ?s .
+        ?s :hasElectiveCourse ?e ; :knowledgeBlock ?b .
+        FILTER(STR(?b) != "I.4")
+        FILTER NOT EXISTS { ?s :forSpecialization ?anySpec }
+        OPTIONAL { ?e :credit ?ec0 } OPTIONAL { ?e :programCredit ?ecp } BIND(COALESCE(?ecp, ?ec0, 0) AS ?ec)
+      }
+    }
+    GROUP BY ?sem
+  }
+  ?program :hasCurriculum ?curriculum .
+  ?curriculum :hasSemester ?sem .
+  ?sem a :ProgramSemester ; :semesterNumber ?semester .  # khung cũ (Semester1..8 dùng chung) không thuộc phạm vi
+  OPTIONAL { ?sem :requiredCredits ?storedRequired }
+  OPTIONAL { ?sem :electiveOptionCredits ?storedOptions }
+  OPTIONAL { ?sem :totalCredits ?storedTotal }
+  FILTER(!BOUND(?storedRequired) || !BOUND(?storedOptions) || !BOUND(?storedTotal)
+         || ABS(?storedRequired - ?computedRequired) > 0.001
+         || ABS(?storedOptions - ?computedOptions) > 0.001
+         || ABS(?storedTotal - ?computedRequired - ?computedOptions) > 0.001)
+}
+ORDER BY STR(?program) ?semester

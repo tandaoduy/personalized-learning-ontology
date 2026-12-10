@@ -1,0 +1,13 @@
+# Q_CURR_CHECK_01 – Mỗi học phần chỉ xuất hiện đúng 1 lần trong một CTĐT
+# (không thuộc 2 phần, không vừa bắt buộc vừa tự chọn).
+PREFIX : <http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#>
+SELECT ?program ?code (COUNT(*) AS ?occurrences)
+WHERE {
+  ?program :hasCurriculumSection ?section .
+  ?section ?membership ?course .
+  FILTER(?membership IN (:hasRequiredCourse, :hasElectiveCourse))
+  ?course :courseCode ?code .
+}
+GROUP BY ?program ?code
+HAVING (COUNT(*) > 1)
+ORDER BY STR(?program) ?code

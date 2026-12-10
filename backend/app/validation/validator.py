@@ -110,10 +110,12 @@ class StandardValidator:
                         fact = self.evidence_service.get_course_credit_evidence(code, knowledge.versions.ontology_version)
                         item = catalog_credit_match.evaluate(plan, code, fact)
                     elif rule == "prerequisite":
-                        fact = self.evidence_service.get_prerequisite_evidence(code, knowledge.versions.ontology_version)
+                        fact = self.evidence_service.get_prerequisite_evidence(code, knowledge.versions.ontology_version,
+                                                                               program_id=getattr(knowledge, "program_id", None))
                         item = evaluate_prerequisites(fact, student, knowledge.versions)
                     elif rule == "corequisite":
-                        fact = self.evidence_service.get_corequisite_evidence(code, knowledge.versions.ontology_version)
+                        fact = self.evidence_service.get_corequisite_evidence(code, knowledge.versions.ontology_version,
+                                                                              program_id=getattr(knowledge, "program_id", None))
                         item = corequisite.evaluate(plan, code, student, fact)
                     elif rule == "semester_offering":
                         fact = self.evidence_service.get_semester_offering_evidence(code, knowledge.versions.ontology_version)

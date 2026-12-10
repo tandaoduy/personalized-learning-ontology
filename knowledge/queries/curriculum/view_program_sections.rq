@@ -1,0 +1,26 @@
+# Q_CURR_VIEW_02 – Cấu trúc khối kiến thức của một CTĐT (?program truyền qua initBindings).
+# Mỗi dòng là một phần: khối I.1…II.3, chung hoặc theo chuyên ngành (chỉ II.2).
+PREFIX : <http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#>
+SELECT ?section ?part ?block ?blockName ?specialization ?specializationName ?countsTowardTotal
+       ?requiredCredits ?electiveRequirement ?electiveUnit ?electiveOptionCredits ?electiveOptionCount ?startSemester
+       (COUNT(DISTINCT ?requiredCourse) AS ?requiredCourseCount) (COUNT(DISTINCT ?electiveCourse) AS ?electiveCourseCount)
+WHERE {
+  ?program :hasCurriculumSection ?section .
+  ?section :knowledgeBlock ?block .
+  OPTIONAL { ?section :knowledgePart ?part }
+  OPTIONAL { ?section :knowledgeBlockName ?blockName }
+  OPTIONAL { ?section :countsTowardTotal ?countsTowardTotal }
+  OPTIONAL { ?section :requiredCredits ?requiredCredits }
+  OPTIONAL { ?section :electiveOptionCredits ?electiveOptionCredits }
+  OPTIONAL { ?section :electiveOptionCount ?electiveOptionCount }
+  OPTIONAL { ?section :forSpecialization ?specialization .
+             OPTIONAL { ?specialization :specializationName ?specializationName } }
+  OPTIONAL { ?section :electiveRequirement ?electiveRequirement }
+  OPTIONAL { ?section :electiveRequirementUnit ?electiveUnit }
+  OPTIONAL { ?section :startSemester ?startSemester }
+  OPTIONAL { ?section :hasRequiredCourse ?requiredCourse }
+  OPTIONAL { ?section :hasElectiveCourse ?electiveCourse }
+}
+GROUP BY ?section ?part ?block ?blockName ?specialization ?specializationName ?countsTowardTotal
+         ?requiredCredits ?electiveRequirement ?electiveUnit ?electiveOptionCredits ?electiveOptionCount ?startSemester
+ORDER BY ?block COALESCE(STR(?specializationName), "")

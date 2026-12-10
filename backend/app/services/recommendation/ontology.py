@@ -440,17 +440,24 @@ class OntologyMixin:
             "prerequisites": prerequisites,
         }
 
-    def get_full_dependency_order(self, course_code: str) -> List[str]:
+    def _prereqs_for(self, program: Optional[Dict[str, Any]] = None):
+        """Hàm tra tiên quyết: theo CTĐT của sinh viên nếu có ghi đè, ngược lại theo danh mục."""
+        if program and hasattr(self, "_effective_prereqs"):
+            return lambda code: self._effective_prereqs(code, program)
+        return lambda code: self.course_data.get(code, {}).get("prereqs", [])
+
+    def get_full_dependency_order(self, course_code: str, program: Optional[Dict[str, Any]] = None) -> List[str]:
         """
         Trả về thứ tự học các môn bao gồm CẢ tổ tiên (tiên quyết) và con cháu (bị phụ thuộc),
         sắp xếp theo topological order.
         """
         code = self._normalize_course_code(course_code)
+        prereqs_of = self._prereqs_for(program)
 
         # 1. Thu thập tổ tiên
         ancestors = set()
         def get_ancestors(curr: str):
-            for p in self.course_data.get(curr, {}).get("prereqs", []):
+            for p in prereqs_of(curr):
                 if p not in ancestors:
                     ancestors.add(p)
                     get_ancestors(p)
@@ -459,8 +466,8 @@ class OntologyMixin:
         # 2. Thu thập con cháu
         descendants = set()
         def get_descendants(curr: str):
-            for other_code, info in self.course_data.items():
-                if curr in info.get("prereqs", []) and other_code not in descendants:
+            for other_code in self.course_data:
+                if curr in prereqs_of(other_code) and other_code not in descendants:
                     descendants.add(other_code)
                     get_descendants(other_code)
         get_descendants(code)
@@ -480,7 +487,7 @@ class OntologyMixin:
                 return
 
             processing.add(curr)
-            for prereq_code in self.course_data.get(curr, {}).get("prereqs", []):
+            for prereq_code in prereqs_of(curr):
                 dfs(prereq_code)
 
             processing.remove(curr)
@@ -505,13 +512,15 @@ class OntologyMixin:
         passed_courses = set(student.passed_courses) if hasattr(student, 'passed_courses') else set()
         failed_courses = set(student.failed_courses) if hasattr(student, 'failed_courses') else set()
 
-        ordered_codes = self.get_full_dependency_order(course_code)
+        program = self._program_for_profile(student) if hasattr(self, "_program_for_profile") else None
+        prereqs_of = self._prereqs_for(program)
+        ordered_codes = self.get_full_dependency_order(course_code, program)
         path = []
         critical_course = None
 
         for code in ordered_codes:
             info = self.course_data.get(code, {})
-            prereqs = info.get("prereqs", [])
+            prereqs = list(prereqs_of(code))
 
             if code in passed_courses:
                 status = "completed"

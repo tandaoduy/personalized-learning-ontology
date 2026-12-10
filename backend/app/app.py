@@ -343,6 +343,17 @@ def create_app():
                                course_catalog=app.training_office_service.list_courses() if workspace == "relations" else [],
                                course_form_options=app.training_office_service.course_form_options() if workspace == "relations" else {})
 
+    @app.route("/training-office/programs/<program_id>")
+    def training_office_program_editor(program_id):
+        """Trang riêng để nhập khung CTĐT (khối kiến thức, học phần, học kỳ, X tự chọn)."""
+        if session.get("role") not in {"training_office", "admin"}:
+            return redirect(url_for("index"))
+        program = next((p for p in app.training_office_service.list_programs()
+                        if str(p.get("program_id", "")).upper() == program_id.upper()), None)
+        if program is None:
+            abort(404)
+        return render_template("training_office/program_editor.html", program=program)
+
     @app.route("/components")
     def components_page():
         """Trang kiểm thử các UI components dùng chung."""

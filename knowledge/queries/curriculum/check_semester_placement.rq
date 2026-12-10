@@ -1,0 +1,36 @@
+# Q_CURR_CHECK_06 – Học phần trong khối kiến thức phải được xếp đúng 1 học kỳ của khung CTĐT, cùng loại
+# bắt buộc/tự chọn; học phần đã xếp học kỳ phải thuộc một khối kiến thức.
+PREFIX : <http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#>
+SELECT DISTINCT ?program ?code ?problem
+WHERE {
+  {
+    ?program :hasCurriculumSection ?section .
+    ?section :hasRequiredCourse ?course .
+    FILTER NOT EXISTS { ?program :hasCurriculum ?cur . ?cur :hasSemester ?sem .
+                        ?sem a :ProgramSemester ; :hasRequiredCourse ?course }
+    BIND("bắt buộc trong khối nhưng không có học kỳ bắt buộc tương ứng" AS ?problem)
+  } UNION {
+    ?program :hasCurriculumSection ?section .
+    ?section :hasElectiveCourse ?course .
+    FILTER NOT EXISTS { ?program :hasCurriculum ?cur . ?cur :hasSemester ?sem .
+                        ?sem a :ProgramSemester ; :hasElectiveCourse ?course }
+    BIND("tự chọn trong khối nhưng không có học kỳ tự chọn tương ứng" AS ?problem)
+  } UNION {
+    ?program :hasCurriculum ?cur .
+    ?cur :hasSemester ?sem .
+    ?sem a :ProgramSemester ; :hasCourse ?course .
+    FILTER NOT EXISTS { ?program :hasCurriculumSection ?s2 .
+                        ?s2 ?membership ?course .
+                        FILTER(?membership IN (:hasRequiredCourse, :hasElectiveCourse)) }
+    BIND("được xếp học kỳ nhưng không thuộc khối kiến thức nào" AS ?problem)
+  } UNION {
+    ?program :hasCurriculum ?cur .
+    ?cur :hasSemester ?s1, ?s2 .
+    ?s1 a :ProgramSemester ; :hasCourse ?course .
+    ?s2 a :ProgramSemester ; :hasCourse ?course .
+    FILTER(?s1 != ?s2)
+    BIND("được xếp vào nhiều học kỳ" AS ?problem)
+  }
+  ?course :courseCode ?code .
+}
+ORDER BY STR(?program) ?code

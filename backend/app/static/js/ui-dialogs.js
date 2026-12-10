@@ -20,8 +20,17 @@
             ...action,
             close: false,
             onClick: () => {
+                // Đang xử lý (vd. đang ghi ontology): bỏ qua cú bấm lặp, tránh gửi yêu cầu hai lần.
+                if (ctx.busy) return;
                 const result = action.onClick ? action.onClick(ctx) : undefined;
-                Promise.resolve(result).then((keep) => { if (action.close !== false && keep !== false) ctx.close(); });
+                const pending = result && typeof result.then === 'function';
+                const buttons = pending && ctx.el ? Array.from(ctx.el.querySelectorAll('.ui-modal__footer button')) : [];
+                if (pending) { ctx.busy = true; buttons.forEach((b) => { b.disabled = true; }); ctx.el?.setAttribute('aria-busy', 'true'); }
+                Promise.resolve(result).then((keep) => { if (action.close !== false && keep !== false) ctx.close(); })
+                    .finally(() => {
+                        if (!pending) return;
+                        ctx.busy = false; buttons.forEach((b) => { b.disabled = false; }); ctx.el?.removeAttribute('aria-busy');
+                    });
             },
         }));
         const backdrop = window.UIComponents.showModalDialog({ title, description, content: node(body), actions: wrapped, size });

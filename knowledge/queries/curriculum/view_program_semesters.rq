@@ -1,0 +1,13 @@
+# Q_CURR_VIEW_04 – Tổng tín chỉ theo học kỳ đã lưu của một CTĐT (không tính I.4 và phần chuyên ngành).
+PREFIX : <http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#>
+SELECT ?semester ?totalCredits ?requiredCredits ?electiveOptionCredits ?courseCount
+WHERE {
+  ?program :hasCurriculum ?curriculum .
+  ?curriculum :hasSemester ?sem .
+  ?sem a :ProgramSemester ; :semesterNumber ?semester .
+  OPTIONAL { ?sem :totalCredits ?totalCredits }
+  OPTIONAL { ?sem :requiredCredits ?requiredCredits }
+  OPTIONAL { ?sem :electiveOptionCredits ?electiveOptionCredits }
+  OPTIONAL { ?sem :courseCount ?courseCount }
+}
+ORDER BY ?semester

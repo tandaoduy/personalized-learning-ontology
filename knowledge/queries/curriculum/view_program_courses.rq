@@ -1,0 +1,21 @@
+# Q_CURR_VIEW_03 – Học phần của một CTĐT: khối, chuyên ngành, bắt buộc/tự chọn, học kỳ khuyến nghị.
+PREFIX : <http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#>
+SELECT ?code ?name ?credit ?block ?specializationName ?kind ?semester ?openSemesterType
+WHERE {
+  ?program :hasCurriculumSection ?section .
+  ?section :knowledgeBlock ?block .
+  { ?section :hasRequiredCourse ?course . BIND("required" AS ?kind) }
+  UNION
+  { ?section :hasElectiveCourse ?course . BIND("elective" AS ?kind) }
+  ?course :courseCode ?code .
+  OPTIONAL { ?course :courseName ?name }
+  OPTIONAL { ?course :credit ?catalogCredit }
+  OPTIONAL { ?course :programCredit ?programCredit }
+  BIND(COALESCE(?programCredit, ?catalogCredit) AS ?credit)
+  OPTIONAL { ?course :openSemesterType ?openSemesterType }
+  OPTIONAL { ?section :forSpecialization/:specializationName ?specializationName }
+  OPTIONAL { ?program :hasCurriculum ?curriculum .
+             ?curriculum :hasSemester ?sem .
+             ?sem a :ProgramSemester ; :hasCourse ?course ; :semesterNumber ?semester }
+}
+ORDER BY COALESCE(?semester, 99) ?block ?code

@@ -1,0 +1,20 @@
+# Q_CURR_CHECK_12 (dữ liệu đầu vào) – Cạnh tiên quyết dùng để dò vòng lặp theo từng CTĐT.
+#   source = "program": tiên quyết riêng của CTĐT (mode none -> ?prereqCode rỗng = bỏ hết tiên quyết chung)
+#   source = "catalog": tiên quyết chung trong danh mục.
+# Dò vòng (A cần B, B cần … A) được làm trong backend/app/services/curriculum_sparql.py.
+PREFIX : <http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#>
+SELECT ?source ?program ?code ?prereqCode
+WHERE {
+  {
+    ?program :hasProgramCourse ?rule .
+    ?rule :ofCourse ?course ; :prerequisiteMode ?mode .
+    ?course :courseCode ?code .
+    OPTIONAL { ?rule :programPrerequisite ?prereq . ?prereq :courseCode ?prereqCode }
+    BIND("program" AS ?source)
+  } UNION {
+    ?course :hasPrerequisiteCourse ?prereq .
+    ?course :courseCode ?code .
+    ?prereq :courseCode ?prereqCode .
+    BIND("catalog" AS ?source)
+  }
+}

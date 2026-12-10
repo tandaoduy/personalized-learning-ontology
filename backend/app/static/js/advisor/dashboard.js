@@ -1270,6 +1270,7 @@ window.AdvisorWorkspace = (function() {
             forced_semester: 'Sai ràng buộc học kỳ',
             course_credit_limit: 'Tín chỉ học phần quá lớn',
             graduation_debt: 'Còn nợ môn, chưa xét môn tốt nghiệp',
+            not_in_program: 'Không thuộc CTĐT của sinh viên',
         };
 
         const detailList = list.filter(course => ((course.failed_rules || [])[0] || 'other') === rule)
@@ -1360,6 +1361,7 @@ window.AdvisorWorkspace = (function() {
             forced_semester: { label: 'Sai ràng buộc học kỳ', className: 'orange' },
             course_credit_limit: { label: 'Tín chỉ quá lớn', className: 'rose' },
             graduation_debt: { label: 'Còn nợ môn, chưa xét môn tốt nghiệp', className: 'orange' },
+            not_in_program: { label: 'Không thuộc CTĐT của sinh viên', className: 'pink' },
         };
 
         const countsByRule = {};

@@ -1,0 +1,33 @@
+# Q_CURR_CHECK_02 – Khối kiến thức hợp lệ, chuyên ngành chỉ ở II.2, cờ countsTowardTotal đúng (I.4 không tính),
+# học phần được tham chiếu phải tồn tại trong danh mục.
+PREFIX : <http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#>
+SELECT DISTINCT ?program ?section ?problem
+WHERE {
+  ?program :hasCurriculumSection ?section .
+  {
+    FILTER NOT EXISTS { ?section :knowledgeBlock ?anyBlock }
+    BIND("thiếu knowledgeBlock" AS ?problem)
+  } UNION {
+    ?section :knowledgeBlock ?block .
+    FILTER(STR(?block) NOT IN ("I.1", "I.2", "I.3", "I.4", "II.1", "II.2", "II.3"))
+    BIND(CONCAT("khối kiến thức không hợp lệ: ", STR(?block)) AS ?problem)
+  } UNION {
+    ?section :forSpecialization ?spec ; :knowledgeBlock ?block .
+    FILTER(STR(?block) != "II.2")
+    BIND(CONCAT("phần chuyên ngành nằm ngoài khối II.2: ", STR(?block)) AS ?problem)
+  } UNION {
+    ?section :forSpecialization ?spec .
+    FILTER NOT EXISTS { ?spec a :Specialization }
+    BIND("forSpecialization không trỏ tới một Specialization" AS ?problem)
+  } UNION {
+    ?section :knowledgeBlock ?block ; :countsTowardTotal ?counts .
+    FILTER((STR(?block) = "I.4") = (STR(?counts) = "true"))
+    BIND("cờ countsTowardTotal sai (chỉ khối I.4 không tính vào tổng)" AS ?problem)
+  } UNION {
+    ?section ?membership ?course .
+    FILTER(?membership IN (:hasRequiredCourse, :hasElectiveCourse))
+    FILTER NOT EXISTS { ?course :courseCode ?anyCode }
+    BIND(CONCAT("tham chiếu học phần không có trong danh mục: ", STR(?course)) AS ?problem)
+  }
+}
+ORDER BY STR(?program) STR(?section)

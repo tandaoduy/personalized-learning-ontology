@@ -1,0 +1,18 @@
+# Q_CURR_VIEW_01 – Danh sách CTĐT, tổng tín chỉ đã lưu và số lớp/sinh viên theo học.
+PREFIX : <http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#>
+SELECT ?program ?code ?name ?archived ?totalCredits ?requiredCredits ?electiveCredits ?courseCount
+       (COUNT(DISTINCT ?section) AS ?sectionCount) (COUNT(DISTINCT ?follower) AS ?followerCount)
+WHERE {
+  ?program a :TrainingProgram .
+  OPTIONAL { ?program :programCode ?code }
+  OPTIONAL { ?program :programName ?name }
+  OPTIONAL { ?program :isArchived ?archived }
+  OPTIONAL { ?program :totalCredits ?totalCredits }
+  OPTIONAL { ?program :requiredCredits ?requiredCredits }
+  OPTIONAL { ?program :electiveCredits ?electiveCredits }
+  OPTIONAL { ?program :courseCount ?courseCount }
+  OPTIONAL { ?program :hasCurriculumSection ?section }
+  OPTIONAL { ?follower :followsTrainingProgram ?program }
+}
+GROUP BY ?program ?code ?name ?archived ?totalCredits ?requiredCredits ?electiveCredits ?courseCount
+ORDER BY STR(?program)

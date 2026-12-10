@@ -1,0 +1,38 @@
+# Q_CURR_CHECK_13 (cảnh báo) – CTĐT có khung riêng phải có đủ thông tin chung (mục I của văn bản CTĐT)
+# và thông tin phải trỏ đúng loại: managedByUnit -> Unit, forMajor -> Major, mã ngành 6–8 chữ số,
+# thời gian đào tạo 1–6 năm, thời gian cập nhật dạng YYYY-MM.
+PREFIX : <http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+SELECT DISTINCT ?program ?problem
+WHERE {
+  ?program a :TrainingProgram ; :programCode ?code ; :hasCurriculum ?curriculum .
+  FILTER(STR(?curriculum) = CONCAT(STR(:), "Curriculum_", STR(?code)))   # chỉ CTĐT có khung riêng
+  {
+    VALUES (?prop ?label) {
+      (:managedByUnit "thiếu đơn vị được giao quản lý") (:forMajor "thiếu ngành đào tạo")
+      (:majorCode "thiếu mã số ngành") (:studyLevel "thiếu trình độ đào tạo") (:studyMode "thiếu hình thức đào tạo")
+      (:trainingDuration "thiếu thời gian đào tạo") (:teachingLanguage "thiếu ngôn ngữ đào tạo")
+      (:degreeName "thiếu tên văn bằng") (:lastUpdated "thiếu thời gian cập nhật CTĐT")
+    }
+    FILTER NOT EXISTS { ?program ?prop ?any }
+    BIND(?label AS ?problem)
+  } UNION {
+    ?program :managedByUnit ?unit .
+    FILTER(NOT EXISTS { ?unit a :Unit } || EXISTS { ?unit :isPartOfUnit ?parent }
+           || NOT EXISTS { ?unit :unitType ?type . FILTER(STR(?type) IN ("Faculty", "School")) })
+    BIND("đơn vị quản lý phải là khoa/trường cấp trên cùng" AS ?problem)
+  } UNION {
+    ?program :forMajor ?major . FILTER NOT EXISTS { ?major a :Major }
+    BIND("ngành đào tạo không phải Major" AS ?problem)
+  } UNION {
+    ?program :majorCode ?majorCode . FILTER(!REGEX(STR(?majorCode), "^[0-9]{6,8}$"))
+    BIND(CONCAT("mã số ngành không hợp lệ: ", STR(?majorCode)) AS ?problem)
+  } UNION {
+    ?program :trainingDuration ?years . FILTER(xsd:decimal(?years) < 1 || xsd:decimal(?years) > 6)
+    BIND(CONCAT("thời gian đào tạo không hợp lệ: ", STR(?years)) AS ?problem)
+  } UNION {
+    ?program :lastUpdated ?updated . FILTER(!REGEX(STR(?updated), "^[0-9]{4}-(0[1-9]|1[0-2])$"))
+    BIND(CONCAT("thời gian cập nhật không đúng dạng YYYY-MM: ", STR(?updated)) AS ?problem)
+  }
+}
+ORDER BY STR(?program) ?problem

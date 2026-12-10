@@ -1,0 +1,38 @@
+# Q_CURR_VIEW_05 – Tiên quyết / song hành ÁP DỤNG cho từng học phần của một CTĐT (bind ?program).
+#   prerequisiteMode/corequisiteMode: catalog (theo danh mục) | none (bỏ trong CTĐT này) | custom (danh sách riêng)
+#   prerequisites/corequisites: quan hệ áp dụng; catalogPrerequisites/catalogCorequisites: quan hệ chung trong danh mục.
+PREFIX : <http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#>
+SELECT ?code ?kind ?prerequisiteMode ?prerequisites ?catalogPrerequisites ?corequisiteMode ?corequisites ?catalogCorequisites
+WHERE {
+  {
+    SELECT DISTINCT ?program ?course ?code ?kind WHERE {
+      ?program :hasCurriculumSection ?section .
+      ?section ?membership ?course .
+      FILTER(?membership IN (:hasRequiredCourse, :hasElectiveCourse))
+      BIND(IF(?membership = :hasRequiredCourse, "required", "elective") AS ?kind)
+      ?course :courseCode ?code .
+    }
+  }
+  # Mọi thông tin của nút ghi đè nằm trong CÙNG một OPTIONAL: nếu tách ra, ?rule chưa gắn giá trị
+  # sẽ khớp với nút ghi đè của môn khác.
+  OPTIONAL {
+    ?program :hasProgramCourse ?rule . ?rule :ofCourse ?course .
+    OPTIONAL { ?rule :prerequisiteMode ?pm }
+    OPTIONAL { ?rule :corequisiteMode ?cm }
+    OPTIONAL { SELECT ?rule (GROUP_CONCAT(DISTINCT ?opc; separator=", ") AS ?ownPrerequisites)
+               WHERE { ?rule :programPrerequisite ?op . ?op :courseCode ?opc } GROUP BY ?rule }
+    OPTIONAL { SELECT ?rule (GROUP_CONCAT(DISTINCT ?occ; separator=", ") AS ?ownCorequisites)
+               WHERE { ?rule :programCorequisite ?oc . ?oc :courseCode ?occ } GROUP BY ?rule }
+  }
+  BIND(COALESCE(STR(?pm), "catalog") AS ?prerequisiteMode)
+  BIND(COALESCE(STR(?cm), "catalog") AS ?corequisiteMode)
+  OPTIONAL { SELECT ?course (GROUP_CONCAT(DISTINCT ?pc; separator=", ") AS ?catalogPrerequisites)
+             WHERE { ?course :hasPrerequisiteCourse ?p . ?p :courseCode ?pc } GROUP BY ?course }
+  OPTIONAL { SELECT ?course (GROUP_CONCAT(DISTINCT ?cc; separator=", ") AS ?catalogCorequisites)
+             WHERE { ?course :corequisiteWith ?c . ?c :courseCode ?cc } GROUP BY ?course }
+  BIND(IF(?prerequisiteMode = "catalog", COALESCE(?catalogPrerequisites, ""),
+          IF(?prerequisiteMode = "custom", COALESCE(?ownPrerequisites, ""), "")) AS ?prerequisites)
+  BIND(IF(?corequisiteMode = "catalog", COALESCE(?catalogCorequisites, ""),
+          IF(?corequisiteMode = "custom", COALESCE(?ownCorequisites, ""), "")) AS ?corequisites)
+}
+ORDER BY ?code

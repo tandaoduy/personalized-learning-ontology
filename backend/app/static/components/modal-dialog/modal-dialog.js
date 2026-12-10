@@ -50,8 +50,10 @@
         const footer = document.createElement("footer");
         footer.className = "ui-modal__footer";
         actions.forEach((action) => {
+            // Không truyền onClick cho createButton: nút chỉ được gắn sự kiện bấm một lần (ngay dưới),
+            // nếu không mỗi cú bấm chạy action hai lần (vd. tạo học phần hai lần -> "đã tồn tại").
             const button = window.UIComponents?.createButton
-                ? window.UIComponents.createButton(action)
+                ? window.UIComponents.createButton({ ...action, onClick: undefined })
                 : document.createElement("button");
             if (!window.UIComponents?.createButton) {
                 button.type = "button";

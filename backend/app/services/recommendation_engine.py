@@ -54,9 +54,11 @@ from .recommendation.ontology import OntologyMixin
 from .recommendation.eligibility import EligibilityMixin
 from .recommendation.candidate_generation import CandidateGenerationMixin
 from .recommendation.plan_risk import PlanRiskMixin
+from .recommendation.program_curriculum import ProgramCurriculumMixin
 
 
-class RecommendationEngine(OntologyMixin, EligibilityMixin, CandidateGenerationMixin, PlanRiskMixin):
+class RecommendationEngine(OntologyMixin, EligibilityMixin, CandidateGenerationMixin, PlanRiskMixin,
+                          ProgramCurriculumMixin):
     """Hệ thống gợi ý kế hoạch học tập dựa trên Ontology và tìm kiếm chùm"""
 
     def __init__(self,

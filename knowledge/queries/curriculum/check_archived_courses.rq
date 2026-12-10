@@ -1,0 +1,11 @@
+# Q_CURR_CHECK_10 (cảnh báo) – CTĐT đang chứa học phần đã bị lưu trữ trong danh mục.
+PREFIX : <http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#>
+SELECT DISTINCT ?program ?code
+WHERE {
+  ?program :hasCurriculumSection ?section .
+  ?section ?membership ?course .
+  FILTER(?membership IN (:hasRequiredCourse, :hasElectiveCourse))
+  ?course :courseCode ?code ; :isArchived ?archived .
+  FILTER(STR(?archived) = "true")
+}
+ORDER BY STR(?program) ?code

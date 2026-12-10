@@ -105,8 +105,8 @@ def test_update_course_can_change_metadata_without_touching_unset_fields(tmp_pat
     service.create_course("pdt", "AAA222", "A", 3, name_en="A en", level="Đại học", unit_id="KhoaCNTT")
     updated = service.update_course("pdt", "AAA222", "A2", 3, [], [])  # không gửi name_en/level/unit_id
     assert updated["name_en"] == "A en" and updated["level"] == "Đại học" and updated["unit"]["id"] == "KhoaCNTT"
-    updated = service.update_course("pdt", "AAA222", "A2", 3, [], [], level="Cao đẳng", unit_id="KhoaDuLich")
-    assert updated["level"] == "Cao đẳng" and updated["unit"]["name"] == "Khoa Du lịch" and updated["name_en"] == "A en"
+    updated = service.update_course("pdt", "AAA222", "A2", 3, [], [], level="Sau đại học", unit_id="KhoaDuLich")
+    assert updated["level"] == "Sau đại học" and updated["unit"]["name"] == "Khoa Du lịch" and updated["name_en"] == "A en"
 
 
 def test_create_course_route_requires_level_and_unit_and_saves_metadata(tmp_path, monkeypatch):
@@ -129,7 +129,7 @@ def test_create_course_route_requires_level_and_unit_and_saves_metadata(tmp_path
     data = ok.get_json()["data"]
     assert data["unit"]["path"] == "Bộ môn Toán - Trường Kỹ thuật và Công nghệ" and data["prerequisites"] == ["EXIST101"]
     options = client.get("/api/training-office/course-form-options").get_json()["data"]
-    assert options["levels"] == ["Đại học", "Sau đại học", "Cao đẳng", "Vừa học vừa làm"] and len(options["units"]["top"]) == 9
+    assert options["levels"] == ["Đại học", "Sau đại học"] and len(options["units"]["top"]) == 9
     advisor = app.test_client()
     with advisor.session_transaction() as sess:
         sess["role"], sess["username"] = "advisor", "cv"

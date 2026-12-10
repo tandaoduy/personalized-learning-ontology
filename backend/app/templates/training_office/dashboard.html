@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-assignments.css', v='13') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-relations.css', v='24') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-relations-horizontal.css', v='7') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-programs.css', v='1') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-programs.css', v='18') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-home.css', v='20') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-courses.css', v='9') }}">
 {% endblock %}
@@ -517,7 +517,7 @@
 </dialog>
 
 <!-- DIALOG TẠO/CẬP NHẬT CTĐT (MODERN MODAL) -->
-<dialog class="to-modal-dialog" data-dialog="program">
+<dialog class="to-modal-dialog to-modal-dialog--large" data-dialog="program">
   <div class="to-modal-container">
     <div class="to-modal-header">
       <div class="to-modal-header__title-box">
@@ -538,7 +538,7 @@
     <form class="to-modal-body" data-form="program">
       <input type="hidden" name="mode" value="create">
       <p style="margin-bottom:16px;font-size:0.84rem;color:#64748b;line-height:1.5;">
-        Chương trình đào tạo quản lý cấu trúc học phần 8 học kỳ và liên kết với các lớp sinh viên chính quy trong Ontology.
+        Nhập thông tin chung của chương trình như trong văn bản CTĐT. CTĐT mới chưa có học phần; sau khi tạo, hệ thống mở trang khung CTĐT để thêm học phần, học kỳ khuyến nghị và nhóm tự chọn.
       </p>
 
       <div style="display:grid;gap:14px;">
@@ -549,9 +549,10 @@
         </div>
 
         <div>
-          <label style="font-size:0.78rem;font-weight:700;color:#334155;text-transform:uppercase;letter-spacing:0.04em;display:block;margin-bottom:6px;">Tên chương trình đào tạo</label>
-          <input class="to-select-course" type="text" name="name" required maxlength="200" placeholder="Ví dụ: Chương trình đào tạo Kỹ sư Công nghệ thông tin 2026" autocomplete="off">
+          <label style="font-size:0.78rem;font-weight:700;color:#334155;text-transform:uppercase;letter-spacing:0.04em;display:block;margin:6px 0 2px;">Thông tin chung về chương trình</label>
+          <div data-program-info></div>
         </div>
+
       </div>
 
       <div class="to-modal-footer" style="margin:24px -24px -20px;padding:16px 24px;">
@@ -641,15 +642,7 @@
     <!-- TAB 1: ROADMAP 8 HỌC KỲ -->
     <div data-tab-pane="roadmap">
       <div class="to-sem-selector" data-sem-selector>
-        <button type="button" class="to-sem-btn active" data-sem-pick="all">Tất cả 8 kỳ</button>
-        <button type="button" class="to-sem-btn" data-sem-pick="1">Học kỳ 1</button>
-        <button type="button" class="to-sem-btn" data-sem-pick="2">Học kỳ 2</button>
-        <button type="button" class="to-sem-btn" data-sem-pick="3">Học kỳ 3</button>
-        <button type="button" class="to-sem-btn" data-sem-pick="4">Học kỳ 4</button>
-        <button type="button" class="to-sem-btn" data-sem-pick="5">Học kỳ 5</button>
-        <button type="button" class="to-sem-btn" data-sem-pick="6">Học kỳ 6</button>
-        <button type="button" class="to-sem-btn" data-sem-pick="7">Học kỳ 7</button>
-        <button type="button" class="to-sem-btn" data-sem-pick="8">Học kỳ 8</button>
+        <button type="button" class="to-sem-btn active" data-sem-pick="all">Tất cả học kỳ</button>
       </div>
 
       <div class="to-semesters-container" data-semesters-container>
@@ -887,8 +880,9 @@
 {% if workspace == 'relations' %}<script defer src="{{ url_for('static', filename='js/training-office/course-create.js', v='3') }}"></script>{% endif %}
 {% if workspace == 'programs' %}
 <script defer src="{{ url_for('static', filename='js/training-office/apply-program.js', v='2') }}"></script>
+<script defer src="{{ url_for('static', filename='js/training-office/program-info-form.js', v='7') }}"></script>
 {% endif %}
-<script defer src="{{ url_for('static', filename='js/training-office/dashboard.js', v='41') }}"></script>
+<script defer src="{{ url_for('static', filename='js/training-office/dashboard.js', v='48') }}"></script>
 {% if workspace == 'students' %}<script defer src="{{ url_for('static', filename='js/training-office/class-students.js', v='4') }}"></script>{% endif %}
 {% endblock %}
  

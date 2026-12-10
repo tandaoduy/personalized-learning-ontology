@@ -84,6 +84,11 @@ def relation(relation):
 @bp.get("/programs")
 def programs(): return jsonify(success=True, data=_service().list_programs()) if session.get("role") in ALLOWED_ROLES else _deny()
 
+@bp.get("/program-form-options")
+def program_form_options():
+    if session.get("role") not in ALLOWED_ROLES: return _deny()
+    return jsonify(success=True, data=_service().program_form_options())
+
 @bp.get("/programs/<program_id>")
 def program_detail(program_id):
     if session.get("role") not in ALLOWED_ROLES: return _deny()
@@ -94,16 +99,31 @@ def program_detail(program_id):
 def create_program():
     if session.get("role") not in ALLOWED_ROLES: return _deny()
     try:
-        body = request.get_json(silent=True) or {}; record = _service().create_program(session["username"], body.get("program_id"), body.get("name")); _reload()
+        body = request.get_json(silent=True) or {}
+        # Form tạo CTĐT luôn gửi thông tin chung (mục I của văn bản CTĐT) trong "info".
+        record = _service().create_program(session["username"], body.get("program_id"), body.get("name"),
+                                           body.get("info") or {}); _reload()
         return jsonify(success=True, data=record), 201
     except ValueError as exc: return jsonify(success=False, error=str(exc)), 400
+
+@bp.put("/programs/<program_id>/courses")
+def set_program_courses(program_id):
+    """Nhập (thay thế) danh sách môn + học kỳ khuyến nghị; hệ thống tự tính và lưu tổng tín chỉ."""
+    if session.get("role") not in ALLOWED_ROLES: return _deny()
+    try:
+        body = request.get_json(silent=True) or {}
+        record = _service().set_program_courses(session["username"], program_id, body.get("courses"),
+                                                 body.get("sections")); _reload()
+        return jsonify(success=True, data=record)
+    except ValueError as exc:
+        return jsonify(success=False, error=str(exc)), 404 if str(exc) == "PROGRAM_NOT_FOUND" else 400
 
 @bp.put("/programs/<program_id>")
 def update_program(program_id):
     if session.get("role") not in ALLOWED_ROLES: return _deny()
     try:
         body = request.get_json(silent=True) or {}
-        record = _service().update_program(session["username"], program_id, body.get("name")); _reload()
+        record = _service().update_program(session["username"], program_id, body.get("name"), body.get("info")); _reload()
         return jsonify(success=True, data=record)
     except ValueError as exc: return jsonify(success=False, error=str(exc)), 400
 
@@ -113,6 +133,15 @@ def archive_program(program_id):
     try:
         record = _service().archive_program(session["username"], program_id); _reload(); return jsonify(success=True, data=record)
     except ValueError as exc: return jsonify(success=False, error=str(exc)), 404
+
+@bp.delete("/programs/<program_id>/permanent")
+def delete_program(program_id):
+    """Xóa hẳn CTĐT (khác lưu trữ); bị từ chối nếu còn lớp/sinh viên theo học."""
+    if session.get("role") not in ALLOWED_ROLES: return _deny()
+    try:
+        record = _service().delete_program(session["username"], program_id); _reload(); return jsonify(success=True, data=record)
+    except ValueError as exc:
+        return jsonify(success=False, error=str(exc)), 404 if str(exc) == "PROGRAM_NOT_FOUND" else 409
 
 @bp.post("/programs/<program_id>/restore")
 def restore_program(program_id):

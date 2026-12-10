@@ -1,0 +1,20 @@
+# Q_CURR_VIEW_06 – Thông tin chung về chương trình (mục I của văn bản CTĐT); bind ?program.
+PREFIX : <http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#>
+SELECT ?code ?name ?nameEn ?unitName ?majorName ?majorCode ?level ?studyMode ?durationYears ?language
+       ?degreeName ?degreeNameEn ?lastUpdated
+WHERE {
+  ?program a :TrainingProgram .
+  OPTIONAL { ?program :programCode ?code }
+  OPTIONAL { ?program :programName ?name }
+  OPTIONAL { ?program :programNameEn ?nameEn }
+  OPTIONAL { ?program :managedByUnit ?unit . ?unit :unitName ?unitName }
+  OPTIONAL { ?program :forMajor ?major . ?major :majorName ?majorName }
+  OPTIONAL { ?program :majorCode ?majorCode }
+  OPTIONAL { ?program :studyLevel ?level }
+  OPTIONAL { ?program :studyMode ?studyMode }
+  OPTIONAL { ?program :trainingDuration ?durationYears }
+  OPTIONAL { ?program :teachingLanguage ?language }
+  OPTIONAL { ?program :degreeName ?degreeName }
+  OPTIONAL { ?program :degreeNameEn ?degreeNameEn }
+  OPTIONAL { ?program :lastUpdated ?lastUpdated }
+}

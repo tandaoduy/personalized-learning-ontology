@@ -1,0 +1,35 @@
+# Q_CURR_CHECK_05 – Nhóm tự chọn: có môn tự chọn thì phải có X kèm đơn vị hợp lệ, có X thì phải có môn tự chọn,
+# X > 0 và không vượt quá những gì nhóm đưa ra (tổng tín chỉ, hoặc số học phần nếu đơn vị = courses).
+PREFIX : <http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#>
+SELECT DISTINCT ?program ?section ?problem
+WHERE {
+  ?program :hasCurriculumSection ?section .
+  {
+    ?section :hasElectiveCourse ?anyElective .
+    FILTER NOT EXISTS { ?section :electiveRequirement ?anyX }
+    BIND("có học phần tự chọn nhưng thiếu X" AS ?problem)
+  } UNION {
+    ?section :electiveRequirement ?x .
+    FILTER NOT EXISTS { ?section :hasElectiveCourse ?anyElective }
+    BIND("có X nhưng không có học phần tự chọn" AS ?problem)
+  } UNION {
+    ?section :electiveRequirement ?x .
+    OPTIONAL { ?section :electiveRequirementUnit ?unit }
+    FILTER(!BOUND(?unit) || STR(?unit) NOT IN ("credits", "courses"))
+    BIND("đơn vị X thiếu hoặc không hợp lệ" AS ?problem)
+  } UNION {
+    {
+      SELECT ?section (COALESCE(SUM(?c), 0) AS ?optionCredits) (COUNT(?e) AS ?optionCount)
+      WHERE {
+        ?section a :CurriculumSection .
+        OPTIONAL { ?section :hasElectiveCourse ?e . OPTIONAL { ?e :credit ?c0 } OPTIONAL { ?e :programCredit ?cp } BIND(COALESCE(?cp, ?c0, 0) AS ?c) }
+      }
+      GROUP BY ?section
+    }
+    ?section :electiveRequirement ?x ; :electiveRequirementUnit ?unit .
+    BIND(IF(STR(?unit) = "courses", ?optionCount, ?optionCredits) AS ?available)
+    FILTER(?x <= 0 || ?x > ?available)
+    BIND(CONCAT("X = ", STR(?x), " ", STR(?unit), " không hợp lệ (nhóm đưa ra ", STR(?available), ")") AS ?problem)
+  }
+}
+ORDER BY STR(?program) STR(?section)

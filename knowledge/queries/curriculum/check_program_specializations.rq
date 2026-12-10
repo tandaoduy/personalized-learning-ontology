@@ -1,0 +1,19 @@
+# Q_CURR_CHECK_14 – Chuyên ngành của CTĐT (hasProgramSpecialization) phải thuộc ngành của CTĐT (forMajor),
+#   và phần khối II.2 theo chuyên ngành (CurriculumSection forSpecialization) chỉ được dùng chuyên ngành của CTĐT.
+#   CTĐT cũ chưa gắn ngành nằm ngoài phạm vi.
+PREFIX : <http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#>
+SELECT DISTINCT ?program ?specialization ?problem
+WHERE {
+  ?program a :TrainingProgram ; :forMajor ?major .
+  {
+    ?program :hasProgramSpecialization ?specialization .
+    FILTER NOT EXISTS { ?major :hasSpecialization ?specialization }
+    BIND("chuyên ngành của CTĐT không thuộc ngành của CTĐT" AS ?problem)
+  } UNION {
+    ?program :hasCurriculumSection ?section .
+    ?section :forSpecialization ?specialization .
+    FILTER NOT EXISTS { ?program :hasProgramSpecialization ?specialization }
+    BIND("khung có phần theo chuyên ngành chưa được chọn cho CTĐT" AS ?problem)
+  }
+}
+ORDER BY ?program ?specialization
