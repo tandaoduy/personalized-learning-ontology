@@ -42,7 +42,8 @@ def test_course_archive_and_restore(tmp_path):
 
 
 def test_assign_students_to_class_updates_source_and_audits(tmp_path):
-    source = json.loads(open(Config.STUDENT_DATA_JSON, encoding="utf-8").read())[:2]
+    with open(Config.STUDENT_DATA_JSON, encoding="utf-8") as handle:
+        source = json.load(handle)[:2]
     path = tmp_path / "students.json"
     path.write_text(json.dumps(source, ensure_ascii=False), encoding="utf-8")
     students = StudentDataService(str(path), str(tmp_path / "none.csv"))
