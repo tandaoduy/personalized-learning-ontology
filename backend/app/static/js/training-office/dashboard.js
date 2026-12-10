@@ -722,8 +722,57 @@
   // Thanh lưu trữ / khôi phục học phần (xóa mềm, giữ nguyên lịch sử học của sinh viên)
   function renderArchiveBar(course) {
     const host = $('[data-course-archive-bar]');
-    if (host) host.innerHTML = course.archived ? '<span class="tcf-arch-tag">Đã lưu trữ</span>' : '';
+    if (!host) return;
+    host.innerHTML = (course.archived ? '<span class="tcf-arch-tag">Đã lưu trữ</span>' : '') +
+      `<button type="button" class="tcf-del-btn" data-delete-course="${esc(course.code)}" title="Xoá hẳn học phần khỏi ontology">
+        <i data-lucide="trash-2"></i><span>Xoá học phần</span></button>`;
+    window.lucide?.createIcons?.();
   }
+
+  // Xoá hẳn học phần: chỉ khi không còn gì trong ontology trỏ tới (máy chủ kiểm tra lại).
+  const COURSE_REF_LABELS = {
+    prerequisite: 'đang là tiên quyết của', corequisite: 'đang song hành với', curriculum: 'đang nằm trong khung CTĐT',
+    program_rule: 'đang được dùng trong quy định tiên quyết/song hành riêng của CTĐT', history: 'đã có lượt học của sinh viên:', other: 'còn được tham chiếu bởi',
+  };
+  async function deleteCourse(code) {
+    const course = state.courses.find(c => c.code === code) || state.selectedCourse || {};
+    const ok = await window.UIDialogs.confirm({
+      title: 'Xoá học phần?', danger: true, confirmLabel: 'Xoá hẳn',
+      message: `Xoá hẳn học phần ${code}${course.name ? ' – ' + course.name : ''} khỏi ontology. Không thể hoàn tác (vẫn còn bản sao lưu ontology).`,
+    });
+    if (!ok) return;
+    try {
+      await request(`/courses/${encodeURIComponent(code)}/delete`, { method: 'POST' });
+      state.courses = state.courses.filter(c => c.code !== code);
+      state.selectedCourse = null;
+      const root = $('[data-course-detail]');
+      if (root) root.innerHTML = `<div class="to-course-empty">
+          <div class="to-course-empty__icon"><i data-lucide="git-branch"></i></div>
+          <h3>Chọn một học phần để quản trị</h3>
+          <p>Chọn học phần ở danh sách bên trái để xem và chỉnh sửa tiên quyết, song hành và thông tin chi tiết.</p></div>`;
+      renderCourseResults();
+      window.lucide?.createIcons?.();
+      message(`Đã xoá học phần ${code}.`, 'success');
+    } catch (err) {
+      const text = String(err.message || '');
+      if (!text.startsWith('COURSE_REFERENCED:')) { message(text, 'error'); return; }
+      const reasons = text.slice('COURSE_REFERENCED:'.length).split('|').map(part => {
+        const [kind, values = ''] = part.split('=');
+        const list = values.split(',').filter(Boolean);
+        const shown = kind === 'history' ? `${list[0]} lượt` : list.slice(0, 8).join(', ') + (list.length > 8 ? ` và ${list.length - 8} mục khác` : '');
+        return `<li>${esc(COURSE_REF_LABELS[kind] || kind)} <b>${esc(shown)}</b></li>`;
+      });
+      const box = document.createElement('div');
+      box.className = 'tcf-del-reasons';
+      box.innerHTML = `<p>Không thể xoá <b>${esc(code)}</b> vì học phần:</p><ul>${reasons.join('')}</ul>
+        <p>Hãy gỡ các liên kết trên trước, hoặc dùng <b>Lưu trữ</b> để ẩn học phần mà vẫn giữ lịch sử.</p>`;
+      await window.UIDialogs.alert(box, 'Không xoá được học phần');
+    }
+  }
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-delete-course]');
+    if (button) { event.preventDefault(); deleteCourse(button.dataset.deleteCourse); }
+  });
 
   async function toggleCourseArchive(button) {
     const code = button.dataset.courseCode;

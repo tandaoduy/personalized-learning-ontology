@@ -221,3 +221,9 @@
 .tcf-err { margin:6px 0 0; font-size:.78rem; color:#dc2626; }
 .tcf-err[hidden] { display:none; }
 .tcf-grid select.has-error { border-color:#dc2626; box-shadow:0 0 0 3px rgba(220,38,38,.12); }
+.tcf-del-btn { display:inline-flex; align-items:center; gap:6px; height:34px; padding:0 12px; border:1px solid #fecaca; border-radius:9px; background:#fff; color:#dc2626; font-size:.8rem; font-weight:700; cursor:pointer; }
+.tcf-del-btn svg, .tcf-del-btn i { width:15px; height:15px; }
+.tcf-del-btn:hover { background:#dc2626; border-color:#dc2626; color:#fff; }
+.tcf-del-reasons p { margin:0 0 8px; }
+.tcf-del-reasons ul { margin:0 0 10px; padding-left:18px; list-style:disc; }
+.tcf-del-reasons li { margin:3px 0; }

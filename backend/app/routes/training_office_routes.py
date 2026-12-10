@@ -64,6 +64,17 @@ def archive_course(course_code):
         status = 404 if str(exc).startswith("COURSE_NOT_FOUND") else 409 if str(exc).startswith("COURSE_IN_USE") else 400
         return jsonify(success=False, error=str(exc)), status
 
+@bp.post("/courses/<course_code>/delete")
+def delete_course(course_code):
+    """Xóa hẳn (khác DELETE /courses/<mã> là lưu trữ)."""
+    if session.get("role") not in ALLOWED_ROLES: return _deny()
+    try:
+        record = _service().delete_course(session["username"], course_code); _reload()
+        return jsonify(success=True, data=record)
+    except ValueError as exc:
+        status = 404 if str(exc).startswith("COURSE_NOT_FOUND") else 409 if str(exc).startswith("COURSE_REFERENCED") else 400
+        return jsonify(success=False, error=str(exc)), status
+
 @bp.post("/courses/<course_code>/restore")
 def restore_course(course_code):
     if session.get("role") not in ALLOWED_ROLES: return _deny()

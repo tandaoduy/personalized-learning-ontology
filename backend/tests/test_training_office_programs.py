@@ -552,3 +552,42 @@ def test_program_without_specializations_offers_none(tmp_path):
     with pytest.raises(ValueError, match="SPECIALIZATION_NOT_IN_PROGRAM:CNPM"):
         srv.set_program_courses("office", "NOSPEC", [{"course_code": "SPEC1", "semester": 5, "block": "II.2", "specialization": "CNPM"}])
     assert {s["id"] for s in srv.specialization_options()} == {"CNPM", "HTTT", "TTNT"}   # không lọc khi không chỉ CTĐT
+
+
+def test_delete_course_only_when_nothing_references_it(tmp_path):
+    srv, ontology = _service_with_catalog(tmp_path)
+    graph = srv._graph()
+    graph.add((BASE.SPEC2, BASE.hasPrerequisiteCourse, BASE.SPEC1))
+    graph.add((BASE.ATT1, BASE.attemptForCourse, BASE.PHY101))           # lịch sử học
+    _create(srv, "P1", "P1", [{"course_code": "INT101", "semester": 1, "block": "II.2"}])
+
+    def refs(code):
+        with pytest.raises(ValueError) as info:
+            srv.delete_course("office", code)
+        assert str(info.value).startswith("COURSE_REFERENCED:")
+        return str(info.value)
+
+    assert "prerequisite=SPEC2" in refs("SPEC1")
+    assert "curriculum=P1" in refs("INT101")
+    assert "history=1" in refs("PHY101")
+
+    record = srv.delete_course("office", "HTTT1")
+    assert record["course_code"] == "HTTT1"
+    saved = Graph(); saved.parse(ontology, format="xml")
+    assert not list(saved.predicate_objects(BASE.HTTT1))
+    assert "HTTT1" not in {row["code"] for row in srv.list_courses()}
+    with pytest.raises(ValueError, match="COURSE_NOT_FOUND"):
+        srv.delete_course("office", "HTTT1")
+
+
+def test_delete_course_route(tmp_path, monkeypatch):
+    from backend.app.app import app
+    import backend.app.routes.training_office_routes as routes
+    srv, _ = _service_with_catalog(tmp_path)
+    monkeypatch.setattr(routes, "_service", lambda: srv)
+    monkeypatch.setattr(routes, "_reload", lambda: None)
+    client = app.test_client()
+    with client.session_transaction() as sess:
+        sess["role"] = "training_office"; sess["username"] = "office"
+    assert client.post("/api/training-office/courses/HTTT1/delete").status_code == 200
+    assert client.post("/api/training-office/courses/HTTT1/delete").status_code == 404

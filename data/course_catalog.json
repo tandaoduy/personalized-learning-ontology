@@ -463,6 +463,30 @@
     "archived": false
   },
   {
+    "code": "INS366",
+    "name": "Công nghệ XML và ứng dụng",
+    "credits": 3.0,
+    "program_credits": 3.0,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "XML technology and applications",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
+  },
+  {
     "code": "INS6200",
     "name": "Khoa học dữ liệu",
     "credits": 3.0,
@@ -720,6 +744,30 @@
     "archived": false
   },
   {
+    "code": "INT6238",
+    "name": "Đảm bảo và kiểm soát chất lượng phần mềm",
+    "credits": 3.0,
+    "program_credits": 3.0,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "Guarantee and software quality control",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
+  },
+  {
     "code": "INT6300",
     "name": "Cơ sở lập trình",
     "credits": 4.0,
@@ -918,6 +966,30 @@
     "required_by": [],
     "prerequisite_chain": [],
     "program_credits": 3.0,
+    "archived": false
+  },
+  {
+    "code": "MIS6900",
+    "name": "Thực tập doanh nghiệp",
+    "credits": 3.0,
+    "program_credits": 3.0,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "Business internship",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
     "archived": false
   },
   {
@@ -1888,6 +1960,78 @@
     "open_semester_type": null,
     "curriculum": [],
     "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
+  },
+  {
+    "code": "SOT389",
+    "name": "Xử lý ảnh và nhận dạng",
+    "credits": 3.0,
+    "program_credits": 3.0,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "Image processing and identification",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
+  },
+  {
+    "code": "SOT6206",
+    "name": "Chuyên đề Công nghệ thông tin",
+    "credits": 3.0,
+    "program_credits": 3.0,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "Thematic of Information Technology",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
+  },
+  {
+    "code": "SOT6207",
+    "name": "Bảo mật ứng dụng web",
+    "credits": 3.0,
+    "program_credits": 3.0,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "Web application security",
     "level": "Đại học",
     "unit": {
       "id": "KhoaCNTT",

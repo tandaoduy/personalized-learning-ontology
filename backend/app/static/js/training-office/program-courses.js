@@ -103,8 +103,9 @@
   // ---------- Hiển thị theo mẫu văn bản CTĐT ----------
   // Bảng học phần: TT | Mã HP | Tên | Số TC | HP tiên quyết | HP song hành | 1..N (học kỳ) | ⚙
   // Tiên quyết/song hành ghi bằng số TT của môn trong bảng (môn ngoài CTĐT ghi mã).
-  const pct = (v, total) => (total > 0 && v > 0 ? (Math.round((v / total) * 10000) / 100).toFixed(2).replace('.', ',') : '-');
-  const dash = (v) => (v > 0 ? fmt(v) : '-');
+  // Ô không có giá trị ghi 0 (không dùng dấu "-").
+  const pct = (v, total) => (total > 0 && v > 0 ? (Math.round((v / total) * 10000) / 100).toFixed(2) : '0').replace('.', ',');
+  const dash = (v) => (v > 0 ? fmt(v) : '0');
   const semCount = () => Math.max(editor.maxSemesters === MAX_SEMESTERS ? 8 : editor.maxSemesters,
     ...editor.rows.map((r) => r.semester));
   const counted = (r) => !NON_CREDIT_BLOCKS.has(r.block) && !r.spec;
@@ -310,9 +311,9 @@
     const eleSums = Array(n).fill(0);
     secs.forEach((s) => electiveSemesterCredits(s.elective.filter(counted), n).forEach((v, i) => { eleSums[i] += v; }));
     let body = `<tr class="pc-t-total"><td colspan="3" rowspan="2">TỔNG SỐ TC</td><td rowspan="2" class="pc-t-num">${fmt(t.total)}</td>
-        <td colspan="2" class="pc-muted">Bắt buộc</td>${reqSums.map((v) => `<td class="pc-t-sem">${v > 0 ? fmt(v) : '-'}</td>`).join('')}<td></td></tr>
+        <td colspan="2" class="pc-muted">Bắt buộc</td>${reqSums.map((v) => `<td class="pc-t-sem">${v > 0 ? fmt(v) : '0'}</td>`).join('')}<td></td></tr>
       <tr class="pc-t-total"><td colspan="2" class="pc-muted" title="Tín chỉ tự chọn sinh viên học ở học kỳ này (một môn trong các môn tự chọn xếp ở kỳ đó)">Tự chọn*</td>
-        ${eleSums.map((v) => `<td class="pc-t-sem">${v > 0 ? fmt(v) + '*' : '-'}</td>`).join('')}<td></td></tr>`;
+        ${eleSums.map((v) => `<td class="pc-t-sem">${v > 0 ? fmt(v) + '*' : '0'}</td>`).join('')}<td></td></tr>`;
     Object.entries(PARTS).forEach(([part, title]) => {
       const blocks = editor.blocks.filter((b) => b.part === part);
       const partValue = blocks.filter((b) => !NON_CREDIT_BLOCKS.has(b.block))

@@ -498,6 +498,51 @@ class TrainingOfficeService:
         self._write_json(self.course_catalog_path, self._course_cache)
         return detail
 
+    def course_references(self, graph: Graph, course) -> dict[str, list[str]]:
+        """Những gì trong ontology còn trỏ tới học phần (chặn xóa hẳn)."""
+        code_of = lambda n: str(graph.value(n, BASE.courseCode) or "").strip().upper()
+        local = lambda n: str(n).split("#")[-1]
+
+        def program_of(node):
+            for program in graph.subjects(BASE.hasCurriculumSection, node): return self._program_code(graph, program)
+            for program in graph.subjects(BASE.hasProgramCourse, node): return self._program_code(graph, program)
+            for curriculum in graph.subjects(BASE.hasSemester, node):
+                for program in graph.subjects(BASE.hasCurriculum, curriculum): return self._program_code(graph, program)
+                return local(curriculum)
+            return local(node)
+
+        refs: dict[str, set] = {}
+        add = lambda kind, value: refs.setdefault(kind, set()).add(value)
+        for subject, predicate in graph.subject_predicates(course):
+            name = local(predicate)
+            if name == "hasPrerequisiteCourse": add("prerequisite", code_of(subject) or local(subject))
+            elif name == "corequisiteWith": add("corequisite", code_of(subject) or local(subject))
+            elif name in ("hasRequiredCourse", "hasElectiveCourse", "hasCourse"): add("curriculum", program_of(subject))
+            elif name in ("ofCourse", "programPrerequisite", "programCorequisite"): add("program_rule", program_of(subject))
+            elif name in ("attemptForCourse", "forCourse"): add("history", local(subject))
+            else: add("other", f"{local(subject)} {name}")
+        for related in graph.objects(course, BASE.corequisiteWith):   # song hành đối xứng
+            add("corequisite", code_of(related) or local(related))
+        result = {k: sorted(v) for k, v in refs.items()}
+        if "history" in result: result["history"] = [str(len(result["history"]))]   # chỉ cần số lượt học
+        return result
+
+    def delete_course(self, actor: str, course_code: str) -> dict:
+        """Xóa hẳn học phần khỏi ontology. Chỉ khi không còn quan hệ, khung CTĐT, quy định riêng của CTĐT
+        hay lịch sử học nào trỏ tới; ngược lại báo COURSE_REFERENCED (dùng Lưu trữ thay vì xóa)."""
+        graph = self._graph(); course = self._course(graph, course_code)
+        code = str(graph.value(course, BASE.courseCode)).strip().upper()
+        refs = self.course_references(graph, course)
+        if refs:
+            raise ValueError("COURSE_REFERENCED:" + "|".join(f"{k}={','.join(v)}" for k, v in sorted(refs.items())))
+        name = str(graph.value(course, BASE.courseName) or "")
+        graph.remove((course, None, None))
+        record = self._publish(graph, actor, "course_deleted", {"course_code": code, "name": name})
+        catalog = [row for row in self._json(self.course_catalog_path, []) if row.get("code") != code]
+        self._course_cache = catalog
+        self._write_json(self.course_catalog_path, self._course_cache)
+        return {**record, "course_code": code}
+
     def archive_course(self, actor: str, course_code: str) -> dict:
         return self._set_course_archived(actor, course_code, True)
 
