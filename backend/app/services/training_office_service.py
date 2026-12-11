@@ -1449,10 +1449,11 @@ class TrainingOfficeService:
         for st in student_service.get_all_students():
             code = str(st.academic_class or "").strip()
             if code and code != self.UNASSIGNED_CLASS: counts[code] = counts.get(code, 0) + 1
-        rows = []
+        rows = []; color = {u["id"]: i for i, u in enumerate(self.class_unit_options())}
         for code in sorted(set(registered) | set(counts)):
             reg = registered.get(code)
             unit = self._unit_info(graph, BASE["Unit_" + reg["unit_id"]]) if reg else None
+            if unit: unit["color"] = color.get(unit["id"], 0)  # mỗi khoa/trường một màu badge cố định
             rows.append({"academic_class": code, "unit": unit, "registered": reg is not None,
                          "locked": bool(reg and reg.get("locked")),
                          "student_count": counts.get(code, 0), "program": self._class_program(graph, code),

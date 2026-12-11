@@ -213,3 +213,11 @@ def test_validator_checks_program_group_credits(completed, plan, expected):
     results = {elective_quota.evaluate(candidate, code, fact, SimpleNamespace(completed_courses=frozenset(completed)),
                                        knowledge, {}).result for code in plan}
     assert results == {expected} if expected == "pass" else "fail" in results
+
+
+def test_current_class_program_overrides_stale_student_program(engine):
+    """Sinh viên chuyển sang lớp khác: theo CTĐT của lớp hiện tại, không giữ CTĐT cũ của nút sinh viên."""
+    other = BASE.TrainingProgram_OTHER
+    engine.graph.add((BASE.SV_T1, BASE.followsTrainingProgram, other))
+    assert engine.program_curriculum_for("T1") is None or engine.program_curriculum_for("T1")["program_id"] != "P1"
+    assert engine.program_curriculum_for("T1", "70.TEST-1")["program_id"] == "P1"

@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-relations.css', v='24') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-relations-horizontal.css', v='7') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-programs.css', v='18') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-home.css', v='20') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-home.css', v='23') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-courses.css', v='10') }}">
 {% endblock %}
 {% block content %}
@@ -67,6 +67,12 @@
         <span class="toh-card__icon toh-violet"><i data-lucide="book-open-check"></i></span>
         <h3>Chương trình đào tạo</h3>
         <p>Tạo mới, cập nhật và lưu trữ chương trình khi có thay đổi.</p>
+        <span class="toh-card__go">Mở <i data-lucide="arrow-right"></i></span>
+      </a>
+      <a class="toh-card" href="/training-office/classes">
+        <span class="toh-card__icon toh-blue"><i data-lucide="school"></i></span>
+        <h3>Gán CTĐT cho lớp</h3>
+        <p>Chọn chương trình cho từng lớp hành chính, áp dụng cho toàn bộ sinh viên của lớp.</p>
         <span class="toh-card__go">Mở <i data-lucide="arrow-right"></i></span>
       </a>
       <a class="toh-card" href="/training-office/relations">
@@ -325,6 +331,21 @@
       </div></div>
     </section>
 
+    {% endif %}
+
+    {% if workspace == 'classes' %}
+    <section class="toh-students" data-class-programs>
+      <div class="toh-students__head"><h2>Lớp hành chính</h2><p data-cp-summary>Đang tải...</p></div>
+      <div class="toh-toolbar">
+        <input type="search" data-cp-search placeholder="Tìm theo mã lớp, khoa/trường hoặc chương trình..." autocomplete="off">
+      </div>
+      <div class="toh-tablewrap ui-table-wrap"><div class="ui-table-scroll">
+        <table class="ui-table">
+          <thead><tr><th>Mã lớp</th><th>Khoa/Trường quản lý</th><th>Số SV</th><th>Chương trình đào tạo</th><th style="width:150px;text-align:center">Thao tác</th></tr></thead>
+          <tbody data-cp-rows></tbody>
+        </table>
+      </div></div>
+    </section>
     {% endif %}
 
     {% if workspace == 'assignments' %}
@@ -883,6 +904,7 @@
 <script defer src="{{ url_for('static', filename='js/training-office/program-info-form.js', v='7') }}"></script>
 {% endif %}
 <script defer src="{{ url_for('static', filename='js/training-office/dashboard.js', v='49') }}"></script>
+{% if workspace == 'classes' %}<script defer src="{{ url_for('static', filename='js/training-office/class-programs.js', v='2') }}"></script>{% endif %}
 {% if workspace == 'students' %}<script defer src="{{ url_for('static', filename='js/training-office/class-students.js', v='4') }}"></script>{% endif %}
 {% endblock %}
  

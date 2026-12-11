@@ -27,7 +27,7 @@ def load_knowledge_context(context: ToolCallContext, request: PlanningRequest, s
                   "source_manifest_hash": source_manifest.content_hash}
         # Khung CTĐT riêng (nếu sinh viên theo CTĐT đã được Phòng Đào tạo nhập khung): danh sách
         # học phần và nhóm tự chọn theo tín chỉ. Chỉ thêm vào policy khi có để hash cũ không đổi.
-        program = engine.program_curriculum_for(student.student_id) if hasattr(engine, "program_curriculum_for") else None
+        program = engine.program_curriculum_for(student.student_id, getattr(student, "academic_class", None)) if hasattr(engine, "program_curriculum_for") else None
         groups = ()
         if program:
             # Chỉ phần chung + phần của chuyên ngành sinh viên (specialization_id là URI ontology của chuyên ngành).

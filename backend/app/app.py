@@ -336,6 +336,7 @@ def create_app():
             "programs": ("Chương trình đào tạo", "Tạo, cập nhật và lưu trữ chương trình đào tạo."),
             "students": (("Xếp lớp sinh viên", "Xếp sinh viên vào lớp hành chính hoặc chuyển lớp; xem bảng điểm.") if session.get("role") == "admin"
                          else ("Tra cứu sinh viên", "Tìm kiếm sinh viên, xem lớp hành chính và bảng điểm.")),
+            "classes": ("Gán chương trình cho lớp", "Chọn chương trình đào tạo cho từng lớp hành chính; toàn bộ sinh viên của lớp sẽ theo chương trình đó."),
             "assignments": ("Phân công cố vấn", "Quản lý cố vấn phụ trách theo lớp hành chính."),
         }
         if workspace not in pages:

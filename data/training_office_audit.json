@@ -5694,5 +5694,30 @@
       "created_by": "admin",
       "created_at": "2026-12-11T03:17:32.509202+00:00"
     }
+  },
+  {
+    "at": "2026-12-11T03:44:37.448879+00:00",
+    "actor": "phongdaotao",
+    "action": "advisor_class_assigned",
+    "payload": {
+      "advisor_username": "CV05",
+      "academic_class": "65.CNTT-CLC",
+      "assigned_by": "phongdaotao",
+      "assigned_at": "2026-12-11T03:44:37.448879+00:00"
+    }
+  },
+  {
+    "at": "2026-12-11T03:57:32.479158+00:00",
+    "actor": "phongdaotao",
+    "action": "program_applied_to_class",
+    "before_hash": "sha256:08342f2fcabbe3eba915ef54e5d0cc8c946ce060e479371360a6d807b02368a6",
+    "after_hash": "sha256:11e059cfab00f2e2f219bab222a67953c650a8bcb2fa560ade7d912180e7903f",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261211T035732Z_08342f2fcabbe3eba915ef54e5d0cc8c946ce060e479371360a6d807b02368a6.rdf",
+    "payload": {
+      "program_id": "CNTT_CLC_2023",
+      "academic_class": "65.CNTT-CLC",
+      "students_updated": 0,
+      "previous_program_id": null
+    }
   }
 ]

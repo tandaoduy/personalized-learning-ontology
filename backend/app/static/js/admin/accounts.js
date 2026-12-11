@@ -324,8 +324,7 @@
     const state = { classes: [], units: [] };
     const UNIT_COLORS = 8; // khớp số lớp .toh-unit--N trong CSS
     const unitBadge = (unit) => {
-      const index = state.units.findIndex((u) => u.id === unit.id);
-      const color = (index >= 0 ? index : [...unit.id].reduce((sum, ch) => sum + ch.charCodeAt(0), 0)) % UNIT_COLORS;
+      const color = (unit.color ?? 0) % UNIT_COLORS;
       return `<span class="toh-unit toh-unit--${color}">${esc(unit.path)}</span>`;
     };
     function render() {

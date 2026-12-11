@@ -31,8 +31,12 @@ class ProgramCurriculumMixin:
             return None
         follows = _p("followsTrainingProgram")
         program = None
+        # CTĐT của lớp hành chính hiện tại là nguồn chính: sinh viên chuyển lớp không giữ CTĐT cũ.
+        if academic_class and str(academic_class).strip():
+            cls = _p("Class_" + re.sub(r"[^A-Za-z0-9]", "_", str(academic_class).strip()))
+            program = graph.value(cls, follows)
         sid = str(student_id or "").strip()
-        if sid:
+        if sid and program is None:
             node = _p("SV_" + sid)
             program = graph.value(node, follows)
             if program is None:

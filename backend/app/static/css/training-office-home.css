@@ -199,3 +199,9 @@ a.toh-stat:hover { transform: translateY(-3px); box-shadow: 0 14px 32px #2563eb2
 .toh-unit--5 { background: #cffafe; color: #0e7490; }
 .toh-unit--6 { background: #fef9c3; color: #a16207; }
 .toh-unit--7 { background: #e0e7ff; color: #4338ca; }
+/* Nút gán / đổi CTĐT cho lớp: khác màu để phân biệt lớp đã có hay chưa có chương trình */
+.toh-tbtn--assign, .toh-tbtn--swap { white-space: nowrap; color: #fff; border: 0; }
+.toh-tbtn--assign { background: #059669; }
+.toh-tbtn--assign:hover { background: #047857; }
+.toh-tbtn--swap { background: #d97706; }
+.toh-tbtn--swap:hover { background: #b45309; }
