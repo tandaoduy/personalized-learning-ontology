@@ -23,6 +23,9 @@ def history():
     student_service = current_app.student_data_service
     student = student_service.get_student(student_id)
     student_data = student.to_dict() if student else None
+    if student_data:
+        # "Ngành học" hiển thị theo CTĐT được gán cho lớp hành chính của sinh viên.
+        student_data["program_name"] = current_app.training_office_service.class_program_name(student_data.get("academic_class"))
 
     # Get course catalog
     engine = current_app.recommendation_engine

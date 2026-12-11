@@ -1459,6 +1459,14 @@ class TrainingOfficeService:
         if program is None: return None
         return {"program_id": self._program_code(graph, program), "name": str(graph.value(program, BASE.programName) or "")}
 
+    def class_program_name(self, academic_class: str) -> str | None:
+        """Tên CTĐT đang gán cho lớp hành chính (None nếu lớp chưa được gán)."""
+        program = self._class_program(self._graph(), str(academic_class or "").strip())
+        if not program: return None
+        # Tên tiếng Việt đầy đủ: bỏ phần ghi chú tiếng Anh ở cuối, ví dụ "(Special Information Technology Programme)".
+        name = re.sub(r"\s*\([\x00-\x7f]*\)\s*$", "", program["name"]).strip()
+        return name or program["name"] or program["program_id"]
+
     def list_classes(self, student_service) -> list[dict]:
         """Lớp đã đăng ký cộng với lớp cũ chỉ có trong dữ liệu sinh viên (chưa có đơn vị quản lý)."""
         graph = self._graph(); registered = {row["academic_class"]: row for row in self.class_registry()}

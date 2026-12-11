@@ -243,7 +243,7 @@
         // Render Summary Card
         const studentName = studentData.name || accountName || "";
         const initials = studentName.split(" ").pop()?.[0]?.toUpperCase() || "S";
-        const major = studentData.major || "";
+        const major = studentData.program_name || studentData.major || "";
         const specialization = studentData.specialization || "";
         const academicClass = studentData.academic_class || "";
         const currentSemester = studentData.current_semester || "";
@@ -251,54 +251,45 @@
         const targetGoal = studentData.study_goal || "";
 
         summaryCardContainer.style.display = "block";
+        // Chỉ hiện chuyên ngành khi sinh viên đã có chuyên ngành.
+        const hasSpecialization = Boolean(specialization) && specialization !== NO_SPECIALIZATION && specialization !== "-";
+        const onTime = String(targetGoal).trim().toLowerCase() === "đúng hạn";
+        const infoItem = (icon, label, value) => `
+            <div class="hx-info">
+                <span class="hx-info__icon">${icon}</span>
+                <div><span class="hx-info__label">${label}</span><span class="hx-info__value">${escapeHtml(value || "-")}</span></div>
+            </div>`;
+        const svg = (path) => `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
+        const ICON = {
+            major: svg('<path d="M22 10v6M2 10l10-5 10 5-10 5z"></path><path d="M6 12v5c3 3 9 3 12 0v-5"></path>'),
+            spec: svg('<circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle>'),
+            cls: svg('<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"></path>'),
+            year: svg('<rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18"></path>'),
+        };
         summaryCardContainer.innerHTML = `
-            <div class="student-summary-card">
-                <div class="student-summary-card__header">
-                    <div class="student-summary-card__avatar">${escapeHtml(initials)}</div>
-                    <div class="student-summary-card__title">
-                        <h3>${escapeHtml(studentData.student_id || studentId)}</h3>
-                        <p>${escapeHtml(studentName)}</p>
+            <div class="hx-card">
+                <div class="hx-hero">
+                    <div class="hx-hero__avatar">${escapeHtml(initials)}</div>
+                    <div class="hx-hero__id">
+                        <h1>${escapeHtml(studentName)}</h1>
+                        <p>Mã sinh viên <strong>${escapeHtml(studentData.student_id || studentId)}</strong>${academicClass ? ` · Lớp <strong>${escapeHtml(academicClass)}</strong>` : ""}</p>
                     </div>
-                    <div class="student-summary-card__actions" style="margin-left: auto;">
-                        <button class="ui-btn ui-btn--primary" id="printTranscriptBtn" type="button" style="display: flex; align-items: center; gap: 8px;">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
-                            In bảng điểm
-                        </button>
-                    </div>
+                    <button class="hx-print" id="printTranscriptBtn" type="button">
+                        ${svg('<polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect>')}
+                        In bảng điểm
+                    </button>
                 </div>
-                <div class="student-summary-card__grid">
-                    <div class="student-summary-card__item">
-                        <span class="student-summary-card__label">Ngành học</span>
-                        <span class="student-summary-card__value">${escapeHtml(major)}</span>
-                    </div>
-                    <div class="student-summary-card__item">
-                        <span class="student-summary-card__label">Chuyên ngành</span>
-                        <span class="student-summary-card__value">${escapeHtml(specialization === NO_SPECIALIZATION ? "-" : specialization || "-")}</span>
-                    </div>
-                    <div class="student-summary-card__item">
-                        <span class="student-summary-card__label">Lớp</span>
-                        <span class="student-summary-card__value">${escapeHtml(academicClass)}</span>
-                    </div>
-                    <div class="student-summary-card__item">
-                        <span class="student-summary-card__label">Học kỳ hiện tại</span>
-                        <span class="student-summary-card__value">Kỳ ${escapeHtml(currentSemester)}</span>
-                    </div>
-                    <div class="student-summary-card__item">
-                        <span class="student-summary-card__label">Năm vào học</span>
-                        <span class="student-summary-card__value">${escapeHtml(yearAdmitted)}</span>
-                    </div>
-                    <div class="student-summary-card__item">
-                        <span class="student-summary-card__label">Mục tiêu</span>
-                        <span class="student-summary-goal-badge ${targetGoal === "Đúng hạn" ? "goal-pass" : "goal-exempt"}">${escapeHtml(targetGoal)}</span>
-                    </div>
-                    <div class="student-summary-card__item stat-box primary-stat">
-                        <span class="student-summary-card__label">Tín chỉ tích lũy</span>
-                        <span class="student-summary-card__value stat-value">${escapeHtml(String(metrics.totalCredits))}</span>
-                    </div>
-                    <div class="student-summary-card__item stat-box success-stat">
-                        <span class="student-summary-card__label">Điểm TB tích lũy</span>
-                        <span class="student-summary-card__value stat-value">${escapeHtml(String(metrics.gpa))}</span>
-                    </div>
+                <div class="hx-stats">
+                    <div class="hx-stat hx-stat--blue"><span class="hx-stat__label">Tín chỉ tích lũy</span><span class="hx-stat__value">${escapeHtml(String(metrics.totalCredits))}</span></div>
+                    <div class="hx-stat hx-stat--green"><span class="hx-stat__label">Điểm TB tích lũy</span><span class="hx-stat__value">${escapeHtml(String(metrics.gpa))}</span></div>
+                    <div class="hx-stat hx-stat--violet"><span class="hx-stat__label">Học kỳ hiện tại</span><span class="hx-stat__value">Kỳ ${escapeHtml(currentSemester)}</span></div>
+                    <div class="hx-stat ${onTime ? "hx-stat--teal" : "hx-stat--amber"}"><span class="hx-stat__label">Mục tiêu</span><span class="hx-stat__value hx-stat__value--text">${escapeHtml(targetGoal || "-")}</span></div>
+                </div>
+                <div class="hx-infos">
+                    ${infoItem(ICON.major, "Ngành học", major)}
+                    ${hasSpecialization ? infoItem(ICON.spec, "Chuyên ngành", specialization) : ""}
+                    ${infoItem(ICON.cls, "Lớp", academicClass)}
+                    ${infoItem(ICON.year, "Năm vào học", String(yearAdmitted || ""))}
                 </div>
             </div>
         `;
@@ -341,7 +332,9 @@
             const groupHeader = document.createElement("div");
             groupHeader.className = "semester-group-header";
             groupHeader.innerHTML = `
-                <span>${escapeHtml(getSemesterLabel(group.semesterTaken))} năm học ${escapeHtml(group.academicYear || "Chưa cập nhật")}</span>
+                <span class="hx-sem__title">${escapeHtml(getSemesterLabel(group.semesterTaken))}</span>
+                <span class="hx-sem__year">Năm học ${escapeHtml(group.academicYear || "Chưa cập nhật")}</span>
+                <span class="hx-sem__count">${group.items.length} môn</span>
             `;
             groupDiv.appendChild(groupHeader);
 
@@ -394,8 +387,8 @@
             const groupFooter = document.createElement("div");
             groupFooter.className = "semester-group-footer";
             groupFooter.innerHTML = `
-                <span>Tổng số tín chỉ đạt: <strong><span style="color: #0ea5e9;">${groupMetrics.totalCredits}</span></strong></span>
-                <span>Điểm trung bình học kỳ: <strong style="color: ${Number(groupMetrics.gpa) >= 5 ? '#10b981' : '#ef4444'};">${groupMetrics.gpa}</strong></span>
+                <span class="hx-pill hx-pill--blue">Tín chỉ đạt <strong>${groupMetrics.totalCredits}</strong></span>
+                <span class="hx-pill ${Number(groupMetrics.gpa) >= 5 ? "hx-pill--green" : "hx-pill--red"}">Điểm TB học kỳ <strong>${groupMetrics.gpa}</strong></span>
             `;
             groupDiv.appendChild(groupFooter);
             courseAttemptsContainer.appendChild(groupDiv);
@@ -422,7 +415,7 @@
         }
         
         const studentName = studentData.name || accountName || "";
-        const major = studentData.major || "";
+        const major = studentData.program_name || studentData.major || "";
         const academicClass = studentData.academic_class || "";
         const studentIdToDisplay = studentData.student_id || studentId || "";
         

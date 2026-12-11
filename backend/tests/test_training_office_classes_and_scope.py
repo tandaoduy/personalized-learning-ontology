@@ -246,3 +246,15 @@ def test_class_has_cohort(tmp_path):
         service.create_class("admin", "CLASS-C", "KhoaCNTT")
     assert service.update_class("admin", _NoStudents(), "CLASS-A", "KhoaCNTT", 65)["cohort"] == 65
     assert {r["academic_class"]: r["cohort"] for r in service.list_classes(_NoStudents())} == {"CLASS-A": 65, "66.CNTT-1": 66}
+
+
+def test_class_program_name_is_vietnamese_only(tmp_path):
+    service = _service_with_units_and_program(tmp_path)
+    graph = service._graph()
+    graph.set((BASE["CTDT_A"], BASE.programName, Literal("Công nghệ thông tin đặc biệt (Special Information Technology Programme)")))
+    graph.set((BASE["CTDT_B"], BASE.programName, Literal("Công nghệ thông tin (Công nghệ phần mềm, Hệ thống thông tin)")))
+    service.create_class("admin", "70.CLC-1", "KhoaCNTT", 69); service.create_class("admin", "70.IT-1", "KhoaCNTT", 69)
+    service.apply_program_to_class("admin", "CTDT_A", "70.CLC-1"); service.apply_program_to_class("admin", "CTDT_B", "70.IT-1")
+    assert service.class_program_name("70.CLC-1") == "Công nghệ thông tin đặc biệt"
+    assert service.class_program_name("70.IT-1") == "Công nghệ thông tin (Công nghệ phần mềm, Hệ thống thông tin)"
+    assert service.class_program_name("70.NONE-1") is None
