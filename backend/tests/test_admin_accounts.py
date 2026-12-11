@@ -99,7 +99,7 @@ def test_staff_accounts_create_list_and_lock(monkeypatch, service):
     assert made.get_json()["data"]["password"] == "123456789"  # luôn là mật khẩu mặc định, bỏ qua mật khẩu client gửi
     stored = {a["username"]: a for a in json.loads(service.accounts_path.read_text(encoding="utf-8"))["accounts"]}
     assert stored["PDT01"]["role"] == "training_office" and check_password_hash(stored["PDT01"]["password_hash"], "123456789")
-    assert client.post("/api/admin/staff-accounts/advisor", json={"username": "pdt01", "name": "X"}).status_code == 409
+    assert client.post("/api/admin/staff-accounts/advisor", json={"unit_id": "KhoaCNTT", "username": "pdt01", "name": "X"}).status_code == 409
     assert client.post("/api/admin/staff-accounts/admin", json={"username": "evil", "name": "X"}).status_code == 400
     assert client.put("/api/admin/student-accounts/CV01/status", json={"status": "disabled"}).status_code == 200
 
@@ -152,7 +152,7 @@ def test_account_info_is_read_only_and_never_exposes_password(monkeypatch, servi
 def test_only_admin_can_create_accounts(monkeypatch, service):
     for role in ("student", "advisor", "training_office"):
         client = _client(role, monkeypatch, service)
-        assert client.post("/api/admin/staff-accounts/advisor", json={"username": "CV99", "name": "X"}).status_code == 403
+        assert client.post("/api/admin/staff-accounts/advisor", json={"unit_id": "KhoaCNTT", "username": "CV99", "name": "X"}).status_code == 403
         assert client.post("/api/admin/student-accounts", json={"all_missing": True}).status_code == 403
 
 
@@ -196,10 +196,27 @@ def test_admin_adds_student_with_default_password(monkeypatch, service, tmp_path
 def test_new_account_code_and_name_are_validated(monkeypatch, service):
     client = _client("admin", monkeypatch, service)
     for bad_code in ("CV 01", "CV_01", "CV-01", "CV@1", "ab"):
-        r = client.post("/api/admin/staff-accounts/advisor", json={"username": bad_code, "name": "Nguyễn Văn A"})
+        r = client.post("/api/admin/staff-accounts/advisor", json={"unit_id": "KhoaCNTT", "username": bad_code, "name": "Nguyễn Văn A"})
         assert r.status_code == 400 and r.get_json()["error"] == "INVALID_USERNAME", bad_code
-    for bad_name in ("Nguyen Van 2", "An <b>", "An_Binh", "An@", "   "):
-        r = client.post("/api/admin/staff-accounts/advisor", json={"username": "CV77", "name": bad_name})
+    for bad_name in ("An <b>", "An_Binh", "An@", "   "):
+        r = client.post("/api/admin/staff-accounts/advisor", json={"unit_id": "KhoaCNTT", "username": "CV77", "name": bad_name})
         assert r.status_code == 400 and r.get_json()["error"] == "INVALID_NAME", bad_name
-    ok = client.post("/api/admin/staff-accounts/advisor", json={"username": "CV77", "name": "  Nguyễn   Thị  Ánh "})
+    ok = client.post("/api/admin/staff-accounts/advisor", json={"unit_id": "KhoaCNTT", "username": "CV77", "name": "  Nguyễn   Thị  Ánh "})
     assert ok.status_code == 201 and ok.get_json()["data"]["name"] == "Nguyễn Thị Ánh"
+
+
+
+def test_advisor_account_requires_valid_unit(monkeypatch, service):
+    client = _client("admin", monkeypatch, service)
+    r = client.post("/api/admin/staff-accounts/advisor", json={"username": "CV88", "name": "An"})
+    assert r.status_code == 400 and r.get_json()["error"] == "UNIT_REQUIRED"
+    for bad in ("KhoaCoKhi", "TrungTamTDTT", "Khong"):  # khoa trực thuộc trường, trung tâm, không tồn tại
+        r = client.post("/api/admin/staff-accounts/advisor", json={"username": "CV88", "name": "An", "unit_id": bad})
+        assert r.status_code == 400 and r.get_json()["error"] == "UNIT_NOT_FOUND", bad
+    ok = client.post("/api/admin/staff-accounts/advisor", json={"username": "CV88", "name": "An", "unit_id": "KhoaCNTT"})
+    assert ok.status_code == 201
+    row = next(a for a in client.get("/api/admin/staff-accounts/advisor").get_json()["data"]["accounts"] if a["username"] == "CV88")
+    assert row["unit"]["name"] == "Khoa Công nghệ Thông tin"
+    assert client.get("/api/admin/accounts/CV88").get_json()["data"]["unit"]["id"] == "KhoaCNTT"
+    # Phòng đào tạo không cần đơn vị
+    assert client.post("/api/admin/staff-accounts/training_office", json={"username": "PDT88", "name": "An"}).status_code == 201

@@ -102,13 +102,13 @@
   <section class="toh-students">
     <div class="toh-students__head"><h2>Danh sách lớp hành chính</h2><p data-cl-summary>Đang tải...</p></div>
     <div class="toh-toolbar">
-      <input type="search" data-cl-search placeholder="Tìm theo mã lớp, khoa/trường hoặc chương trình..." autocomplete="off">
+      <input type="search" data-cl-search placeholder="Tìm theo mã lớp, khóa, khoa/trường hoặc chương trình..." autocomplete="off">
       <span class="toh-toolbar__spacer"></span>
       <button type="button" class="toh-tbtn toh-tbtn--primary" data-cl-add><i data-lucide="plus"></i> Thêm lớp</button>
     </div>
     <div class="toh-tablewrap ui-table-wrap"><div class="ui-table-scroll">
       <table class="ui-table">
-        <thead><tr><th>Mã lớp</th><th>Khoa/Trường quản lý</th><th>Chương trình đào tạo</th><th>Số SV</th><th style="width:150px;text-align:center">Thao tác</th></tr></thead>
+        <thead><tr><th>Mã lớp</th><th>Khóa</th><th>Khoa/Trường quản lý</th><th>Chương trình đào tạo</th><th>Số SV</th><th style="width:150px;text-align:center">Thao tác</th></tr></thead>
         <tbody data-cl-rows></tbody>
       </table>
     </div></div>
@@ -123,7 +123,7 @@
     </div>
     <div class="toh-tablewrap ui-table-wrap"><div class="ui-table-scroll">
       <table class="ui-table">
-        <thead><tr><th>Mã đăng nhập</th><th>Họ tên</th><th>Trạng thái</th><th style="width:130px;text-align:center">Thao tác</th></tr></thead>
+        <thead><tr><th>Mã đăng nhập</th><th>Họ tên</th>{% if staff_role == 'advisor' %}<th>Đơn vị</th>{% endif %}<th>Trạng thái</th><th style="width:130px;text-align:center">Thao tác</th></tr></thead>
         <tbody data-sf-rows></tbody>
       </table>
     </div></div>
@@ -132,6 +132,6 @@
 {% endif %}
 </section>
 {% if section != 'home' %}
-<script defer src="{{ url_for('static', filename='js/admin/accounts.js', v='17') }}"></script>
+<script defer src="{{ url_for('static', filename='js/admin/accounts.js', v='21') }}"></script>
 {% endif %}
 {% endblock %}

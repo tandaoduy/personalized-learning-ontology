@@ -5719,5 +5719,15 @@
       "students_updated": 0,
       "previous_program_id": null
     }
+  },
+  {
+    "at": "2026-12-11T08:11:19.472672+00:00",
+    "actor": "admin",
+    "action": "class_updated",
+    "payload": {
+      "academic_class": "65.CNTT-1",
+      "unit_id": "KhoaCNTT",
+      "cohort": 65
+    }
   }
 ]

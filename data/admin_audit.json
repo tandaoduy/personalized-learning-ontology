@@ -1,0 +1,25 @@
+[
+  {
+    "at": "2026-12-11T08:27:47.161562+00:00",
+    "actor": "admin",
+    "action": "student_accounts_created",
+    "payload": {
+      "created": [
+        "SV365"
+      ],
+      "skipped": [],
+      "mode": "fixed"
+    }
+  },
+  {
+    "at": "2026-12-11T08:41:47.105235+00:00",
+    "actor": "admin",
+    "action": "staff_account_created",
+    "payload": {
+      "username": "cv53",
+      "role": "advisor",
+      "mode": "fixed",
+      "unit_id": "KhoaCNTT"
+    }
+  }
+]

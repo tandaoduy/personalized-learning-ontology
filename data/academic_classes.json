@@ -3,7 +3,8 @@
     "academic_class": "65.CNTT-1",
     "created_by": "admin",
     "created_at": "2026-12-11T02:43:19.939130+00:00",
-    "unit_id": "KhoaCNTT"
+    "unit_id": "KhoaCNTT",
+    "cohort": 65
   },
   {
     "academic_class": "65.CNTT-2",

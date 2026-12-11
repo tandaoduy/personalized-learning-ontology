@@ -71,13 +71,21 @@ def set_status(student_id):
         return jsonify(success=False, error=str(exc)), 404 if str(exc) == "ACCOUNT_NOT_FOUND" else 400
 
 
+def _units() -> list[dict]:
+    """Khoa/trường cấp 1, kèm số màu badge cố định theo thứ tự."""
+    return [{**u, "color": i} for i, u in enumerate(current_app.training_office_service.class_unit_options())]
+
+
 @bp.get("/staff-accounts/<role>")
 def list_staff(role):
     if session.get("role") != "admin": return _deny()
     try:
-        return jsonify(success=True, data=_service().list_staff(role))
+        data = _service().list_staff(role)
     except ValueError as exc:
         return jsonify(success=False, error=str(exc)), 400
+    units = {u["id"]: u for u in _units()}
+    for row in data["accounts"]: row["unit"] = units.get(row.get("unit_id"))
+    return jsonify(success=True, data={**data, "units": list(units.values())})
 
 
 @bp.post("/staff-accounts/<role>")
@@ -86,9 +94,14 @@ def create_staff(role):
     from backend.app.services.admin_account_service import DEFAULT_PASSWORD
     if session.get("role") != "admin": return _deny()
     body = request.get_json(silent=True) or {}
+    unit_id = None
+    if role == "advisor":  # cố vấn thuộc một khoa/trường quản lý
+        unit_id = str(body.get("unit_id") or "").strip()
+        if not unit_id: return jsonify(success=False, error="UNIT_REQUIRED"), 400
+        if unit_id not in {u["id"] for u in _units()}: return jsonify(success=False, error="UNIT_NOT_FOUND"), 400
     try:
         result = _service().create_staff_account(session["username"], role, body.get("username"), body.get("name"),
-                                                 "fixed", DEFAULT_PASSWORD)
+                                                 "fixed", DEFAULT_PASSWORD, unit_id)
     except ValueError as exc:
         return jsonify(success=False, error=str(exc)), 409 if str(exc) == "ACCOUNT_EXISTS" else 400
     return jsonify(success=True, data=result), 201
@@ -115,6 +128,7 @@ def account_info(username):
                            "current_semester": record.get("current_semester"),
                            "gpa": record.get("gpa_accumulated"), "credits": record.get("total_credits_accumulated")}
     elif info["role"] == "advisor":
+        info["unit"] = next((u for u in _units() if u["id"] == info.get("unit_id")), None)
         classes = sorted(r.get("academic_class") for r in current_app.training_office_service.assignments()
                          if str(r.get("advisor_username", "")).lower() == str(username).lower())
         info["profile"] = {"classes": classes}
@@ -126,7 +140,8 @@ def list_classes():
     if session.get("role") != "admin": return _deny()
     service = current_app.training_office_service
     return jsonify(success=True, data={"classes": service.list_classes(current_app.student_data_service),
-                                       "units": service.class_unit_options()})
+                                       "units": service.class_unit_options(),
+                                       "cohorts": list(range(service.max_cohort(), 59, -1))})
 
 
 @bp.post("/classes")
@@ -135,7 +150,8 @@ def create_class():
     if session.get("role") != "admin": return _deny()
     body = request.get_json(silent=True) or {}
     try:
-        record = current_app.training_office_service.create_class(session["username"], body.get("academic_class"), body.get("unit_id"))
+        record = current_app.training_office_service.create_class(session["username"], body.get("academic_class"), body.get("unit_id"),
+                                                                  body.get("cohort") if body.get("cohort") not in (None, "") else "")
     except ValueError as exc:
         return jsonify(success=False, error=str(exc)), 409 if str(exc) == "CLASS_EXISTS" else 400
     return jsonify(success=True, data=record), 201
@@ -157,7 +173,7 @@ def update_class(academic_class):
     if session.get("role") != "admin": return _deny()
     body = request.get_json(silent=True) or {}
     try:
-        record = current_app.training_office_service.update_class(session["username"], current_app.student_data_service, academic_class, body.get("unit_id"))
+        record = current_app.training_office_service.update_class(session["username"], current_app.student_data_service, academic_class, body.get("unit_id"), body.get("cohort"))
     except ValueError as exc:
         return jsonify(success=False, error=str(exc)), 404 if str(exc) == "CLASS_NOT_FOUND" else 400
     return jsonify(success=True, data=record)

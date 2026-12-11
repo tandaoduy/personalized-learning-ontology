@@ -1436,6 +1436,23 @@ class TrainingOfficeService:
 
     def class_registry(self) -> list[dict]: return self._json(self.class_registry_path, [])
 
+    COHORT_OFFSET = 1958  # năm nhập học 2023 ↔ khóa 65
+
+    @classmethod
+    def max_cohort(cls) -> int: return datetime.now().year - cls.COHORT_OFFSET + 1
+
+    @classmethod
+    def _check_cohort(cls, cohort) -> int:
+        try: value = int(str(cohort).strip())
+        except (TypeError, ValueError): raise ValueError("INVALID_COHORT")
+        if not 50 <= value <= cls.max_cohort(): raise ValueError("INVALID_COHORT")
+        return value
+
+    @staticmethod
+    def _cohort_from_code(code: str) -> int | None:
+        match = re.match(r"(\d{2})\.", code)
+        return int(match.group(1)) if match else None
+
     def _class_program(self, graph: Graph, academic_class: str) -> dict | None:
         node = BASE["Class_" + re.sub(r"[^A-Za-z0-9]", "_", academic_class)]
         program = graph.value(node, BASE.followsTrainingProgram)
@@ -1454,7 +1471,9 @@ class TrainingOfficeService:
             reg = registered.get(code)
             unit = self._unit_info(graph, BASE["Unit_" + reg["unit_id"]]) if reg else None
             if unit: unit["color"] = color.get(unit["id"], 0)  # mỗi khoa/trường một màu badge cố định
+            cohort = reg.get("cohort") if reg else None
             rows.append({"academic_class": code, "unit": unit, "registered": reg is not None,
+                         "cohort": cohort if cohort is not None else self._cohort_from_code(code),
                          "locked": bool(reg and reg.get("locked")),
                          "student_count": counts.get(code, 0), "program": self._class_program(graph, code),
                          "created_at": reg.get("created_at") if reg else None})
@@ -1464,7 +1483,7 @@ class TrainingOfficeService:
         code = str(academic_class or "").strip()
         return any(row["academic_class"] == code for row in self.list_classes(student_service))
 
-    def create_class(self, actor: str, academic_class: str, unit_id: str) -> dict:
+    def create_class(self, actor: str, academic_class: str, unit_id: str, cohort=None) -> dict:
         code = str(academic_class or "").strip()
         if code == self.UNASSIGNED_CLASS or not self.CLASS_PATTERN.fullmatch(code): raise ValueError("INVALID_CLASS_CODE")
         graph = self._graph(); unit_id = str(unit_id or "").strip()
@@ -1475,7 +1494,9 @@ class TrainingOfficeService:
             raise ValueError("UNIT_NOT_ALLOWED")
         rows = self.class_registry()
         if any(row["academic_class"].lower() == code.lower() for row in rows): raise ValueError("CLASS_EXISTS")
-        record = {"academic_class": code, "unit_id": unit_id, "created_by": actor,
+        cohort = self._check_cohort(cohort) if cohort not in (None, "") else self._cohort_from_code(code)
+        if cohort is None: raise ValueError("COHORT_REQUIRED")
+        record = {"academic_class": code, "unit_id": unit_id, "cohort": cohort, "created_by": actor,
                   "created_at": datetime.now(timezone.utc).isoformat()}
         rows.append(record); self._write_json(self.class_registry_path, rows)
         self._audit(actor, "class_created", record)
@@ -1490,15 +1511,19 @@ class TrainingOfficeService:
             raise ValueError("UNIT_NOT_ALLOWED")
         return unit_id
 
-    def update_class(self, actor: str, student_service, academic_class: str, unit_id: str) -> dict:
-        """Đổi khoa/trường quản lý; với lớp cũ chưa đăng ký thì đăng ký lớp kèm đơn vị."""
+    def update_class(self, actor: str, student_service, academic_class: str, unit_id: str, cohort=None) -> dict:
+        """Đổi khoa/trường và khóa; với lớp cũ chưa đăng ký thì đăng ký lớp kèm đơn vị."""
         code = str(academic_class or "").strip(); unit_id = self._class_unit(unit_id)
+        cohort = self._check_cohort(cohort) if cohort not in (None, "") else None
         if not self.class_exists(student_service, code): raise ValueError("CLASS_NOT_FOUND")
         rows = self.class_registry(); row = next((r for r in rows if r["academic_class"] == code), None)
         if row is None:
             row = {"academic_class": code, "created_by": actor, "created_at": datetime.now(timezone.utc).isoformat()}; rows.append(row)
         row["unit_id"] = unit_id
-        self._write_json(self.class_registry_path, rows); self._audit(actor, "class_updated", {"academic_class": code, "unit_id": unit_id})
+        if cohort is not None: row["cohort"] = cohort
+        elif row.get("cohort") is None and self._cohort_from_code(code) is not None: row["cohort"] = self._cohort_from_code(code)
+        self._write_json(self.class_registry_path, rows)
+        self._audit(actor, "class_updated", {"academic_class": code, "unit_id": unit_id, "cohort": row.get("cohort")})
         return row
 
     def set_class_locked(self, actor: str, academic_class: str, locked: bool) -> dict:

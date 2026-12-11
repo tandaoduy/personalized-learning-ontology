@@ -232,3 +232,17 @@ def test_class_units_are_top_level_faculty_or_school_only(tmp_path):
     assert not ids & {"KhoaCoKhi", "BoMonToan", "TrungTamTDTT"}
     with pytest.raises(ValueError, match="UNIT_NOT_ALLOWED"):
         service.create_class("admin", "70.CK-1", "KhoaCoKhi")
+
+
+def test_class_has_cohort(tmp_path):
+    service = _service_with_units_and_program(tmp_path)
+    year_cohort = service.max_cohort() - 1
+    record = service.create_class("admin", "CLASS-A", "KhoaCNTT", year_cohort)
+    assert record["cohort"] == year_cohort
+    assert service.create_class("admin", "66.CNTT-1", "KhoaCNTT")["cohort"] == 66  # suy ra từ mã lớp
+    with pytest.raises(ValueError, match="INVALID_COHORT"):
+        service.create_class("admin", "CLASS-B", "KhoaCNTT", 999)
+    with pytest.raises(ValueError, match="COHORT_REQUIRED"):
+        service.create_class("admin", "CLASS-C", "KhoaCNTT")
+    assert service.update_class("admin", _NoStudents(), "CLASS-A", "KhoaCNTT", 65)["cohort"] == 65
+    assert {r["academic_class"]: r["cohort"] for r in service.list_classes(_NoStudents())} == {"CLASS-A": 65, "66.CNTT-1": 66}

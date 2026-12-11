@@ -16,11 +16,11 @@ CODE_PATTERN = re.compile(r"^[A-Za-z0-9]{3,64}$")  # mã tạo mới: chỉ ch�
 
 
 def clean_person_name(value) -> str | None:
-    """Họ tên chỉ gồm chữ (có dấu) và khoảng trắng; trả về None nếu không hợp lệ."""
+    """Họ tên chỉ gồm chữ (có dấu), số và khoảng trắng; trả về None nếu không hợp lệ."""
     import unicodedata
     name = re.sub(r"\s+", " ", unicodedata.normalize("NFC", str(value or "")).strip())
     if not name or len(name) > 120: return None
-    return name if all(ch.isalpha() or ch == " " for ch in name) else None
+    return name if all(ch.isalnum() or ch == " " for ch in name) else None
 MIN_PASSWORD_LENGTH, MAX_PASSWORD_LENGTH = 8, 256
 MAX_BATCH = 500
 DEFAULT_PASSWORD = "123456789"  # mật khẩu mặc định của tài khoản sinh viên mới do admin tạo
@@ -127,17 +127,18 @@ class AdminAccountService:
         return {"username": account.get("username"), "role": account.get("role"),
                 "name": account.get("display_name") or account.get("full_name") or account.get("username"),
                 "status": account.get("status") or "approved",
-                "created_at": account.get("created_at"), "created_by": account.get("created_by")}
+                "created_at": account.get("created_at"), "created_by": account.get("created_by"), "unit_id": account.get("unit_id")}
 
     def list_staff(self, role: str) -> dict:
         if role not in STAFF_ROLES: raise ValueError("INVALID_ROLE")
         accounts = [a for a in self._read(self.accounts_path, {"accounts": []}).get("accounts", []) if a.get("role") == role]
         rows = [{"username": a.get("username"), "name": a.get("display_name") or a.get("full_name") or a.get("username"),
-                 "status": a.get("status") or "approved", "created_at": a.get("created_at")} for a in accounts]
+                 "status": a.get("status") or "approved", "created_at": a.get("created_at"), "unit_id": a.get("unit_id")} for a in accounts]
         rows.sort(key=lambda r: str(r["username"]).lower())
         return {"accounts": rows, "summary": {"total": len(rows), "disabled": sum(r["status"] == "disabled" for r in rows)}}
 
-    def create_staff_account(self, actor: str, role: str, username: str, name: str, mode: str, fixed_password: str | None = None) -> dict:
+    def create_staff_account(self, actor: str, role: str, username: str, name: str, mode: str, fixed_password: str | None = None,
+                             unit_id: str | None = None) -> dict:
         if role not in STAFF_ROLES: raise ValueError("INVALID_ROLE")
         username = str(username or "").strip()
         if not CODE_PATTERN.fullmatch(username): raise ValueError("INVALID_USERNAME")
@@ -152,9 +153,10 @@ class AdminAccountService:
             accounts.append({
                 "username": username, "password_hash": generate_password_hash(password), "role": role,
                 "display_name": name, "full_name": name, "status": "approved",
-                "created_at": datetime.now().isoformat(timespec="seconds"), "created_by": actor})
+                "created_at": datetime.now().isoformat(timespec="seconds"), "created_by": actor,
+                **({"unit_id": unit_id} if unit_id else {})})
             self._write(self.accounts_path, data)
-        self._audit(actor, "staff_account_created", {"username": username, "role": role, "mode": mode})
+        self._audit(actor, "staff_account_created", {"username": username, "role": role, "mode": mode, "unit_id": unit_id})
         return {"username": username, "name": name, "role": role, "password": password}
 
     def set_status(self, actor: str, student_id: str, status: str) -> dict:

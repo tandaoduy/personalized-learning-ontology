@@ -4078,6 +4078,27 @@
       "display_name": "Quản trị viên",
       "full_name": "Quản trị viên",
       "status": "approved"
+    },
+    {
+      "username": "SV365",
+      "password_hash": "scrypt:32768:8:1$FhzKtv9dsAeU8lM2$5e36676dab3a7803326dca8885b9956966caaf720964f7756f522a378ef21b9c7d356e4e3a3da966f9ce1b11077e6f86da0444a535a66c1623c167fe25f92f01",
+      "role": "student",
+      "display_name": "Sinh vên 365",
+      "full_name": "Sinh vên 365",
+      "status": "approved",
+      "created_at": "2026-12-11T15:27:47",
+      "created_by": "admin"
+    },
+    {
+      "username": "cv53",
+      "password_hash": "scrypt:32768:8:1$6xZHapUOCHqIlwkn$d679965f32d97f8a09eecf7af14cc445e50285cb993a4a99c90a7b2763c3358f0458c8377a7561417ebcb077c68cd74efc2cfec7ef4a5c8bea245b0acf062904",
+      "role": "advisor",
+      "display_name": "Cố vấn 53",
+      "full_name": "Cố vấn 53",
+      "status": "approved",
+      "created_at": "2026-12-11T15:41:47",
+      "created_by": "admin",
+      "unit_id": "KhoaCNTT"
     }
   ]
 }
