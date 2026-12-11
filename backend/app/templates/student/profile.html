@@ -31,34 +31,20 @@
                 </label>
                 <label class="learning-field">
                     <span>Khóa</span>
-                    <select id="yearAdmitted" name="year_admitted">
-                        <option value="">Chọn khóa</option>
-                        {% for cohort in cohorts %}
-                            <option value="{{ cohort.year_admitted }}">{{ cohort.label or cohort.code }} - {{ cohort.year_admitted }}</option>
-                        {% endfor %}
-                    </select>
+                    <input id="cohortView" type="text" readonly>
+                    <input id="yearAdmitted" name="year_admitted" type="hidden">
                     <small></small>
                 </label>
                 <label class="learning-field">
                     <span>Lớp hành chính</span>
-                    <select id="academicClass" name="academic_class">
-                        <option value="">Chọn khóa trước</option>
-                    </select>
+                    <input id="classView" type="text" value="{{ class_name }}" placeholder="Chưa được xếp lớp" readonly>
+                    <input id="academicClass" name="academic_class" type="hidden" value="{{ class_name }}">
                     <small></small>
                 </label>
-                <label class="learning-field">
-                    <span>Ngành</span>
-                    <select id="major" name="major">
-                        <option value="Công Nghệ Thông Tin">Công Nghệ Thông Tin</option>
-                        <option value="Khoa học máy tính">Khoa học máy tính</option>
-                    </select>
-                    <small></small>
-                </label>
-                <label class="learning-field">
-                    <span>Chuyên ngành</span>
-                    <select id="specialization" name="specialization">
-                        <option value="Chưa chọn chuyên ngành">Chưa chọn chuyên ngành</option>
-                    </select>
+                <label class="learning-field learning-field--wide">
+                    <span>Ngành (theo chương trình đào tạo của lớp)</span>
+                    <input id="programView" type="text" value="{{ program_name }}" readonly>
+                    <input id="major" name="major" type="hidden">
                     <small></small>
                 </label>
                 <label class="learning-field">
@@ -72,6 +58,13 @@
                         <option value="đúng hạn">Đúng hạn</option>
 
                         <option value="học vượt">Học vượt</option>
+                    </select>
+                    <small></small>
+                </label>
+                <label class="learning-field" id="specializationField" hidden>
+                    <span>Chuyên ngành</span>
+                    <select id="specialization" name="specialization">
+                        <option value="Chưa chọn chuyên ngành">Chưa chọn chuyên ngành</option>
                     </select>
                     <small></small>
                 </label>
@@ -161,9 +154,12 @@
     </dialog>
 </section>
 
-<link rel="stylesheet" href="{{ url_for('static', filename='css/student/profile.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/student/profile.css', v='2') }}">
+    <script id="profileConfig" type="application/json">
+        {{ {"specializations": specializations | default([]), "fromSemester": specialization_from_semester | default(4)} | tojson | safe }}
+    </script>
     <script id="initialCohortsData" type="application/json">
         {{ cohorts | tojson | safe }}
     </script>
-<script src="{{ url_for('static', filename='js/student/profile.js') }}"></script>
+<script src="{{ url_for('static', filename='js/student/profile.js', v='3') }}"></script>
 {% endblock %}

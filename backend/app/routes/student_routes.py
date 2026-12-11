@@ -181,6 +181,12 @@ def update_student(student_id: str):
             }), 500
 
         current_app.logger.info("Yêu cầu cập nhật sinh viên")
+        if session.get("role") == "student":
+            # Sinh viên chỉ tự sửa học kỳ hiện tại, mục tiêu học tập (và chuyên ngành khi đã đến kỳ chọn).
+            from backend.app.services.student_profile_policy import lock_student_payload, program_specializations
+            existing = current_app.student_data_service.get_student(student_id)
+            if existing is not None:
+                payload = lock_student_payload(payload, existing, program_specializations(engine, existing))
         course_catalog = _get_course_catalog(engine)
         specialization_options = _get_specializations(engine)
         student = current_app.student_data_service.update_student(

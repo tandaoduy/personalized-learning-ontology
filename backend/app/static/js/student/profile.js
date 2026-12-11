@@ -34,23 +34,19 @@
     const FAIL_STATUS = "Chưa đạt";
     const NO_GRADE_STATUSES = new Set(["Miễn", "Không tính điểm", "Đạt"]);
 
-    const specializationByMajor = {
-        "Công Nghệ Thông Tin": [
-            "Công nghệ phần mềm",
-            "Hệ Thống Thông Tin",
-            "Truyền thông và Mạng máy tính",
-        ],
-        "Khoa học máy tính": [
-            "Trí tuệ nhân tạo",
-            "Khoa học dữ liệu",
-        ],
-    };
+    // Chuyên ngành chỉ lấy từ CTĐT của lớp hành chính (server cấp) và chỉ mở khi đến kỳ chọn chuyên ngành.
+    let profileConfig = { specializations: [], fromSemester: 4 };
+    try {
+        profileConfig = { ...profileConfig, ...JSON.parse(document.getElementById("profileConfig")?.textContent || "{}") };
+    } catch (_) {}
+    const COHORT_OFFSET = 1958; // năm nhập học 2023 ↔ khóa 65
 
     init();
 
     async function init() {
         bindEvents();
         updateSpecializationOptions();
+        applySpecializationRule();
         renderSemesterOptions();
         restoreCachedProfile();
         await Promise.all([loadCohorts(), loadStudentProfile()]);
@@ -72,10 +68,6 @@
     }
 
     function bindEvents() {
-        document.getElementById("major")?.addEventListener("change", () => {
-            updateSpecializationOptions();
-            applySpecializationRule();
-        });
         document.getElementById("currentSemester")?.addEventListener("input", () => {
             applySpecializationRule();
         });
@@ -83,11 +75,6 @@
             applySpecializationRule();
         });
         document.getElementById("specialization")?.addEventListener("change", applySpecializationRule);
-        document.getElementById("yearAdmitted")?.addEventListener("change", () => {
-            updateAcademicClassOptions();
-            renderSemesterOptions();
-            updateAttemptPreview();
-        });
 
         addCourseAttemptBtn?.addEventListener("click", openAttemptModal);
         document.getElementById("closeCourseAttemptModal")?.addEventListener("click", closeAttemptModal);
@@ -120,71 +107,20 @@
     }
 
     async function loadCohorts() {
-        const yearSelect = document.getElementById("yearAdmitted");
-        if (!yearSelect) return;
-
-        try {
-            const cohortsDataEl = document.getElementById("initialCohortsData");
-            if (cohortsDataEl) {
-                window.INITIAL_COHORTS = JSON.parse(cohortsDataEl.textContent);
-            }
-
-            if (window.INITIAL_COHORTS) {
-                cohorts = window.INITIAL_COHORTS;
-            } else {
-                const response = await fetch("/api/students/cohorts");
-                const result = await response.json();
-                if (!result.success) throw new Error(result.error || "Không thể tải danh sách khóa.");
-                cohorts = Array.isArray(result.data) ? result.data : [];
-            }
-            
-            // If yearSelect still has 'Đang tải khóa...' or no valid options (fallback)
-            if (yearSelect.options.length <= 1) {
-                yearSelect.innerHTML = [
-                    `<option value="">Chọn khóa</option>`,
-                    ...cohorts
-                        .filter((cohort) => cohort.year_admitted)
-                        .map((cohort) => {
-                            const label = `${cohort.label || cohort.code} - ${cohort.year_admitted}`;
-                            return `<option value="${escapeHtml(cohort.year_admitted)}">${escapeHtml(label)}</option>`;
-                        }),
-                ].join("");
-            }
-            updateAcademicClassOptions();
-        } catch (error) {
-            cohorts = [];
-            yearSelect.innerHTML = `<option value="">Chọn khóa</option>`;
-            updateAcademicClassOptions();
-            showAlert(error.message, "error");
-        }
+        // Khóa, lớp và ngành chỉ hiển thị (do quản trị viên / Phòng đào tạo quản lý); không cần danh sách chọn.
     }
 
     function updateAcademicClassOptions(selectedValue = "") {
-        const classSelect = document.getElementById("academicClass");
-        const yearSelect = document.getElementById("yearAdmitted");
-        if (!classSelect || !yearSelect) return;
-        if (selectedValue) pendingAcademicClass = selectedValue;
+        if (selectedValue) setValue("academicClass", selectedValue);
+        const classCode = document.getElementById("academicClass")?.value || "";
+        const view = document.getElementById("classView");
+        if (view && classCode) view.value = classCode;
+    }
 
-        const selectedYear = Number(yearSelect.value);
-        if (!selectedYear) {
-            classSelect.innerHTML = `<option value="">Chọn khóa trước</option>`;
-            return;
-        }
-
-        const cohort = cohorts.find((item) => Number(item.year_admitted) === selectedYear);
-        const classes = Array.isArray(cohort?.academic_classes) ? cohort.academic_classes : [];
-        if (!classes.length) {
-            classSelect.innerHTML = `<option value="">Chưa có lớp trong ontology</option>`;
-            return;
-        }
-
-        classSelect.innerHTML = [
-            `<option value="">Chọn lớp hành chính</option>`,
-            ...classes.map((classCode) => `<option value="${escapeHtml(classCode)}">${escapeHtml(classCode)}</option>`),
-        ].join("");
-
-        const targetValue = selectedValue || pendingAcademicClass;
-        if (targetValue && classes.includes(targetValue)) classSelect.value = targetValue;
+    function updateCohortView() {
+        const year = Number(document.getElementById("yearAdmitted")?.value || 0);
+        const view = document.getElementById("cohortView");
+        if (view) view.value = year ? `Khóa ${year - COHORT_OFFSET} - ${year}` : "";
     }
 
     async function loadCourseCatalog() {
@@ -276,6 +212,8 @@
         setValue("studentName", student.name);
         setValue("yearAdmitted", student.year_admitted);
         setValue("major", student.major);
+        updateCohortView();
+        renderSemesterOptions();
         updateSpecializationOptions(student.specialization);
         setValue("currentSemester", student.current_semester);
         setValue("studyGoal", student.study_goal);
@@ -322,47 +260,26 @@
     }
 
     function updateSpecializationOptions(selectedValue = "") {
-        const major = document.getElementById("major")?.value || "Công Nghệ Thông Tin";
-        const fallback = Object.entries(specializationByMajor).find(([majorName]) =>
-            normalizeSpecializationText(majorName) === normalizeSpecializationText(major)
-        )?.[1] || [];
-        renderSpecializationOptions(fallback, selectedValue);
-
-        const requestId = ++specializationRequestId;
-        fetch(`/api/students/specializations?major=${encodeURIComponent(major)}`)
-            .then((response) => response.json())
-            .then((result) => {
-                const currentMajor = document.getElementById("major")?.value || "";
-                if (
-                    requestId !== specializationRequestId
-                    || normalizeSpecializationText(currentMajor) !== normalizeSpecializationText(major)
-                    || !result.success
-                    || !Array.isArray(result.data)
-                ) return;
-
-                renderSpecializationOptions(result.data, selectedValue);
-            })
-            .catch((error) => {
-                console.warn("Không thể nạp chuyên ngành từ ontology:", error);
-            });
+        renderSpecializationOptions(profileConfig.specializations || [], selectedValue);
     }
 
-    function applySpecializationRule() {
+    function specializationOpen() {
         const currentSemester = Number(document.getElementById("currentSemester")?.value || 1);
+        return (profileConfig.specializations || []).length > 0 && currentSemester >= Number(profileConfig.fromSemester || 4);
+    }
+
+    // Ô chuyên ngành chỉ hiện khi CTĐT của lớp có chuyên ngành và sinh viên đã đến kỳ chọn.
+    function applySpecializationRule() {
+        const field = document.getElementById("specializationField");
         const specializationSelect = document.getElementById("specialization");
-        if (!specializationSelect) return;
+        if (!field || !specializationSelect) return;
 
-        if (currentSemester < 4) {
-            specializationSelect.value = NO_SPECIALIZATION;
-            specializationSelect.disabled = true;
-            specializationWarningShown = false;
-            return;
-        }
-
-        specializationSelect.disabled = false;
-        const shouldWarn = currentSemester >= 4 && specializationSelect.value === NO_SPECIALIZATION;
+        const open = specializationOpen();
+        field.hidden = !open;
+        specializationSelect.disabled = !open;
+        const shouldWarn = open && specializationSelect.value === NO_SPECIALIZATION;
         if (shouldWarn && !specializationWarningShown) {
-            window.UIComponents?.showAlert("Sinh viên từ học kỳ 4 cần chọn chuyên ngành.", {
+            window.UIComponents?.showAlert(`Sinh viên từ học kỳ ${profileConfig.fromSemester} cần chọn chuyên ngành.`, {
                 type: "warning",
                 duration: 6000,
             });
@@ -654,7 +571,8 @@
         if (!validatePayload(payload)) return;
 
         try {
-            const url = profileExists ? `/api/students/${encodeURIComponent(payload.student_id)}` : "/api/students";
+            // Dùng mã đăng nhập của phiên (không dùng giá trị ô hiển thị, có thể khác tiền tố) để không bị chặn quyền.
+            const url = profileExists ? `/api/students/${encodeURIComponent(studentId)}` : "/api/students";
             const response = await fetch(url, {
                 method: profileExists ? "PUT" : "POST",
                 headers: { "Content-Type": "application/json" },
@@ -702,10 +620,8 @@
         let isValid = true;
         [
             ["studentName", payload.name, "Vui lòng nhập họ và tên."],
-            ["academicClass", payload.academic_class, "Vui lòng nhập lớp hành chính."],
-            ["yearAdmitted", payload.year_admitted >= 2000 && payload.year_admitted <= 2030, "Vui lòng chọn khóa."],
             ["currentSemester", payload.current_semester >= 1 && payload.current_semester <= 8, "Học kỳ hiện tại phải từ 1 đến 8."],
-            ["specialization", payload.current_semester < 4 || payload.specialization !== NO_SPECIALIZATION, "Sinh viên từ học kỳ 4 cần chọn chuyên ngành."],
+            ["specialization", !specializationOpen() || payload.specialization !== NO_SPECIALIZATION, `Sinh viên từ học kỳ ${profileConfig.fromSemester} cần chọn chuyên ngành.`],
         ].forEach(([id, condition, message]) => {
             if (!condition) {
                 setFieldError(document.getElementById(id), message);

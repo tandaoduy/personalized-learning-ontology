@@ -83,7 +83,17 @@ def profile():
             if cohort.get("code") in {"K65", "K66", "K67"}
         ]
 
-    return render_template("student/profile.html", cohorts=cohorts_data)
+    from backend.app.services.student_profile_policy import SPECIALIZATION_FROM_SEMESTER, program_specializations
+    student = current_app.student_data_service.get_student(session.get("username", ""))
+    class_name = student.academic_class if student else ""
+    program_name = current_app.training_office_service.class_program_name(class_name) if class_name else None
+    return render_template(
+        "student/profile.html", cohorts=cohorts_data,
+        class_name=class_name if class_name and class_name != "Chưa xếp lớp" else "",
+        program_name=program_name or (student.major if student else ""),
+        specializations=program_specializations(engine, student) if engine else [],
+        specialization_from_semester=SPECIALIZATION_FROM_SEMESTER,
+    )
 
 
 def _academic_term(year_admitted, program_semester):
