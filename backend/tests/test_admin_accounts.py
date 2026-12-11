@@ -168,6 +168,11 @@ def test_admin_adds_student_with_default_password(monkeypatch, service, tmp_path
     monkeypatch.setattr(admin_routes, "_students", lambda: [{"student_id": r["student_id"], "name": r["name"], "academic_class": r["academic_class"]}
                                                            for r in json.loads(source.read_text(encoding="utf-8"))])
 
+    # Lớp phải do quản trị viên tạo trước ("Quản lý lớp hành chính"); lớp chưa tạo bị từ chối.
+    unregistered = client.post("/api/admin/students", json={"student_id": "sv900", "name": "Chi", "academic_class": "66.B-1", "major": "Khoa học máy tính", "year_admitted": 2024})
+    assert unregistered.status_code == 400 and unregistered.get_json()["error"] == "CLASS_NOT_FOUND"
+    monkeypatch.setattr(app.training_office_service, "class_exists", lambda _students, code: code == "66.B-1")
+
     made = client.post("/api/admin/students", json={"student_id": "sv900", "name": "Chi", "academic_class": "66.B-1", "major": "Khoa học máy tính", "year_admitted": 2024})
     assert made.status_code == 201 and made.get_json()["data"]["password"] == "123456789"
     assert made.get_json()["data"]["cohort"] == 66

@@ -279,6 +279,7 @@ def create_app():
         "students": ("Tài khoản sinh viên", "Tạo tài khoản đăng nhập cho sinh viên, xem thông tin, khóa hoặc mở khóa."),
         "advisors": ("Cố vấn học tập", "Tạo tài khoản cố vấn, xem thông tin, khóa hoặc mở khóa."),
         "training-office": ("Phòng đào tạo", "Tạo tài khoản Phòng đào tạo, xem thông tin, khóa hoặc mở khóa."),
+        "classes": ("Quản lý lớp hành chính", "Tạo lớp hành chính và chọn khoa/trường quản lý lớp."),
     }
 
     @app.route("/admin")
@@ -291,7 +292,8 @@ def create_app():
             "students": len(students),
             "advisors": service.list_staff("advisor")["summary"]["total"],
             "training_office": service.list_staff("training_office")["summary"]["total"],
-            "classes": len({s["academic_class"] for s in students} - {"Chưa xếp lớp", ""}),
+            "classes": len({s["academic_class"] for s in students} - {"Chưa xếp lớp", ""}
+                           | {r["academic_class"] for r in app.training_office_service.class_registry()}),
             "programs": len([p for p in app.training_office_service.list_programs() if not p["archived"]]),
         }
         return render_template("admin/dashboard.html", section="home", counts=counts)
@@ -311,7 +313,8 @@ def create_app():
         if session.get("role") != "training_office":
             return redirect(url_for("index"))
         students = app.student_data_service.get_all_students()
-        classes = {str(st.academic_class).strip() for st in students} - {"Chưa xếp lớp", ""}
+        classes = ({str(st.academic_class).strip() for st in students}
+                   | {r["academic_class"] for r in app.training_office_service.class_registry()}) - {"Chưa xếp lớp", ""}
         advised = {str(row.get("academic_class") or "").strip() for row in app.training_office_service.assignments()}
         home_stats = {
             "students": len(students),

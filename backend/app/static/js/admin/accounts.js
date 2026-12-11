@@ -23,6 +23,13 @@
     INVALID_USERNAME: 'Mã chỉ gồm chữ và số (3–64 ký tự), không có khoảng trắng hoặc ký tự đặc biệt.',
     NAME_REQUIRED: 'Vui lòng nhập họ và tên.',
     ACCOUNT_EXISTS: 'Mã đăng nhập này đã tồn tại.',
+    CLASS_EXISTS: 'Mã lớp này đã tồn tại.',
+    CLASS_NOT_FOUND: 'Lớp này chưa được tạo trong Quản lý lớp hành chính.',
+    CLASS_LOCKED: 'Lớp đang bị khóa, hãy mở khóa lớp trước.',
+    CLASS_HAS_STUDENTS: 'Lớp còn sinh viên, hãy chuyển sinh viên sang lớp khác trước khi xóa.',
+    UNIT_REQUIRED: 'Hãy chọn khoa/trường quản lý lớp.',
+    UNIT_NOT_FOUND: 'Không tìm thấy khoa/trường đã chọn.',
+    UNIT_NOT_ALLOWED: 'Lớp chỉ thuộc một khoa hoặc trường.',
   };
 
   async function api(path, options = {}) {
@@ -312,5 +319,115 @@
     load().catch((err) => { $('[data-sf-summary]').textContent = err.message; });
   }
 
-  if (root.dataset.section === 'students') initStudents(); else initStaff(root.dataset.staffRole);
+  // =============== Lớp hành chính ===============
+  function initClasses() {
+    const state = { classes: [], units: [] };
+    const UNIT_COLORS = 8; // khớp số lớp .toh-unit--N trong CSS
+    const unitBadge = (unit) => {
+      const index = state.units.findIndex((u) => u.id === unit.id);
+      const color = (index >= 0 ? index : [...unit.id].reduce((sum, ch) => sum + ch.charCodeAt(0), 0)) % UNIT_COLORS;
+      return `<span class="toh-unit toh-unit--${color}">${esc(unit.path)}</span>`;
+    };
+    function render() {
+      const query = $('[data-cl-search]').value.trim().toLowerCase();
+      const rows = state.classes.filter((c) => !query || [c.academic_class, c.unit?.path, c.program?.program_id, c.program?.name]
+        .some((v) => String(v ?? '').toLowerCase().includes(query)));
+      $('[data-cl-rows]').innerHTML = rows.map((c) => `<tr><td>${esc(c.academic_class)}${c.locked ? ' <span class="ui-badge ui-badge--danger ui-badge--dot">Đã khóa</span>' : ''}</td>
+        <td>${c.unit ? unitBadge(c.unit) : '<span class="ui-badge ui-badge--warning">Chưa có đơn vị</span>'}</td>
+        <td>${c.program ? esc(c.program.program_id + (c.program.name ? ' - ' + c.program.name : '')) : '<span class="ui-badge ui-badge--neutral">Chưa gán</span>'}</td>
+        <td>${c.student_count}</td>
+        <td class="ui-table__actions"><span class="toh-actions">${iconBtn('edit', c.academic_class, 'pencil', c.registered ? 'Sửa lớp' : 'Gán khoa/trường', 'toh-iconbtn--primary')}${c.registered ? (c.locked
+          ? iconBtn('unlock', c.academic_class, 'lock-open', 'Mở khóa lớp', 'toh-iconbtn--ok') : iconBtn('lock', c.academic_class, 'lock', 'Khóa lớp', 'toh-iconbtn--danger'))
+          + iconBtn('delete', c.academic_class, 'trash-2', 'Xóa lớp', 'toh-iconbtn--danger') : ''}</span></td></tr>`).join('')
+        || '<tr><td colspan="5" class="ui-table__empty">Chưa có lớp nào.</td></tr>';
+      $('[data-cl-summary]').textContent = `Hiển thị ${rows.length} / ${state.classes.length} lớp`;
+      icons();
+    }
+    async function load() { const data = await api('/classes'); state.classes = data.classes; state.units = data.units; render(); }
+
+    function openEdit(code) {
+      const current = state.classes.find((c) => c.academic_class === code);
+      const body = document.createElement('div');
+      body.className = 'toh-formgrid';
+      body.innerHTML = `
+        <label class="toh-field">Mã lớp<input value="${esc(code)}" disabled></label>
+        <label class="toh-field"><span>Khoa/Trường quản lý ${REQ}</span><select name="unit_id" required>
+          <option value="">Chọn khoa/trường</option>${state.units.map((u) => `<option value="${esc(u.id)}"${current?.unit?.id === u.id ? ' selected' : ''}>${esc(u.path)}</option>`).join('')}</select></label>
+        <p class="toh-formerr" data-err role="alert"></p>`;
+      window.UIDialogs.open({ title: 'Sửa lớp hành chính', body, actions: [
+        { label: 'Hủy', variant: 'outline' },
+        { label: 'Lưu', onClick: async () => {
+          clearFieldErrors(body);
+          const unit = body.querySelector('[name="unit_id"]').value;
+          if (!unit) { setFieldError(body, 'unit_id', ERRORS.UNIT_REQUIRED); return false; }
+          try { await api('/classes/' + encodeURIComponent(code), { method: 'PUT', body: JSON.stringify({ unit_id: unit }) }); await load(); }
+          catch (err) { showServerError(body, err, { UNIT_REQUIRED: 'unit_id', UNIT_NOT_FOUND: 'unit_id', UNIT_NOT_ALLOWED: 'unit_id' }); return false; }
+        } },
+      ] });
+      autoClearErrors(body);
+    }
+
+    function openAdd() {
+      const body = document.createElement('div');
+      body.className = 'toh-formgrid';
+      body.innerHTML = `
+        <label class="toh-field"><span>Mã lớp ${REQ}</span><input name="academic_class" maxlength="32" placeholder="Ví dụ: 65.CNTT-1" autocomplete="off" required></label>
+        <label class="toh-field"><span>Khoa/Trường quản lý ${REQ}</span><select name="unit_id" required>
+          <option value="">Chọn khoa/trường</option>${state.units.map((u) => `<option value="${esc(u.id)}">${esc(u.path)}</option>`).join('')}</select></label>
+        <p class="toh-info__note">Chương trình đào tạo của lớp do Phòng đào tạo gán; mỗi lớp chỉ theo một chương trình.</p>
+        <p class="toh-formerr" data-err role="alert"></p>`;
+      const field = (name) => body.querySelector(`[name="${name}"]`);
+      window.UIDialogs.open({ title: 'Thêm lớp hành chính', body, actions: [
+        { label: 'Hủy', variant: 'outline' },
+        { label: 'Tạo lớp', onClick: async () => {
+          clearFieldErrors(body);
+          const code = field('academic_class').value.trim(), unit = field('unit_id').value;
+          const errors = {};
+          if (!code) errors.academic_class = 'Vui lòng nhập mã lớp.';
+          else if (!/^[0-9A-Za-z][0-9A-Za-z._\- ]{1,31}$/.test(code)) errors.academic_class = ERRORS.INVALID_CLASS_CODE;
+          if (!unit) errors.unit_id = ERRORS.UNIT_REQUIRED;
+          if (Object.keys(errors).length) {
+            Object.entries(errors).forEach(([name, message]) => setFieldError(body, name, message));
+            field(Object.keys(errors)[0]).focus();
+            return false;
+          }
+          try {
+            await api('/classes', { method: 'POST', body: JSON.stringify({ academic_class: code, unit_id: unit }) });
+            await load();
+          } catch (err) {
+            showServerError(body, err, { INVALID_CLASS_CODE: 'academic_class', CLASS_EXISTS: 'academic_class',
+              UNIT_REQUIRED: 'unit_id', UNIT_NOT_FOUND: 'unit_id', UNIT_NOT_ALLOWED: 'unit_id' });
+            return false;
+          }
+        } },
+      ] });
+      autoClearErrors(body);
+      field('academic_class').focus();
+    }
+
+    $('[data-cl-search]').addEventListener('input', render);
+    $('[data-cl-add]').addEventListener('click', openAdd);
+    $('[data-cl-rows]').addEventListener('click', async (e) => {
+      const button = e.target.closest('[data-act]');
+      if (!button) return;
+      const code = button.dataset.id, act = button.dataset.act;
+      if (act === 'edit') return openEdit(code);
+      if (act === 'lock' || act === 'unlock') {
+        const lock = act === 'lock';
+        const sure = await window.UIDialogs.confirm({ title: lock ? 'Khóa lớp?' : 'Mở khóa lớp?', confirmLabel: lock ? 'Khóa lớp' : 'Mở khóa', danger: lock,
+          message: lock ? `Lớp ${code} sẽ không nhận thêm sinh viên và không đổi được chương trình đào tạo cho tới khi mở khóa.` : `Lớp ${code} sẽ hoạt động lại bình thường.` });
+        if (!sure) return;
+        try { await api('/classes/' + encodeURIComponent(code) + '/status', { method: 'PUT', body: JSON.stringify({ locked: lock }) }); await load(); } catch (err) { fail(err); }
+        return;
+      }
+      const ok = await window.UIDialogs.confirm({ title: 'Xóa lớp?', message: `Xóa lớp ${code} khỏi danh mục lớp hành chính?`, confirmLabel: 'Xóa lớp', danger: true });
+      if (!ok) return;
+      try { await api('/classes/' + encodeURIComponent(code), { method: 'DELETE' }); await load(); } catch (err) { fail(err); }
+    });
+    load().catch((err) => { $('[data-cl-summary]').textContent = err.message; });
+  }
+
+  if (root.dataset.section === 'students') initStudents();
+  else if (root.dataset.section === 'classes') initClasses();
+  else initStaff(root.dataset.staffRole);
 })();

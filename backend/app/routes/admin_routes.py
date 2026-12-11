@@ -121,6 +121,58 @@ def account_info(username):
     return jsonify(success=True, data=info)
 
 
+@bp.get("/classes")
+def list_classes():
+    if session.get("role") != "admin": return _deny()
+    service = current_app.training_office_service
+    return jsonify(success=True, data={"classes": service.list_classes(current_app.student_data_service),
+                                       "units": service.class_unit_options()})
+
+
+@bp.post("/classes")
+def create_class():
+    """Quản lý lớp hành chính: tạo lớp mới và chọn khoa/trường quản lý."""
+    if session.get("role") != "admin": return _deny()
+    body = request.get_json(silent=True) or {}
+    try:
+        record = current_app.training_office_service.create_class(session["username"], body.get("academic_class"), body.get("unit_id"))
+    except ValueError as exc:
+        return jsonify(success=False, error=str(exc)), 409 if str(exc) == "CLASS_EXISTS" else 400
+    return jsonify(success=True, data=record), 201
+
+
+@bp.put("/classes/<path:academic_class>/status")
+def set_class_status(academic_class):
+    if session.get("role") != "admin": return _deny()
+    body = request.get_json(silent=True) or {}
+    try:
+        record = current_app.training_office_service.set_class_locked(session["username"], academic_class, bool(body.get("locked")))
+    except ValueError as exc:
+        return jsonify(success=False, error=str(exc)), 404 if str(exc) == "CLASS_NOT_FOUND" else 400
+    return jsonify(success=True, data=record)
+
+
+@bp.put("/classes/<path:academic_class>")
+def update_class(academic_class):
+    if session.get("role") != "admin": return _deny()
+    body = request.get_json(silent=True) or {}
+    try:
+        record = current_app.training_office_service.update_class(session["username"], current_app.student_data_service, academic_class, body.get("unit_id"))
+    except ValueError as exc:
+        return jsonify(success=False, error=str(exc)), 404 if str(exc) == "CLASS_NOT_FOUND" else 400
+    return jsonify(success=True, data=record)
+
+
+@bp.delete("/classes/<path:academic_class>")
+def delete_class(academic_class):
+    if session.get("role") != "admin": return _deny()
+    try:
+        current_app.training_office_service.delete_class(session["username"], current_app.student_data_service, academic_class)
+    except ValueError as exc:
+        return jsonify(success=False, error=str(exc)), 404 if str(exc) == "CLASS_NOT_FOUND" else 409
+    return jsonify(success=True)
+
+
 @bp.post("/students")
 def create_student():
     """Admin thêm sinh viên mới (mã, tên, lớp) và tạo luôn tài khoản với mật khẩu mặc định."""
@@ -134,6 +186,10 @@ def create_student():
     if not CODE_PATTERN.fullmatch(student_id): return jsonify(success=False, error="INVALID_USERNAME"), 400
     if not name: return jsonify(success=False, error="INVALID_NAME"), 400
     if not TrainingOfficeService.CLASS_PATTERN.fullmatch(academic_class): return jsonify(success=False, error="INVALID_CLASS_CODE"), 400
+    if not current_app.training_office_service.class_exists(current_app.student_data_service, academic_class):
+        return jsonify(success=False, error="CLASS_NOT_FOUND"), 400
+    if current_app.training_office_service.is_class_locked(academic_class):
+        return jsonify(success=False, error="CLASS_LOCKED"), 400
     major = str(body.get("major") or "").strip()
     if major not in MAJORS: return jsonify(success=False, error="INVALID_MAJOR"), 400
     try:

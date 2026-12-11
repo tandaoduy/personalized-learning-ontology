@@ -339,6 +339,8 @@ def list_academic_classes():
             and s.academic_class.strip() != "Chưa xếp lớp"
         }
 
+        # Lớp quản trị viên đã tạo (kể cả lớp chưa có sinh viên) cũng là lựa chọn hợp lệ.
+        options_set |= {row["academic_class"] for row in current_app.training_office_service.class_registry()}
         options = sorted(list(options_set))
         current_app.logger.info("Đã yêu cầu danh sách lớp hành chính: %s lựa chọn", len(options))
         return jsonify({

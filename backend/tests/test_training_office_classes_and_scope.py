@@ -118,7 +118,7 @@ def _program_service(tmp_path):
 def test_apply_program_to_class_reaches_all_class_students_only(tmp_path):
     service = _program_service(tmp_path)
     record = service.apply_program_to_class("pdt", "P1", "65.A-1")
-    assert record == {"program_id": "P1", "academic_class": "65.A-1", "students_updated": 2}
+    assert record == {"program_id": "P1", "academic_class": "65.A-1", "students_updated": 2, "previous_program_id": None}
     graph = service._graph()
     followers = {str(s).split("#")[-1] for s in graph.subjects(BASE.followsTrainingProgram, BASE["P1"])}
     assert followers == {"Class_65_A_1", "SV_1", "SV_2"}
@@ -159,3 +159,76 @@ def test_training_office_can_search_students_and_view_grades():
     assert data["grades"] and {"course_code", "grade", "status"} <= set(data["grades"][0])
     assert client.get("/api/training-office/students/NOPE999").status_code == 404
     assert _role_client("student").get("/api/training-office/students/SV001").status_code == 403
+
+
+class _NoStudents:
+    def get_all_students(self): return []
+
+
+def _service_with_units_and_program(tmp_path):
+    graph = Graph()
+    for code in ("CTDT_A", "CTDT_B"):
+        graph.add((BASE[code], RDF.type, BASE.TrainingProgram)); graph.add((BASE[code], BASE.programCode, Literal(code)))
+        graph.add((BASE[code], BASE.programName, Literal("Chương trình " + code[-1])))
+    ontology = tmp_path / "ontology.rdf"
+    graph.serialize(ontology, format="xml")
+    service = TrainingOfficeService(ontology, tmp_path / "data", tmp_path / "artifacts")
+    service.ensure_units()
+    return service
+
+
+def test_create_class_requires_faculty_or_school_unit(tmp_path):
+    service = _service_with_units_and_program(tmp_path)
+    record = service.create_class("admin", "70.CNTT-1", "KhoaCNTT")
+    assert record["unit_id"] == "KhoaCNTT"
+    with pytest.raises(ValueError, match="CLASS_EXISTS"):
+        service.create_class("admin", "70.cntt-1", "KhoaCNTT")
+    with pytest.raises(ValueError, match="UNIT_NOT_ALLOWED"):
+        service.create_class("admin", "70.TT-1", "TrungTamTDTT")
+    with pytest.raises(ValueError, match="UNIT_REQUIRED"):
+        service.create_class("admin", "70.X-1", "")
+    with pytest.raises(ValueError, match="UNIT_NOT_FOUND"):
+        service.create_class("admin", "70.X-1", "KhongCo")
+    with pytest.raises(ValueError, match="INVALID_CLASS_CODE"):
+        service.create_class("admin", "<x>", "KhoaCNTT")
+
+
+def test_class_follows_one_program_but_program_serves_many_classes(tmp_path):
+    service = _service_with_units_and_program(tmp_path)
+    service.create_class("admin", "70.CNTT-1", "KhoaCNTT")
+    service.create_class("admin", "70.CNTT-2", "KhoaCNTT")
+    service.apply_program_to_class("admin", "CTDT_A", "70.CNTT-1")
+    service.apply_program_to_class("admin", "CTDT_A", "70.CNTT-2")
+    replaced = service.apply_program_to_class("admin", "CTDT_B", "70.CNTT-1")
+    assert replaced["previous_program_id"] == "CTDT_A"
+    by_class = {r["academic_class"]: r["program"]["program_id"] for r in service.list_classes(_NoStudents())}
+    assert by_class == {"70.CNTT-1": "CTDT_B", "70.CNTT-2": "CTDT_A"}
+    with pytest.raises(ValueError, match="CLASS_NOT_FOUND"):
+        service.apply_program_to_class("admin", "CTDT_A", "70.KHONGCO-1")
+
+
+def test_edit_and_lock_class(tmp_path):
+    service = _service_with_units_and_program(tmp_path)
+    service.create_class("admin", "70.CNTT-1", "KhoaCNTT")
+    assert service.update_class("admin", _NoStudents(), "70.CNTT-1", "KhoaDuLich")["unit_id"] == "KhoaDuLich"
+    with pytest.raises(ValueError, match="UNIT_NOT_ALLOWED"):
+        service.update_class("admin", _NoStudents(), "70.CNTT-1", "TrungTamTDTT")
+    with pytest.raises(ValueError, match="CLASS_NOT_FOUND"):
+        service.update_class("admin", _NoStudents(), "70.NONE-1", "KhoaCNTT")
+    service.set_class_locked("admin", "70.CNTT-1", True)
+    assert service.list_classes(_NoStudents())[0]["locked"] is True
+    with pytest.raises(ValueError, match="CLASS_LOCKED"):
+        service.apply_program_to_class("admin", "CTDT_A", "70.CNTT-1")
+    with pytest.raises(ValueError, match="CLASS_LOCKED"):
+        service.assign_students_to_class("admin", None, "70.CNTT-1", ["SV1"])
+    service.set_class_locked("admin", "70.CNTT-1", False)
+    assert service.apply_program_to_class("admin", "CTDT_A", "70.CNTT-1")["program_id"] == "CTDT_A"
+
+
+def test_class_units_are_top_level_faculty_or_school_only(tmp_path):
+    service = _service_with_units_and_program(tmp_path)
+    ids = {u["id"] for u in service.class_unit_options()}
+    assert {"KhoaCNTT", "TruongKTCN"} <= ids
+    assert not ids & {"KhoaCoKhi", "BoMonToan", "TrungTamTDTT"}
+    with pytest.raises(ValueError, match="UNIT_NOT_ALLOWED"):
+        service.create_class("admin", "70.CK-1", "KhoaCoKhi")

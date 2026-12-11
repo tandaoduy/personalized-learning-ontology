@@ -186,7 +186,19 @@ def academic_classes():
             asg["advisor_name"] = advisor_names.get(asg.get("advisor_username"), asg.get("advisor_username"))
         rows.append({"academic_class": code, "student_count": len(items), "students": items,
                      "assignment": asg})
-    return jsonify(success=True, data=rows)
+    # Lớp quản trị viên đã tạo nhưng chưa có sinh viên cũng phải xuất hiện để gán CTĐT / cố vấn.
+    seen = {row["academic_class"] for row in rows}
+    meta = {row["academic_class"]: row for row in _service().list_classes(current_app.student_data_service)}
+    for row in rows:
+        row["unit"], row["program"] = meta.get(row["academic_class"], {}).get("unit"), meta.get(row["academic_class"], {}).get("program")
+    for code, info in sorted(meta.items()):
+        if code in seen: continue
+        asg = assigned.get(code)
+        if asg:
+            asg = dict(asg); asg["advisor_name"] = advisor_names.get(asg.get("advisor_username"), asg.get("advisor_username"))
+        rows.append({"academic_class": code, "student_count": 0, "students": [], "assignment": asg,
+                     "unit": info["unit"], "program": info["program"]})
+    return jsonify(success=True, data=sorted(rows, key=lambda row: row["academic_class"]))
 
 @bp.get("/advisors")
 def advisors():
@@ -268,7 +280,7 @@ def assign():
         if not any(a.get("username") == username and a.get("role") == "advisor" and a.get("status") == "approved" for a in accounts):
             raise ValueError("ADVISOR_NOT_FOUND")
         academic_class = str(body.get("academic_class") or "").strip()
-        if not any(str(st.academic_class).strip() == academic_class for st in current_app.student_data_service.get_all_students()):
+        if not _service().class_exists(current_app.student_data_service, academic_class):
             raise ValueError("CLASS_NOT_FOUND")
         return jsonify(success=True, data=_service().assign_advisor(session["username"], body.get("advisor_username"), body.get("academic_class"))), 201
     except ValueError as exc: return jsonify(success=False, error=str(exc)), 400

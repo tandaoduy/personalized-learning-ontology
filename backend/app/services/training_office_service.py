@@ -62,6 +62,7 @@ class TrainingOfficeService:
         self.artifact_dir = Path(artifact_dir).resolve() / "ontology_versions"
         self.assignment_path = self.data_dir / "advisor_class_assignments.json"
         self.audit_path = self.data_dir / "training_office_audit.json"
+        self.class_registry_path = self.data_dir / "academic_classes.json"
         self.course_catalog_path = self.data_dir / "course_catalog.json"
         self._graph_cache = None
         self._course_cache = None
@@ -1415,6 +1416,7 @@ class TrainingOfficeService:
         target = str(academic_class or "").strip() or self.UNASSIGNED_CLASS
         if target != self.UNASSIGNED_CLASS and not self.CLASS_PATTERN.fullmatch(target):
             raise ValueError("INVALID_CLASS_CODE")
+        if target != self.UNASSIGNED_CLASS and self.is_class_locked(target): raise ValueError("CLASS_LOCKED")
         ids = [str(sid).strip() for sid in (student_ids or []) if str(sid).strip()]
         if not ids or len(ids) > 500: raise ValueError("STUDENT_IDS_REQUIRED")
         previous = {sid: (student_service.get_student(sid).academic_class if student_service.get_student(sid) else None) for sid in ids}
@@ -1424,21 +1426,121 @@ class TrainingOfficeService:
         self._audit(actor, "students_class_assigned", record)
         return record
 
+    # ---- Danh mục lớp hành chính (quản trị viên tạo; mỗi lớp thuộc một khoa/trường quản lý)
+    CLASS_UNIT_TYPES = ("Faculty", "School")
+
+    def class_unit_options(self) -> list[dict]:
+        """Đơn vị quản lý lớp: chỉ khoa/trường cấp 1 (không gồm khoa trực thuộc trường, bộ môn, trung tâm)."""
+        return [{"id": row["id"], "name": row["name"], "type": row["type"], "path": row["name"]}
+                for row in self._unit_rows() if not row["parent_id"] and row["type"] in self.CLASS_UNIT_TYPES]
+
+    def class_registry(self) -> list[dict]: return self._json(self.class_registry_path, [])
+
+    def _class_program(self, graph: Graph, academic_class: str) -> dict | None:
+        node = BASE["Class_" + re.sub(r"[^A-Za-z0-9]", "_", academic_class)]
+        program = graph.value(node, BASE.followsTrainingProgram)
+        if program is None: return None
+        return {"program_id": self._program_code(graph, program), "name": str(graph.value(program, BASE.programName) or "")}
+
+    def list_classes(self, student_service) -> list[dict]:
+        """Lớp đã đăng ký cộng với lớp cũ chỉ có trong dữ liệu sinh viên (chưa có đơn vị quản lý)."""
+        graph = self._graph(); registered = {row["academic_class"]: row for row in self.class_registry()}
+        counts: dict[str, int] = {}
+        for st in student_service.get_all_students():
+            code = str(st.academic_class or "").strip()
+            if code and code != self.UNASSIGNED_CLASS: counts[code] = counts.get(code, 0) + 1
+        rows = []
+        for code in sorted(set(registered) | set(counts)):
+            reg = registered.get(code)
+            unit = self._unit_info(graph, BASE["Unit_" + reg["unit_id"]]) if reg else None
+            rows.append({"academic_class": code, "unit": unit, "registered": reg is not None,
+                         "locked": bool(reg and reg.get("locked")),
+                         "student_count": counts.get(code, 0), "program": self._class_program(graph, code),
+                         "created_at": reg.get("created_at") if reg else None})
+        return rows
+
+    def class_exists(self, student_service, academic_class: str) -> bool:
+        code = str(academic_class or "").strip()
+        return any(row["academic_class"] == code for row in self.list_classes(student_service))
+
+    def create_class(self, actor: str, academic_class: str, unit_id: str) -> dict:
+        code = str(academic_class or "").strip()
+        if code == self.UNASSIGNED_CLASS or not self.CLASS_PATTERN.fullmatch(code): raise ValueError("INVALID_CLASS_CODE")
+        graph = self._graph(); unit_id = str(unit_id or "").strip()
+        if not unit_id: raise ValueError("UNIT_REQUIRED")
+        node = BASE["Unit_" + unit_id]
+        if (node, RDF.type, BASE.Unit) not in graph: raise ValueError("UNIT_NOT_FOUND")
+        if str(graph.value(node, BASE.unitType) or "") not in self.CLASS_UNIT_TYPES or graph.value(node, BASE.isPartOfUnit) is not None:
+            raise ValueError("UNIT_NOT_ALLOWED")
+        rows = self.class_registry()
+        if any(row["academic_class"].lower() == code.lower() for row in rows): raise ValueError("CLASS_EXISTS")
+        record = {"academic_class": code, "unit_id": unit_id, "created_by": actor,
+                  "created_at": datetime.now(timezone.utc).isoformat()}
+        rows.append(record); self._write_json(self.class_registry_path, rows)
+        self._audit(actor, "class_created", record)
+        return record
+
+    def _class_unit(self, unit_id: str) -> str:
+        unit_id = str(unit_id or "").strip(); graph = self._graph()
+        if not unit_id: raise ValueError("UNIT_REQUIRED")
+        node = BASE["Unit_" + unit_id]
+        if (node, RDF.type, BASE.Unit) not in graph: raise ValueError("UNIT_NOT_FOUND")
+        if str(graph.value(node, BASE.unitType) or "") not in self.CLASS_UNIT_TYPES or graph.value(node, BASE.isPartOfUnit) is not None:
+            raise ValueError("UNIT_NOT_ALLOWED")
+        return unit_id
+
+    def update_class(self, actor: str, student_service, academic_class: str, unit_id: str) -> dict:
+        """Đổi khoa/trường quản lý; với lớp cũ chưa đăng ký thì đăng ký lớp kèm đơn vị."""
+        code = str(academic_class or "").strip(); unit_id = self._class_unit(unit_id)
+        if not self.class_exists(student_service, code): raise ValueError("CLASS_NOT_FOUND")
+        rows = self.class_registry(); row = next((r for r in rows if r["academic_class"] == code), None)
+        if row is None:
+            row = {"academic_class": code, "created_by": actor, "created_at": datetime.now(timezone.utc).isoformat()}; rows.append(row)
+        row["unit_id"] = unit_id
+        self._write_json(self.class_registry_path, rows); self._audit(actor, "class_updated", {"academic_class": code, "unit_id": unit_id})
+        return row
+
+    def set_class_locked(self, actor: str, academic_class: str, locked: bool) -> dict:
+        """Khóa lớp: không xếp thêm sinh viên và không đổi CTĐT cho tới khi mở khóa."""
+        code = str(academic_class or "").strip(); rows = self.class_registry()
+        row = next((r for r in rows if r["academic_class"] == code), None)
+        if row is None: raise ValueError("CLASS_NOT_FOUND")
+        row["locked"] = bool(locked)
+        self._write_json(self.class_registry_path, rows); self._audit(actor, "class_locked" if locked else "class_unlocked", {"academic_class": code})
+        return row
+
+    def is_class_locked(self, academic_class: str) -> bool:
+        code = str(academic_class or "").strip()
+        return any(r["academic_class"] == code and r.get("locked") for r in self.class_registry())
+
+    def delete_class(self, actor: str, student_service, academic_class: str) -> None:
+        code = str(academic_class or "").strip()
+        rows = self.class_registry(); kept = [row for row in rows if row["academic_class"] != code]
+        if len(kept) == len(rows): raise ValueError("CLASS_NOT_FOUND")
+        if any(str(st.academic_class or "").strip() == code for st in student_service.get_all_students()): raise ValueError("CLASS_HAS_STUDENTS")
+        self._write_json(self.class_registry_path, kept)
+        self._audit(actor, "class_deleted", {"academic_class": code})
+
     def apply_program_to_class(self, actor: str, program_id: str, academic_class: str) -> dict:
         """Gán CTĐT cho một lớp hành chính và mọi sinh viên thuộc lớp đó trong ontology (followsTrainingProgram)."""
         academic_class = str(academic_class or "").strip()
         if not self.CLASS_PATTERN.fullmatch(academic_class): raise ValueError("INVALID_CLASS_CODE")
+        if self.is_class_locked(academic_class): raise ValueError("CLASS_LOCKED")
         graph = self._graph()
         program = self._program(graph, program_id)
         if str(graph.value(program, BASE.isArchived) or "false").lower() == "true": raise ValueError("PROGRAM_ARCHIVED")
         class_node = BASE["Class_" + re.sub(r"[^A-Za-z0-9]", "_", academic_class)]
-        if (class_node, None, None) not in graph and (None, BASE.belongsToAcademicClass, class_node) not in graph:
+        registered = any(row["academic_class"] == academic_class for row in self.class_registry())
+        if not registered and (class_node, None, None) not in graph and (None, BASE.belongsToAcademicClass, class_node) not in graph:
             raise ValueError("CLASS_NOT_FOUND")
+        previous = self._class_program(graph, academic_class)
         members = sorted(set(graph.subjects(BASE.belongsToAcademicClass, class_node)), key=str)
+        # Graph.set thay giá trị cũ: mỗi lớp (và sinh viên của lớp) chỉ theo đúng một CTĐT.
         for node in [class_node, *members]:
             graph.set((node, BASE.followsTrainingProgram, program))
         prog_code = str(graph.value(program, BASE.programCode) or program).split("#")[-1]
-        record = {"program_id": prog_code, "academic_class": academic_class, "students_updated": len(members)}
+        record = {"program_id": prog_code, "academic_class": academic_class, "students_updated": len(members),
+                  "previous_program_id": previous["program_id"] if previous else None}
         self._publish(graph, actor, "program_applied_to_class", record)
         return record
 
