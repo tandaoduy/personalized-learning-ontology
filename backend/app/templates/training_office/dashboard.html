@@ -7,9 +7,9 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-assignments.css', v='13') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-relations.css', v='24') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-relations-horizontal.css', v='7') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-programs.css', v='18') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-programs.css', v='19') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-home.css', v='23') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-courses.css', v='10') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-courses.css', v='12') }}">
 {% endblock %}
 {% block content %}
 <section class="to-dashboard" data-training-office-dashboard>
@@ -586,107 +586,6 @@
   </div>
 </dialog>
 
-<!-- DIALOG KHÁM PHÁ CHI TIẾT KHUNG CTĐT (CURRICULUM EXPLORER MODAL) -->
-<dialog class="to-curriculum-modal" data-dialog="curriculum-explorer">
-  <div class="to-curriculum-modal__header">
-    <div class="to-curriculum-modal__title-box">
-      <div class="to-curriculum-modal__icon">
-        <i data-lucide="layers"></i>
-      </div>
-      <div>
-        <h2 data-curriculum-title>Chi tiết Khung Chương trình đào tạo</h2>
-        <div class="to-curriculum-modal__badges">
-          <span class="to-prog-card__code-badge" data-curriculum-code>--</span>
-          <span class="to-prog-card__status" data-curriculum-status>--</span>
-        </div>
-      </div>
-    </div>
-    <button type="button" class="to-modal-close-btn" data-modal-close aria-label="Đóng">
-      <i data-lucide="x"></i>
-    </button>
-  </div>
-
-  <!-- MODAL KPI BANNER -->
-  <div class="to-modal-kpi-banner">
-    <div class="to-modal-kpi-item">
-      <div class="to-modal-kpi-icon to-modal-kpi-icon--violet"><i data-lucide="calendar"></i></div>
-      <div class="to-modal-kpi-text">
-        <strong data-curriculum-semesters>8 Kỳ</strong>
-        <small>Khung thời gian</small>
-      </div>
-    </div>
-    <div class="to-modal-kpi-item">
-      <div class="to-modal-kpi-icon to-modal-kpi-icon--blue"><i data-lucide="book-open"></i></div>
-      <div class="to-modal-kpi-text">
-        <strong data-curriculum-courses>107</strong>
-        <small>Học phần trong khung</small>
-      </div>
-    </div>
-    <div class="to-modal-kpi-item">
-      <div class="to-modal-kpi-icon to-modal-kpi-icon--emerald"><i data-lucide="award"></i></div>
-      <div class="to-modal-kpi-text">
-        <strong data-curriculum-credits>256 TC</strong>
-        <small>Khối lượng tích lũy</small>
-      </div>
-    </div>
-    <div class="to-modal-kpi-item">
-      <div class="to-modal-kpi-icon to-modal-kpi-icon--amber"><i data-lucide="school"></i></div>
-      <div class="to-modal-kpi-text">
-        <strong data-curriculum-classes>16 Lớp</strong>
-        <small>Lớp áp dụng</small>
-      </div>
-    </div>
-    <div class="to-modal-kpi-item">
-      <div class="to-modal-kpi-icon to-modal-kpi-icon--violet"><i data-lucide="users"></i></div>
-      <div class="to-modal-kpi-text">
-        <strong data-curriculum-students>364 SV</strong>
-        <small>Sinh viên theo học</small>
-      </div>
-    </div>
-  </div>
-
-  <!-- NAVIGATION TABS -->
-  <div class="to-modal-nav-tabs">
-    <button type="button" class="to-modal-tab-btn active" data-curriculum-tab="roadmap">
-      <i data-lucide="milestone"></i> Lộ trình 8 học kỳ
-    </button>
-    <button type="button" class="to-modal-tab-btn" data-curriculum-tab="classes">
-      <i data-lucide="users"></i> Lớp hành chính áp dụng (<span data-tab-classes-count>0</span>)
-    </button>
-    <button type="button" class="to-modal-tab-btn" data-curriculum-tab="structure">
-      <i data-lucide="pie-chart"></i> Khối lượng & Cơ cấu kiến thức
-    </button>
-  </div>
-
-  <!-- MODAL BODY -->
-  <div class="to-curriculum-modal__body">
-    <!-- TAB 1: ROADMAP 8 HỌC KỲ -->
-    <div data-tab-pane="roadmap">
-      <div class="to-sem-selector" data-sem-selector>
-        <button type="button" class="to-sem-btn active" data-sem-pick="all">Tất cả học kỳ</button>
-      </div>
-
-      <div class="to-semesters-container" data-semesters-container>
-        <!-- Semesters dynamically rendered here -->
-      </div>
-    </div>
-
-    <!-- TAB 2: ENROLLED CLASSES -->
-    <div data-tab-pane="classes" style="display:none;">
-      <div class="to-enrolled-classes-grid" data-enrolled-classes-grid>
-        <!-- Classes dynamically rendered here -->
-      </div>
-    </div>
-
-    <!-- TAB 3: STRUCTURE -->
-    <div data-tab-pane="structure" style="display:none;">
-      <div class="to-knowledge-breakdown" data-knowledge-breakdown>
-        <!-- Knowledge breakdown dynamically rendered here -->
-      </div>
-    </div>
-  </div>
-</dialog>
-
 <!-- DIALOG PHÂN CÔNG CỐ VẤN HỌC TẬP (CHUYÊN BIỆT, NHANH & GỌN) -->
 <dialog class="to-modal-dialog" data-dialog="assignment">
   <div class="to-modal-container">
@@ -898,12 +797,12 @@
   </div>
 </dialog>
 
-{% if workspace == 'relations' %}<script defer src="{{ url_for('static', filename='js/training-office/course-create.js', v='3') }}"></script>{% endif %}
+{% if workspace == 'relations' %}<script defer src="{{ url_for('static', filename='js/training-office/course-create.js', v='5') }}"></script>{% endif %}
 {% if workspace == 'programs' %}
 <script defer src="{{ url_for('static', filename='js/training-office/apply-program.js', v='3') }}"></script>
 <script defer src="{{ url_for('static', filename='js/training-office/program-info-form.js', v='7') }}"></script>
 {% endif %}
-<script defer src="{{ url_for('static', filename='js/training-office/dashboard.js', v='49') }}"></script>
+<script defer src="{{ url_for('static', filename='js/training-office/dashboard.js', v='52') }}"></script>
 {% if workspace == 'classes' %}<script defer src="{{ url_for('static', filename='js/training-office/class-programs.js', v='2') }}"></script>{% endif %}
 {% if workspace == 'students' %}<script defer src="{{ url_for('static', filename='js/training-office/class-students.js', v='4') }}"></script>{% endif %}
 {% endblock %}

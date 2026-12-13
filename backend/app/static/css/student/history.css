@@ -55,11 +55,6 @@
 .status-exempt { background: #e0e7ff; color: #3730a3; }
 
 .semester-group-footer { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; padding: 12px 20px; background: #f8fafc; border-top: 1px solid #e2e8f0; }
-.hx-pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; font-size: .85rem; font-weight: 600; }
-.hx-pill strong { font-size: 1rem; }
-.hx-pill--blue { background: #e0f2fe; color: #0369a1; }
-.hx-pill--green { background: #d1fae5; color: #047857; }
-.hx-pill--red { background: #fee2e2; color: #b91c1c; }
 
 .learning-empty-state { padding: 40px; text-align: center; color: #64748b; font-size: 1rem; background: #f8fafc; border-radius: 12px; border: 1px dashed #cbd5e1; }
 
@@ -203,3 +198,13 @@
         font-weight: bold;
     }
 }
+
+/* Bốn số liệu cuối mỗi học kỳ */
+.student-history-page .semester-group-footer { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.hx-sum { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; padding: 10px 14px; border-radius: 12px; font-size: .85rem; font-weight: 600; line-height: 1.35; }
+.hx-sum strong { font-size: 1.1rem; }
+.hx-sum--blue { background: #e0f2fe; color: #0369a1; }
+.hx-sum--green { background: #d1fae5; color: #047857; }
+.hx-sum--red { background: #fee2e2; color: #b91c1c; }
+@media (max-width: 1000px) { .student-history-page .semester-group-footer { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .student-history-page .semester-group-footer { grid-template-columns: 1fr; } }

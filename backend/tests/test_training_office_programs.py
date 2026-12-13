@@ -241,6 +241,25 @@ def test_program_course_routes_compute_totals(tmp_path, monkeypatch):
     assert client.put("/api/training-office/programs/NOPE/courses", json={"courses": []}).status_code == 404
 
 
+def test_program_view_page_is_read_only(tmp_path, monkeypatch):
+    from backend.app.app import app
+    srv, _ = _service_with_catalog(tmp_path)
+    srv.create_program("office", "P1", "Một")
+    monkeypatch.setattr(app, "training_office_service", srv)
+    client = app.test_client()
+    with client.session_transaction() as sess:
+        sess["role"], sess["username"] = "training_office", "office"
+    view = client.get("/training-office/programs/P1/view")
+    html = view.get_data(as_text=True)
+    assert view.status_code == 200 and "data-program-view-page" in html
+    assert "data-pce-save" not in html and "data-pc-add" not in html
+    assert "data-pce-save" in client.get("/training-office/programs/P1").get_data(as_text=True)
+    assert client.get("/training-office/programs/NOPE/view").status_code == 404
+    with client.session_transaction() as sess:
+        sess["role"] = "student"
+    assert client.get("/training-office/programs/P1/view").status_code == 302
+
+
 def test_new_program_is_empty(tmp_path):
     srv, _ = _service_with_catalog(tmp_path)
     srv.create_program("office", "P1", "Một")

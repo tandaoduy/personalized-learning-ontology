@@ -220447,8 +220447,8 @@
         "major": "Công Nghệ Thông Tin",
         "specialization": "Chưa chọn chuyên ngành",
         "study_goal": "đúng hạn",
-        "total_credits_accumulated": 32,
-        "gpa_accumulated": 8.16,
+        "total_credits_accumulated": 30,
+        "gpa_accumulated": 8.27,
         "academic_class": "65.CNTT-CLC",
         "current_semester": 2,
         "next_semester": 3,
@@ -220753,24 +220753,13 @@
                 "grade_specified": true
             },
             {
-                "course_code": "MAT322",
-                "course_name": "Xác suất - Thống kê",
-                "grade": 8.8,
-                "status": "Đạt",
-                "semester_taken": 1,
-                "actual_term": 4,
-                "academic_year": "2024-2025",
-                "attempt_number": 1,
-                "grade_specified": true
-            },
-            {
                 "course_code": "MAT328",
                 "course_name": "Toán 2",
                 "grade": 8.4,
                 "status": "Đạt",
-                "semester_taken": 1,
-                "actual_term": 4,
-                "academic_year": "2024-2025",
+                "semester_taken": 2,
+                "actual_term": 2,
+                "academic_year": "2023-2024",
                 "attempt_number": 1,
                 "grade_specified": true
             },
@@ -220779,9 +220768,20 @@
                 "course_name": "Kinh tế Chính trị Mác - Lênin",
                 "grade": 7.0,
                 "status": "Đạt",
-                "semester_taken": 1,
-                "actual_term": 4,
-                "academic_year": "2024-2025",
+                "semester_taken": 2,
+                "actual_term": 2,
+                "academic_year": "2023-2024",
+                "attempt_number": 1,
+                "grade_specified": true
+            },
+            {
+                "course_code": "MAT322",
+                "course_name": "Xác suất - Thống kê",
+                "grade": 8.8,
+                "status": "Đạt",
+                "semester_taken": 2,
+                "actual_term": 2,
+                "academic_year": "2023-2024",
                 "attempt_number": 1,
                 "grade_specified": true
             }

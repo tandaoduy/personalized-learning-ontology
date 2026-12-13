@@ -10,10 +10,8 @@ import re
 from typing import Any, Dict, List, Optional, Set
 
 from backend.app.models.student import CourseAttempt, StudentProfile
+from backend.app.services.recommendation.constants import is_excluded_from_accumulation
 from backend.app.services.source_lock import exclusive_source_lock
-
-NON_ACCUMULATED_ENGLISH_COURSES = frozenset({'FLS310', 'FLS312', 'FLS313'})
-NON_ACCUMULATED_FIXED_COURSES = frozenset({'SOT301'})
 
 
 class StudentDataService:
@@ -511,6 +509,43 @@ class StudentDataService:
         self._students_cache = None
         return sorted(updated)
 
+    def recalculate_accumulation(self, course_code: str, course_catalog: Dict[str, Dict[str, Any]]) -> int:
+        """Tính lại tín chỉ tích lũy và GPA đang lưu của mọi sinh viên đã học `course_code`.
+
+        Gọi khi học phần đổi trạng thái tính/không tính tích lũy. Trả về số hồ sơ có thay đổi.
+        """
+        course_code = str(course_code or "").strip().upper()
+        if not os.path.exists(self.json_path):
+            return 0
+        with open(self.json_path, "r", encoding="utf-8") as file:
+            records = json.load(file)
+
+        changed = 0
+        for item in records:
+            try:
+                student = self._parse_student_dict(item)
+            except Exception as exc:  # một hồ sơ hỏng không chặn việc tính lại các hồ sơ khác
+                self.logger.warning("Bỏ qua một hồ sơ không đọc được khi tính lại tích lũy: %s", exc)
+                continue
+            if student is None or course_code not in student.passed_courses:
+                continue
+            credits = sum(
+                self._get_course_credit(course_catalog.get(code, {}))
+                for code in student.passed_courses
+                if not self._is_non_accumulated_course(code, course_catalog)
+            )
+            gpa = self._calculate_gpa(
+                student.course_grades, student.course_statuses, student.course_grade_specified, course_catalog)
+            if (credits, gpa) != (student.total_credits_accumulated, student.gpa_accumulated):
+                item["total_credits_accumulated"], item["gpa_accumulated"] = credits, gpa
+                changed += 1
+
+        if changed:
+            self._write_json_source(records)
+            self._students_cache = None
+            self.logger.info("Đã tính lại tín chỉ tích lũy và GPA của %s sinh viên", changed)
+        return changed
+
     def _write_json_source(self, data: List[Dict[str, Any]]) -> None:
         """Write the mutable profile source under the same lock used by Confirm."""
         with exclusive_source_lock(self.json_path):
@@ -869,10 +904,9 @@ class StudentDataService:
     def _is_non_accumulated_course(code: str, course_catalog: Optional[Dict[str, Dict[str, Any]]] = None) -> bool:
         """Các học phần đăng ký nhưng không tính vào tín chỉ tích lũy và GPA."""
         normalized_code = str(code or "").strip().upper()
-        if normalized_code in NON_ACCUMULATED_ENGLISH_COURSES or normalized_code in NON_ACCUMULATED_FIXED_COURSES:
-            return True
         info = (course_catalog or {}).get(normalized_code, {})
-        return bool(info.get("is_physical_education_course"))
+        return is_excluded_from_accumulation(
+            normalized_code, info.get("is_physical_education_course"), info.get("excluded_from_accumulation"))
 
     @classmethod
     def _get_course_credit(cls, course_info: Dict[str, Any]) -> int:

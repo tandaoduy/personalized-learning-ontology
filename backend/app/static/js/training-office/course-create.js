@@ -66,6 +66,12 @@
         <label class="toh-field"><span>Mã học phần ${REQ}</span><input name="course_code" maxlength="64" autocomplete="off"></label>
         <label class="toh-field"><span>Số tín chỉ ${REQ}</span><input name="credits" type="number" min="0" max="10" step="1" inputmode="numeric" data-int-only></label>
       </div>
+      <fieldset class="tcf-radio">
+        <legend>Điểm trung bình tích lũy</legend>
+        <label><input type="radio" name="excluded_from_accumulation" value="false" checked> Có tính</label>
+        <label><input type="radio" name="excluded_from_accumulation" value="true"> Không tính</label>
+        <small>Nếu chọn "Không tính": học phần vẫn giữ số tín chỉ, nhưng không cộng vào tín chỉ tích lũy, điểm trung bình học kỳ và điểm trung bình tích lũy.</small>
+      </fieldset>
       <label class="toh-field"><span>Đào tạo trình độ ${REQ}</span><select name="level">
         <option value="">Chọn trình độ</option>${levels.map((l) => `<option value="${esc(l)}">${esc(l)}</option>`).join('')}</select></label>
       <div class="toh-field"><span>Đơn vị quản lý học phần ${REQ}</span>
@@ -116,7 +122,8 @@
         try {
           const created = await request({
             course_code: code, name, name_en: field('name_en').value.trim(), credits: Number(credits), level: field('level').value,
-            unit_id: field('unit_child').value || field('unit_top').value, prerequisites: prereq.picked, corequisites: coreq.picked });
+            unit_id: field('unit_child').value || field('unit_top').value, prerequisites: prereq.picked, corequisites: coreq.picked,
+            excluded_from_accumulation: body.querySelector('[name="excluded_from_accumulation"]:checked').value === 'true' });
           setTimeout(async () => { await window.UIDialogs.alert(`Đã thêm học phần ${created.code} - ${created.name} vào ontology.`, 'Thêm học phần thành công'); location.reload(); }, 0);
         } catch (err) {
           const [target, message] = ERRORS[err.code] || (String(err.code).startsWith('COURSE_NOT_FOUND') ? ['prerequisites', 'Học phần được chọn không tồn tại.'] : []);

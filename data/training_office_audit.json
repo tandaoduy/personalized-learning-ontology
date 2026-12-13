@@ -5819,5 +5819,162 @@
       "prerequisites": [],
       "corequisites": []
     }
+  },
+  {
+    "at": "2026-12-13T01:26:27.383126+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:f6775e29edcb989093f29b4f631d83a6c9f4c804037e31719c0e3876da504638",
+    "after_hash": "sha256:ec1ed36e5ea619a59d6b4c0e5665577d649a832544423ce23983afc571921140",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261213T012627Z_f6775e29edcb989093f29b4f631d83a6c9f4c804037e31719c0e3876da504638.rdf",
+    "payload": {
+      "course_code": "85108",
+      "name": "Giáo dục thể chất (Taekwondo)",
+      "credits": 0.0,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-13T01:26:39.707412+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:ec1ed36e5ea619a59d6b4c0e5665577d649a832544423ce23983afc571921140",
+    "after_hash": "sha256:9de17bd91269bd1ce15780a64b411a5dbb23b9013bf14e447c59ec00323d1f45",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261213T012639Z_ec1ed36e5ea619a59d6b4c0e5665577d649a832544423ce23983afc571921140.rdf",
+    "payload": {
+      "course_code": "85108",
+      "name": "Giáo dục thể chất (Taekwondo)",
+      "credits": 1.0,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-13T01:28:31.642558+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:9de17bd91269bd1ce15780a64b411a5dbb23b9013bf14e447c59ec00323d1f45",
+    "after_hash": "sha256:9de17bd91269bd1ce15780a64b411a5dbb23b9013bf14e447c59ec00323d1f45",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261213T012831Z_9de17bd91269bd1ce15780a64b411a5dbb23b9013bf14e447c59ec00323d1f45.rdf",
+    "payload": {
+      "course_code": "85065",
+      "name": "Giáo dục thể chất (Chạy)",
+      "credits": 1.0,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-13T01:29:19.588672+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:9de17bd91269bd1ce15780a64b411a5dbb23b9013bf14e447c59ec00323d1f45",
+    "after_hash": "sha256:eaa15a1e731707a54dd2ae612b05f5941eb06dcefed2903e781a31f41fa361be",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261213T012919Z_9de17bd91269bd1ce15780a64b411a5dbb23b9013bf14e447c59ec00323d1f45.rdf",
+    "payload": {
+      "course_code": "AUE319",
+      "name": "Nhập môn ngành Kỹ thuật ô tô",
+      "credits": 1.0,
+      "excluded_from_accumulation": true,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-13T01:29:24.438999+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:eaa15a1e731707a54dd2ae612b05f5941eb06dcefed2903e781a31f41fa361be",
+    "after_hash": "sha256:eaa15a1e731707a54dd2ae612b05f5941eb06dcefed2903e781a31f41fa361be",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261213T012924Z_eaa15a1e731707a54dd2ae612b05f5941eb06dcefed2903e781a31f41fa361be.rdf",
+    "payload": {
+      "course_code": "AUE319",
+      "name": "Nhập môn ngành Kỹ thuật ô tô",
+      "credits": 1.0,
+      "excluded_from_accumulation": true,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-13T01:29:38.468513+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:eaa15a1e731707a54dd2ae612b05f5941eb06dcefed2903e781a31f41fa361be",
+    "after_hash": "sha256:d85f1f65c52ab53d133d9a0ee4f017e0061f5066ae2162d5fa6249a2af84d775",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261213T012938Z_eaa15a1e731707a54dd2ae612b05f5941eb06dcefed2903e781a31f41fa361be.rdf",
+    "payload": {
+      "course_code": "FLS310",
+      "name": "Tiếng Anh A1",
+      "credits": 4.0,
+      "excluded_from_accumulation": true,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-13T01:29:51.619988+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:d85f1f65c52ab53d133d9a0ee4f017e0061f5066ae2162d5fa6249a2af84d775",
+    "after_hash": "sha256:695b1977bbe033794156ea4860b404683229b936b7f800187fe7376cea644c43",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261213T012951Z_d85f1f65c52ab53d133d9a0ee4f017e0061f5066ae2162d5fa6249a2af84d775.rdf",
+    "payload": {
+      "course_code": "FLS312",
+      "name": "Tiếng Anh A2.1",
+      "credits": 4.0,
+      "excluded_from_accumulation": true,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-13T01:30:08.896693+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:695b1977bbe033794156ea4860b404683229b936b7f800187fe7376cea644c43",
+    "after_hash": "sha256:0d14ce31b65a6913b2ee246acdc8dda7c9d051c056485508661ddfbae387dffd",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261213T013008Z_695b1977bbe033794156ea4860b404683229b936b7f800187fe7376cea644c43.rdf",
+    "payload": {
+      "course_code": "COS6200",
+      "name": "Nhập môn ngành Khoa học máy tính",
+      "credits": 1.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-13T01:30:19.760840+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:0d14ce31b65a6913b2ee246acdc8dda7c9d051c056485508661ddfbae387dffd",
+    "after_hash": "sha256:ca9bee2e6f9b62e40c1b43006cb4b98291426f108688f241315d38c5b75ec189",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261213T013019Z_0d14ce31b65a6913b2ee246acdc8dda7c9d051c056485508661ddfbae387dffd.rdf",
+    "payload": {
+      "course_code": "FLS313",
+      "name": "Tiếng Anh A2.2",
+      "credits": 4.0,
+      "excluded_from_accumulation": true,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-13T03:15:50.822669+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:ca9bee2e6f9b62e40c1b43006cb4b98291426f108688f241315d38c5b75ec189",
+    "after_hash": "sha256:4664f4699a997bad0054d716520a3be15b1a425f45a1920f65c9470624a15835",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261213T031550Z_ca9bee2e6f9b62e40c1b43006cb4b98291426f108688f241315d38c5b75ec189.rdf",
+    "payload": {
+      "course_code": "POL307",
+      "name": "Triết học Mác-Lênin",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
   }
 ]

@@ -12,7 +12,11 @@ from tempfile import NamedTemporaryFile
 
 from rdflib import Graph, Literal, Namespace, RDF, RDFS, URIRef, OWL
 
-from backend.app.services.recommendation.constants import PHYSICAL_EDUCATION_REGISTRATION_CREDIT, PROGRAM_DISPLAY_CREDITS
+from backend.app.services.recommendation.constants import (
+    ENGLISH_COURSE_CREDITS, ENGLISH_COURSES, EQUIVALENT_COURSES, NON_GPA_ONE_CREDIT_COURSES,
+    NON_GPA_ONE_CREDIT_REGISTRATION_CREDIT, PHYSICAL_EDUCATION_REGISTRATION_CREDIT, PROGRAM_DISPLAY_CREDITS,
+    is_excluded_from_accumulation,
+)
 from backend.app.services.source_lock import exclusive_source_lock
 
 BASE = Namespace("http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#")
@@ -150,8 +154,8 @@ class TrainingOfficeService:
         # This compact catalog avoids parsing the 35 MB RDF/XML document during a search.
         # It is refreshed whenever a course is saved below.
         cached = self._json(self.course_catalog_path, []) if self.course_catalog_path.exists() else []
-        # Chỉ mục cũ chưa có program_credits thì dựng lại một lần từ ontology.
-        if cached and all("program_credits" in row for row in cached):
+        # Chỉ mục cũ thiếu các trường này thì dựng lại một lần từ ontology.
+        if cached and all("program_credits" in row and "excluded_from_accumulation" in row for row in cached):
             self._course_cache = cached
             return self._course_cache
         previous = {row.get("code"): row for row in cached}
@@ -163,6 +167,7 @@ class TrainingOfficeService:
                 rows.append({**previous.get(code, {}), "code": code, "name": str(graph.value(course, BASE.courseName) or "").strip(),
                              "credits": float(graph.value(course, BASE.credit) or 0),
                              "program_credits": self._program_credit(graph, course),
+                             "excluded_from_accumulation": self._excluded_from_accumulation(graph, course),
                              "archived": str(graph.value(course, BASE.isArchived) or "false").lower() == "true"})
         self._course_cache = sorted(rows, key=lambda item: item["code"])
         self._write_json(self.course_catalog_path, self._course_cache)
@@ -188,13 +193,43 @@ class TrainingOfficeService:
             return float(PHYSICAL_EDUCATION_REGISTRATION_CREDIT)
         return credit
 
+    @staticmethod
+    def _excluded_from_accumulation(graph: Graph, course) -> bool:
+        return is_excluded_from_accumulation(
+            graph.value(course, BASE.courseCode), (course, RDF.type, BASE.PhysicalEducationCourse) in graph,
+            graph.value(course, BASE.excludedFromAccumulation))
+
+    def excluded_from_accumulation(self, course_code: str) -> bool:
+        graph = self._graph()
+        return self._excluded_from_accumulation(graph, self._course(graph, course_code))
+
+    def accumulation_catalog(self) -> dict[str, dict]:
+        """Tín chỉ và cờ không tính tích lũy của mọi học phần, đọc từ ontology mới nhất.
+
+        Dùng khi tính lại hồ sơ ngay sau khi lưu học phần: lúc đó engine chưa nạp lại ontology.
+        Tín chỉ đăng ký theo cùng hằng số với engine (recommendation/ontology.py).
+        """
+        graph = self._graph(); catalog = {}
+        for course in graph.subjects(BASE.courseCode, None):
+            code = str(graph.value(course, BASE.courseCode) or "").strip().upper()
+            if not code: continue
+            credits = int(float(graph.value(course, BASE.hasCredit) or graph.value(course, BASE.credit) or 0))
+            if (course, RDF.type, BASE.PhysicalEducationCourse) in graph: credits = PHYSICAL_EDUCATION_REGISTRATION_CREDIT
+            elif code in NON_GPA_ONE_CREDIT_COURSES: credits = NON_GPA_ONE_CREDIT_REGISTRATION_CREDIT
+            elif code in ENGLISH_COURSES: credits = ENGLISH_COURSE_CREDITS
+            catalog[code] = {"credits": credits, "excluded_from_accumulation": self._excluded_from_accumulation(graph, course)}
+        for alias, canonical in EQUIVALENT_COURSES.items():
+            if alias in catalog:
+                row = catalog.pop(alias); catalog.setdefault(canonical, row)
+        return catalog
+
     def course_detail(self, course_code: str) -> dict:
         code = str(course_code or "").strip().upper()
         # Selecting a result must be instant; the prebuilt catalog contains the
         # relationship view needed by the editor, so avoid RDF parsing here.
         if self._graph_cache is None and self.course_catalog_path.exists():
             for row in self._json(self.course_catalog_path, []):
-                if row.get("code") == code:
+                if row.get("code") == code and "excluded_from_accumulation" in row:
                     return dict(row)
         graph = self._graph(); course = self._course(graph, course_code)
         def code_of(node): return str(graph.value(node, BASE.courseCode) or "").strip().upper()
@@ -221,6 +256,7 @@ class TrainingOfficeService:
         semester_text = str(semester_node).split("#")[-1] if semester_node else ""
         return {"code": code_of(course), "name": str(graph.value(course, BASE.courseName) or "").strip(),
                 "credits": float(graph.value(course, BASE.credit) or 0), "program_credits": self._program_credit(graph, course),
+                "excluded_from_accumulation": self._excluded_from_accumulation(graph, course),
                 "prerequisites": prerequisites, "corequisites": corequisites, "required_by": required_by, "prerequisite_chain": chain,
                 "course_type": course_type, "recommended_semester": semester_text.removeprefix("Semester") or None,
                 "open_semester_type": int(graph.value(course, BASE.openSemesterType) or 0) or None,
@@ -335,13 +371,17 @@ class TrainingOfficeService:
         if level not in LEVELS: raise ValueError("INVALID_LEVEL")
         return level
 
-    def _validate_course_meta(self, graph: Graph, name_en, level, unit_id) -> None:
+    def _validate_course_meta(self, graph: Graph, name_en, level, unit_id, excluded=UNSET) -> None:
         """Kiểm tra trước khi sửa graph để lỗi không để lại dữ liệu dở dang trong bộ nhớ đệm."""
+        if excluded is not UNSET and not isinstance(excluded, bool): raise ValueError("INVALID_COURSE_DATA")
         if name_en is not UNSET and len(str(name_en or "").strip()) > 200: raise ValueError("INVALID_COURSE_DATA")
         if level is not UNSET and level not in (None, ""): self._check_level(level)
         if unit_id is not UNSET and unit_id not in (None, ""): self._unit(graph, unit_id)
 
-    def _apply_course_meta(self, graph: Graph, course, name_en, level, unit_id) -> None:
+    def _apply_course_meta(self, graph: Graph, course, name_en, level, unit_id, excluded=UNSET) -> None:
+        if excluded is not UNSET:
+            graph.add((BASE.excludedFromAccumulation, RDF.type, OWL.DatatypeProperty))
+            graph.set((course, BASE.excludedFromAccumulation, Literal(excluded)))
         if name_en is not UNSET:
             name_en = str(name_en or "").strip()
             if len(name_en) > 200: raise ValueError("INVALID_COURSE_DATA")
@@ -368,7 +408,7 @@ class TrainingOfficeService:
         }
 
     def create_course(self, actor: str, course_code: str, name: str, credits, name_en=None, level=None,
-                      unit_id=None, prerequisites=(), corequisites=()) -> dict:
+                      unit_id=None, prerequisites=(), corequisites=(), excluded_from_accumulation=UNSET) -> dict:
         """Create the shared course catalog entry; CTĐT owns its semester placement."""
         course_code = str(course_code or "").strip().upper()
         name = str(name or "").strip()
@@ -396,7 +436,7 @@ class TrainingOfficeService:
         prereq_nodes, coreq_nodes = resolve(prerequisites), resolve(corequisites)
         if set(prereq_nodes) & set(coreq_nodes): raise ValueError("RELATION_CONFLICT")
         meta = (name_en if name_en is not None else UNSET, level if level is not None else UNSET,
-                unit_id if unit_id is not None else UNSET)
+                unit_id if unit_id is not None else UNSET, excluded_from_accumulation)
         self._validate_course_meta(graph, *meta)
 
         course = BASE[course_code]
@@ -412,6 +452,7 @@ class TrainingOfficeService:
         self._publish(graph, actor, "course_created", {
             "course_code": course_code, "name": name, "name_en": str(name_en or ""), "credits": credits,
             "level": level, "unit_id": unit_id,
+            "excluded_from_accumulation": self._excluded_from_accumulation(graph, course),
             "prerequisites": [str(graph.value(n, BASE.courseCode)) for n in prereq_nodes],
             "corequisites": [str(graph.value(n, BASE.courseCode)) for n in coreq_nodes],
         })
@@ -427,7 +468,7 @@ class TrainingOfficeService:
         return detail
 
     def update_course(self, actor: str, course_code: str, name: str, credits, prerequisites, corequisites,
-                      name_en=UNSET, level=UNSET, unit_id=UNSET) -> dict:
+                      name_en=UNSET, level=UNSET, unit_id=UNSET, excluded_from_accumulation=UNSET) -> dict:
         graph = self._graph(); course = self._course(graph, course_code)
         name = str(name or "").strip()
         try: credits = float(credits)
@@ -452,10 +493,10 @@ class TrainingOfficeService:
                 seen.add(node); queue.extend(graph.objects(node, BASE.hasPrerequisiteCourse))
             return False
         if any(reaches(node, course) for node in prereq_nodes): raise ValueError("PREREQUISITE_CYCLE_NOT_ALLOWED")
-        self._validate_course_meta(graph, name_en, level, unit_id)
+        self._validate_course_meta(graph, name_en, level, unit_id, excluded_from_accumulation)
         graph.set((course, BASE.courseName, Literal(name)))
         graph.set((course, BASE.credit, Literal(credits)))
-        self._apply_course_meta(graph, course, name_en, level, unit_id)
+        self._apply_course_meta(graph, course, name_en, level, unit_id, excluded_from_accumulation)
         graph.remove((course, BASE.hasPrerequisiteCourse, None))
         for node in prereq_nodes: graph.add((course, BASE.hasPrerequisiteCourse, node))
         # Keep corequisite links symmetric while replacing the selected course's links.
@@ -465,7 +506,8 @@ class TrainingOfficeService:
         for node in coreq_nodes:
             graph.add((course, BASE.corequisiteWith, node)); graph.add((node, BASE.corequisiteWith, course))
         self._publish(graph, actor, "course_updated", {"course_code": course_code.upper(), "name": name,
-                      "credits": credits, "prerequisites": [code_of for code_of in (str(graph.value(n, BASE.courseCode)) for n in prereq_nodes)],
+                      "credits": credits, "excluded_from_accumulation": self._excluded_from_accumulation(graph, course),
+                      "prerequisites": [code_of for code_of in (str(graph.value(n, BASE.courseCode)) for n in prereq_nodes)],
                       "corequisites": [code_of for code_of in (str(graph.value(n, BASE.courseCode)) for n in coreq_nodes)]})
         # Refresh the one changed entry in the lightweight search index.
         detail = self.course_detail(course_code)

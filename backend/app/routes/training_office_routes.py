@@ -13,6 +13,16 @@ def _deny(): return jsonify(success=False, error="TRAINING_OFFICE_ROLE_REQUIRED"
 def _admin_only(): return jsonify(success=False, error="ADMIN_ROLE_REQUIRED"), 403
 def _reload(): current_app.reload_ontology_services(background=True)
 
+def _recalculate_students(course_code) -> dict:
+    """Học phần đổi cờ tính tích lũy: cập nhật tín chỉ/GPA đang lưu. Ontology đã ghi xong nên lỗi ở đây
+    được báo riêng, không coi là lưu học phần thất bại."""
+    try:
+        return {"students_recalculated": current_app.student_data_service.recalculate_accumulation(
+            course_code, _service().accumulation_catalog())}
+    except Exception:
+        current_app.logger.exception("Không thể tính lại tín chỉ tích lũy/GPA sau khi sửa học phần")
+        return {"students_recalculated": None}
+
 @bp.get("/relations")
 def relations(): return jsonify(success=True, data=_service().list_relations()) if session.get("role") in ALLOWED_ROLES else _deny()
 
@@ -37,7 +47,8 @@ def create_course():
         if not str(body.get("unit_id") or "").strip(): raise ValueError("UNIT_REQUIRED")
         record = _service().create_course(session["username"], body.get("course_code"), body.get("name"), body.get("credits"),
                                           name_en=body.get("name_en"), level=body.get("level"), unit_id=body.get("unit_id"),
-                                          prerequisites=body.get("prerequisites"), corequisites=body.get("corequisites"))
+                                          prerequisites=body.get("prerequisites"), corequisites=body.get("corequisites"),
+                                          excluded_from_accumulation=body.get("excluded_from_accumulation", UNSET))
         _reload(); return jsonify(success=True, data=record), 201
     except ValueError as exc: return jsonify(success=False, error=str(exc)), 400
 
@@ -46,12 +57,17 @@ def update_course(course_code):
     if session.get("role") not in ALLOWED_ROLES: return _deny()
     try:
         body = request.get_json(silent=True) or {}
+        was_excluded = _service().excluded_from_accumulation(course_code)
         record = _service().update_course(session["username"], course_code, body.get("name"), body.get("credits"),
                                           body.get("prerequisites"), body.get("corequisites"),
                                           name_en=body["name_en"] if "name_en" in body else UNSET,
                                           level=body["level"] if "level" in body else UNSET,
-                                          unit_id=body["unit_id"] if "unit_id" in body else UNSET)
-        _reload(); return jsonify(success=True, data=record)
+                                          unit_id=body["unit_id"] if "unit_id" in body else UNSET,
+                                          excluded_from_accumulation=body.get("excluded_from_accumulation", UNSET))
+        _reload()
+        if record["excluded_from_accumulation"] != was_excluded:
+            record = {**record, **_recalculate_students(record["code"])}
+        return jsonify(success=True, data=record)
     except ValueError as exc: return jsonify(success=False, error=str(exc)), 400
 
 @bp.delete("/courses/<course_code>")

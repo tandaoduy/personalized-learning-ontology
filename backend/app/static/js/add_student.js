@@ -1,14 +1,10 @@
 const courseCatalog = [];
 const specializationOptions = [];
-const NON_ACCUMULATED_ENGLISH_COURSES = new Set(['FLS310', 'FLS312', 'FLS313']);
-const NON_ACCUMULATED_FIXED_COURSES = new Set(['SOT301']);
 
-function isNonAccumulatedCourse(code, name = '') {
+// Cờ "Không tính vào điểm trung bình tích lũy" do Phòng Đào tạo đặt ở Quản lý học phần (server cấp theo danh mục).
+function isNonAccumulatedCourse(code) {
     const normalizedCode = String(code || '').trim().toUpperCase();
-    const normalizedName = String(name || '').trim().toLowerCase();
-    return NON_ACCUMULATED_ENGLISH_COURSES.has(normalizedCode)
-        || NON_ACCUMULATED_FIXED_COURSES.has(normalizedCode)
-        || normalizedName.includes('giáo dục thể chất');
+    return Boolean(courseCatalog.find(c => String(c.code).toUpperCase() === normalizedCode)?.excluded_from_accumulation);
 }
 const majorOptions = [];
 let displayedCourses = [];
@@ -815,7 +811,7 @@ function updateCreditSummary() {
     const uniqueCourses = Object.values(courseSummaryMap);
     const passedCourses = uniqueCourses.filter(c => c.hasPassed);
     const accumulatedCredits = passedCourses.reduce((sum, c) => {
-        if (isNonAccumulatedCourse(c.code, c.name)) return sum;
+        if (isNonAccumulatedCourse(c.code)) return sum;
         return sum + (c.credits || 0);
     }, 0);
     const passedCount = passedCourses.length;
@@ -828,7 +824,7 @@ function updateCreditSummary() {
     let totalGradePoints = 0;
     let totalCreditsForGpa = 0;
     passedCourses.forEach(c => {
-        if (isNonAccumulatedCourse(c.code, c.name)) {
+        if (isNonAccumulatedCourse(c.code)) {
             return;
         }
         if (c.gradeSpecified && c.bestGrade !== null) {

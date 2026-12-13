@@ -41,23 +41,16 @@ function renderProgress(studentData, courseCatalog) {
 
     // Create a map of course codes to their credit values
     const courseCredits = {};
+    // Học phần Phòng Đào tạo đánh dấu "Không tính vào điểm trung bình tích lũy".
+    const nonAccumulated = new Set();
     courseCatalog.forEach(course => {
         if (course.code) {
             courseCredits[course.code] = Number(course.credits) || 0;
+            if (course.excluded_from_accumulation) nonAccumulated.add(course.code);
         }
     });
 
     const courseSummaryMap = {};
-    const NON_ACCUMULATED_ENGLISH = ['FLS310', 'FLS312', 'FLS313'];
-    const NON_ACCUMULATED_FIXED = ['SOT301'];
-    
-    function isNonAccumulated(code, name = '') {
-        const c = String(code).toUpperCase();
-        const n = String(name).toLowerCase();
-        if (NON_ACCUMULATED_ENGLISH.includes(c) || NON_ACCUMULATED_FIXED.includes(c)) return true;
-        if (n.includes('giáo dục thể chất')) return true;
-        return false;
-    }
 
     // Process attempts to find best status per course
     attempts.forEach(attempt => {
@@ -101,7 +94,7 @@ function renderProgress(studentData, courseCatalog) {
     let totalCreditsForGpa = 0;
 
     Object.values(courseSummaryMap).forEach(course => {
-        const isNonAcc = isNonAccumulated(course.code, course.name);
+        const isNonAcc = nonAccumulated.has(course.code);
         
         if (course.hasPassed) {
             if (!isNonAcc) {

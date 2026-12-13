@@ -1672,15 +1672,9 @@ window.AdvisorWorkspace = (function() {
         return "Chưa xác định";
     }
 
-    const NON_ACCUMULATED_ENGLISH_COURSES = new Set(['FLS310', 'FLS312', 'FLS313']);
-    const NON_ACCUMULATED_FIXED_COURSES = new Set(['SOT301']);
-    
-    function isNonAccumulatedCourse(code, name = '') {
-        const normalizedCode = String(code || '').trim().toUpperCase();
-        const normalizedName = String(name || '').trim().toLowerCase();
-        return NON_ACCUMULATED_ENGLISH_COURSES.has(normalizedCode)
-            || NON_ACCUMULATED_FIXED_COURSES.has(normalizedCode)
-            || normalizedName.includes('giáo dục thể chất');
+    // Cờ "Không tính vào điểm trung bình tích lũy" do Phòng Đào tạo đặt ở Quản lý học phần (server cấp theo danh mục).
+    function isNonAccumulatedCourse(code) {
+        return Boolean(courseMap.get(String(code || '').trim().toUpperCase())?.excluded_from_accumulation);
     }
 
     function formatGradeDisplay(attempt) {
@@ -1735,7 +1729,7 @@ window.AdvisorWorkspace = (function() {
         const passedCourses = uniqueCourses.filter(c => c.hasPassed);
         
         const accumulatedCredits = passedCourses.reduce((sum, c) => {
-            if (isNonAccumulatedCourse(c.code, c.name)) return sum;
+            if (isNonAccumulatedCourse(c.code)) return sum;
             return sum + (c.credits || 0);
         }, 0);
 
@@ -1743,7 +1737,7 @@ window.AdvisorWorkspace = (function() {
         let totalCreditsForGpa = 0;
         
         passedCourses.forEach(c => {
-            if (isNonAccumulatedCourse(c.code, c.name)) return;
+            if (isNonAccumulatedCourse(c.code)) return;
             
             if (c.gradeSpecified && c.bestGrade !== null) {
                 const credits = c.credits || 0;
@@ -1760,14 +1754,14 @@ window.AdvisorWorkspace = (function() {
 
     // Điểm TB học kỳ (khác điểm TB tích lũy): tính mọi lần học có điểm số trong kỳ,
     // kể cả môn chưa đạt; vẫn loại môn Miễn/Không tính điểm/Điểm đạt (không có điểm số)
-    // và các môn không tính tích lũy (GDTC, Tiếng Anh cơ bản, Nhập môn ngành).
+    // và các học phần được đánh dấu không tính tích lũy.
     function calculateSemesterGpa(attempts) {
         let totalGradePoints = 0;
         let totalCredits = 0;
         attempts.forEach(attempt => {
             if (!attempt.code || !attempt.grade_specified) return;
             if (["Miễn", "Không tính điểm"].includes(attempt.status)) return;
-            if (isNonAccumulatedCourse(attempt.code, attempt.name)) return;
+            if (isNonAccumulatedCourse(attempt.code)) return;
             const grade = parseFloat(attempt.grade);
             const credits = Number(courseMap.get(attempt.code)?.credits || 0);
             if (isNaN(grade) || credits <= 0) return;

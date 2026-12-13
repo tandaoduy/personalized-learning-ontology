@@ -25,6 +25,7 @@ from .constants import (
     ENGLISH_COURSES,
     NON_GPA_ONE_CREDIT_COURSES,
     NON_GPA_ONE_CREDIT_REGISTRATION_CREDIT,
+    is_excluded_from_accumulation,
     PHYSICAL_EDUCATION_REGISTRATION_CREDIT,
     EQUIVALENT_COURSES,
 )
@@ -295,6 +296,8 @@ class OntologyMixin:
                 'is_general_education_course': is_general_education,
                 'is_physical_education_course': is_physical_education,
                 'is_foundation_course': is_foundation_course,
+                'excluded_from_accumulation': is_excluded_from_accumulation(
+                    code, is_physical_education, self.graph.value(course, URIRef(BASE_URI + "excludedFromAccumulation"))),
                 'corequisites': coreqs,
                 'credit': credits,
                 'elective_category': None,

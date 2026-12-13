@@ -155,15 +155,9 @@
         return "Chưa xác định";
     }
 
-    const NON_ACCUMULATED_ENGLISH_COURSES = new Set(['FLS310', 'FLS312', 'FLS313']);
-    const NON_ACCUMULATED_FIXED_COURSES = new Set(['SOT301']);
-    
-    function isNonAccumulatedCourse(code, name = '') {
-        const normalizedCode = String(code || '').trim().toUpperCase();
-        const normalizedName = String(name || '').trim().toLowerCase();
-        return NON_ACCUMULATED_ENGLISH_COURSES.has(normalizedCode)
-            || NON_ACCUMULATED_FIXED_COURSES.has(normalizedCode)
-            || normalizedName.includes('giáo dục thể chất');
+    // Cờ "Không tính vào điểm trung bình tích lũy" do Phòng Đào tạo đặt ở Quản lý học phần (server cấp theo danh mục).
+    function isNonAccumulatedCourse(code) {
+        return Boolean(courseMap.get(String(code || '').trim().toUpperCase())?.excluded_from_accumulation);
     }
 
     function calculateAcademicMetrics(attempts) {
@@ -204,7 +198,7 @@
         const passedCourses = uniqueCourses.filter(c => c.hasPassed);
         
         const accumulatedCredits = passedCourses.reduce((sum, c) => {
-            if (isNonAccumulatedCourse(c.code, c.name)) return sum;
+            if (isNonAccumulatedCourse(c.code)) return sum;
             return sum + (c.credits || 0);
         }, 0);
 
@@ -212,7 +206,7 @@
         let totalCreditsForGpa = 0;
         
         passedCourses.forEach(c => {
-            if (isNonAccumulatedCourse(c.code, c.name)) return;
+            if (isNonAccumulatedCourse(c.code)) return;
             
             if (c.gradeSpecified && c.bestGrade !== null) {
                 const credits = c.credits || 0;
@@ -229,14 +223,14 @@
 
     // Điểm TB học kỳ (khác điểm TB tích lũy): tính mọi lần học có điểm số trong kỳ,
     // kể cả môn chưa đạt; vẫn loại môn Miễn/Không tính điểm/Điểm đạt (không có điểm số)
-    // và các môn không tính tích lũy (GDTC, Tiếng Anh cơ bản, Nhập môn ngành).
+    // và các học phần được đánh dấu không tính tích lũy.
     function calculateSemesterGpa(attempts) {
         let totalGradePoints = 0;
         let totalCredits = 0;
         attempts.forEach(attempt => {
             if (!attempt.code || !attempt.grade_specified) return;
             if (["Miễn", "Không tính điểm"].includes(attempt.status)) return;
-            if (isNonAccumulatedCourse(attempt.code, attempt.name)) return;
+            if (isNonAccumulatedCourse(attempt.code)) return;
             const grade = parseFloat(attempt.grade);
             const credits = Number(courseMap.get(attempt.code)?.credits || 0);
             if (isNaN(grade) || credits <= 0) return;
@@ -244,6 +238,12 @@
             totalCredits += credits;
         });
         return totalCredits > 0 ? (totalGradePoints / totalCredits).toFixed(2) : "0.00";
+    }
+
+    // Tổng tín chỉ của mọi học phần trong kỳ (cột TC), kể cả môn chưa đạt, miễn và không tính tích lũy.
+    function calculateSemesterCredits(attempts) {
+        const codes = new Set(attempts.map((attempt) => attempt.code).filter(Boolean));
+        return [...codes].reduce((sum, code) => sum + Number(courseMap.get(code)?.credits || 0), 0);
     }
 
     function renderPage() {
@@ -342,9 +342,13 @@
             return (Number(a.actualTerm) || 0) - (Number(b.actualTerm) || 0);
         });
 
+        // Số liệu tích lũy ở mỗi học kỳ tính từ kỳ đầu tiên đến hết kỳ đó.
+        const attemptsToDate = [];
         sortedGroups.forEach(group => {
-            const groupMetrics = calculateAcademicMetrics(group.items);
+            attemptsToDate.push(...group.items);
+            const cumulative = calculateAcademicMetrics(attemptsToDate);
             const semesterGpa = calculateSemesterGpa(group.items);
+            const gpaTone = (gpa) => (Number(gpa) >= 5 ? "hx-sum--green" : "hx-sum--red");
 
             const groupDiv = document.createElement("div");
             groupDiv.className = "semester-group";
@@ -407,8 +411,10 @@
             const groupFooter = document.createElement("div");
             groupFooter.className = "semester-group-footer";
             groupFooter.innerHTML = `
-                <span class="hx-pill hx-pill--blue">Tín chỉ đạt <strong>${groupMetrics.totalCredits}</strong></span>
-                <span class="hx-pill ${Number(semesterGpa) >= 5 ? "hx-pill--green" : "hx-pill--red"}">Điểm TB học kỳ <strong>${semesterGpa}</strong></span>
+                <div class="hx-sum hx-sum--blue"><span>Tổng số tín chỉ học kỳ</span><strong>${calculateSemesterCredits(group.items)}</strong></div>
+                <div class="hx-sum hx-sum--blue"><span>Tổng số tín chỉ tích lũy</span><strong>${cumulative.totalCredits}</strong></div>
+                <div class="hx-sum ${gpaTone(semesterGpa)}"><span>Điểm trung bình học kỳ hệ 10</span><strong>${semesterGpa}</strong></div>
+                <div class="hx-sum ${gpaTone(cumulative.gpa)}"><span>Điểm trung bình tích lũy hệ 10</span><strong>${cumulative.gpa}</strong></div>
             `;
             groupDiv.appendChild(groupFooter);
             courseAttemptsContainer.appendChild(groupDiv);

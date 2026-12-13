@@ -20,9 +20,6 @@
     progFilter: 'all',
     progView: 'grid',
     progSearchQuery: '',
-    selectedProgramDetail: null,
-    selectedSemesterPick: 'all',
-    selectedCurriculumTab: 'roadmap',
     assignments: [],
     advisors: [],
     selectedClasses: new Set(),
@@ -539,6 +536,7 @@
             <span class="to-micro-badge" style="background:#f1f5f9;color:#475569;font-size:0.74rem;padding:3px 8px;">
               ${esc(course.unit?.path || 'Chưa gán đơn vị quản lý')}
             </span>
+            ${course.excluded_from_accumulation ? '<span class="to-micro-badge" style="background:#fff7ed;color:#c2410c;font-size:0.74rem;padding:3px 8px;">Không tính tích lũy</span>' : ''}
             ${course.level ? `<span class="to-micro-badge" style="background:#eff6ff;color:#1d4ed8;font-size:0.74rem;padding:3px 8px;">${esc(course.level)}</span>` : ''}
           </div>
           <h2>${esc(course.name || 'Chưa đặt tên')}</h2>
@@ -602,6 +600,12 @@
               </div>
               <p class="tcf-err" data-unit-err hidden>Vui lòng chọn khoa / bộ môn trực thuộc.</p>
             </div>
+            <fieldset class="tcf-radio tcf-span-12">
+              <legend>Điểm trung bình tích lũy</legend>
+              <label><input type="radio" name="excluded_from_accumulation" value="false" ${course.excluded_from_accumulation ? '' : 'checked'}> Có tính</label>
+              <label><input type="radio" name="excluded_from_accumulation" value="true" ${course.excluded_from_accumulation ? 'checked' : ''}> Không tính</label>
+              <small>Nếu chọn "Không tính": học phần vẫn giữ số tín chỉ, nhưng không cộng vào tín chỉ tích lũy, điểm trung bình học kỳ và điểm trung bình tích lũy.</small>
+            </fieldset>
           </div>
         </section>
 
@@ -1417,7 +1421,7 @@
             </div>
 
             <div class="to-prog-card__actions">
-              <button type="button" class="to-btn-explore" data-explore-program="${esc(p.program_id)}" title="Khám phá lộ trình 8 học kỳ và học phần">
+              <button type="button" class="to-btn-explore" data-explore-program="${esc(p.program_id)}" title="Xem khung chương trình đào tạo (chỉ đọc)">
                 <i data-lucide="layers"></i>
                 <span>Xem khung CTĐT</span>
               </button>
@@ -1511,221 +1515,9 @@
     window.location.href = `/training-office/programs/${encodeURIComponent(programId)}`;
   }
 
-  async function openCurriculumExplorer(programId) {
-    const dialog = $('[data-dialog="curriculum-explorer"]');
-    if (!dialog) return;
-
-    try {
-      const res = await request(`/programs/${encodeURIComponent(programId)}`);
-      state.selectedProgramDetail = res;
-
-      const titleEl = $('[data-curriculum-title]');
-      const codeEl = $('[data-curriculum-code]');
-      if (titleEl) titleEl.textContent = res.name || 'Chi tiết chương trình đào tạo';
-      if (codeEl) codeEl.textContent = res.program_id || programId;
-
-      const statusBadge = $('[data-curriculum-status]');
-      if (statusBadge) {
-        statusBadge.className = `to-prog-card__status ${res.archived ? 'to-prog-card__status--archived' : 'to-prog-card__status--active'}`;
-        statusBadge.innerHTML = res.archived
-          ? '<span class="to-dot-gray"></span> Đã lưu trữ'
-          : '<span class="to-pulse-dot"></span> Đang áp dụng';
-      }
-
-      const semEl = $('[data-curriculum-semesters]');
-      const courseEl = $('[data-curriculum-courses]');
-      const creditEl = $('[data-curriculum-credits]');
-      const classEl = $('[data-curriculum-classes]');
-      const studEl = $('[data-curriculum-students]');
-      const tabCount = $('[data-tab-classes-count]');
-
-      if (semEl) semEl.textContent = `${res.semesters_count || 8} Kỳ`;
-      if (courseEl) courseEl.textContent = `${res.total_courses || 0} Môn`;
-      if (creditEl) creditEl.textContent = `${res.total_credits || 0} TC`;
-      if (creditEl) creditEl.title = `Bắt buộc ${res.required_credits || 0} TC · Tự chọn ${res.elective_credits || 0} TC`;
-      if (classEl) classEl.textContent = `${res.classes_count || 0} Lớp`;
-      if (studEl) studEl.textContent = `${res.students_count || 0} SV`;
-      if (tabCount) tabCount.textContent = res.classes_count || 0;
-
-      state.selectedCurriculumTab = 'roadmap';
-      state.selectedSemesterPick = 'all';
-
-      renderCurriculumContent();
-      dialog.showModal();
-      refreshIcons();
-    } catch (err) {
-      message('Không thể tải chi tiết chương trình: ' + err.message, 'error');
-    }
-  }
-
-  function renderCurriculumContent() {
-    const data = state.selectedProgramDetail;
-    if (!data) return;
-
-    // Tabs
-    $$('[data-curriculum-tab]').forEach(btn => {
-      const tabName = btn.dataset.curriculumTab;
-      btn.classList.toggle('active', tabName === state.selectedCurriculumTab);
-      const pane = $(`[data-tab-pane="${tabName}"]`);
-      if (pane) pane.style.display = tabName === state.selectedCurriculumTab ? 'block' : 'none';
-    });
-
-    // Tab 1: Roadmap 8 học kỳ
-    if (state.selectedCurriculumTab === 'roadmap') {
-      const container = $('[data-semesters-container]');
-      const pick = state.selectedSemesterPick;
-
-      const picker = $('[data-sem-selector]');
-      if (picker) {
-        picker.innerHTML = `<button type="button" class="to-sem-btn" data-sem-pick="all">Tất cả ${(data.semesters || []).length} kỳ</button>` +
-          (data.semesters || []).map(s => `<button type="button" class="to-sem-btn" data-sem-pick="${s.semester}">Học kỳ ${s.semester}</button>`).join('');
-      }
-      $$('[data-sem-pick]').forEach(b => {
-        b.classList.toggle('active', b.dataset.semPick === pick);
-      });
-
-      const sems = (data.semesters || []).filter(s => {
-        if (pick === 'all') return true;
-        return String(s.semester) === String(pick);
-      });
-
-      if (container) {
-        if (sems.length === 0) {
-          container.innerHTML = '<div style="text-align:center;padding:30px;color:#64748b;">Không có dữ liệu học kỳ này.</div>';
-        } else {
-          container.innerHTML = sems.map(s => `
-            <div class="to-sem-card">
-              <div class="to-sem-card__head">
-                <div class="to-sem-card__head-title">
-                  <i data-lucide="calendar" style="width:16px;height:16px;color:#7c3aed;"></i>
-                  <span>${esc(s.title || 'Học kỳ ' + s.semester)}</span>
-                </div>
-                <div class="to-sem-card__head-badges">
-                  <span class="to-badge to-badge--blue">${s.course_count || (s.courses || []).length} học phần</span>
-                  <span class="to-badge to-badge--green">${s.total_credits} tín chỉ</span>
-                  <span class="to-badge to-badge--blue">Bắt buộc ${s.required_credits ?? 0} TC</span>
-                  ${s.elective_option_credits ? `<span class="to-badge to-badge--gray">Tự chọn (lựa chọn) ${s.elective_option_credits} TC</span>` : ''}
-                </div>
-              </div>
-              <div style="overflow-x:auto;">
-                <table class="to-sem-course-table">
-                  <thead>
-                    <tr>
-                      <th style="width:110px;">Mã môn</th>
-                      <th>Tên học phần</th>
-                      <th style="width:90px;text-align:center;">Số TC</th>
-                      <th style="width:170px;">Khối kiến thức</th>
-                      <th style="width:90px;">Loại</th>
-                      <th>Điều kiện tiên quyết</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    ${(s.courses || []).map(c => `
-                      <tr>
-                        <td>
-                          <span class="to-prog-card__code-badge" style="font-size:0.75rem;">${esc(c.code)}</span>
-                        </td>
-                        <td>
-                          <strong style="color:#0f172a;">${esc(c.name)}</strong>
-                        </td>
-                        <td style="text-align:center;">
-                          <span style="font-weight:800;color:#2563eb;">${c.credits} TC</span>
-                        </td>
-                        <td>
-                          <span class="to-badge ${c.type === 'FoundationCourse' ? 'to-badge--blue' : c.type === 'CoreCourse' ? 'to-badge--green' : 'to-badge--gray'}">
-                            ${esc(c.type_label || c.type)}
-                          </span>
-                        </td>
-                        <td>${c.kind === 'elective' ? 'Tự chọn' : 'Bắt buộc'}${c.block ? ` <span class="to-badge to-badge--gray" style="font-size:0.7rem;">${esc(c.block)}${c.specialization ? ' · ' + esc(c.specialization) : ''}</span>` : ''}</td>
-                        <td>
-                          ${(c.prerequisites && c.prerequisites.length > 0)
-                            ? c.prerequisites.map(p => `<span class="to-badge to-badge--blue" style="font-size:0.7rem;margin-right:4px;">${esc(p)}</span>`).join('')
-                            : '<span style="color:#94a3b8;font-size:0.75rem;">Không</span>'}
-                        </td>
-                      </tr>
-                    `).join('')}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          `).join('');
-        }
-      }
-    }
-
-    // Tab 2: Enrolled classes
-    if (state.selectedCurriculumTab === 'classes') {
-      const classGrid = $('[data-enrolled-classes-grid]');
-      if (classGrid) {
-        const classes = data.classes || [];
-        if (classes.length === 0) {
-          classGrid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:30px;color:#64748b;">Chưa có lớp hành chính nào được gán vào chương trình này.</div>';
-        } else {
-          classGrid.innerHTML = classes.map(c => {
-            const raw = c.code || '';
-            const matchCohort = raw.match(/6[567]/);
-            const cohortLabel = matchCohort ? `Khóa K${matchCohort[0]}` : 'Chính quy';
-            return `
-              <div class="to-enrolled-class-card">
-                <div class="to-class-avatar-badge">
-                  <i data-lucide="users" style="width:18px;height:18px;"></i>
-                </div>
-                <div class="to-enrolled-class-info">
-                  <strong>${esc(c.name || c.code)}</strong>
-                  <small>${cohortLabel} • CNTT</small>
-                </div>
-              </div>
-            `;
-          }).join('');
-        }
-      }
-    }
-
-    // Tab 3: Knowledge structure
-    if (state.selectedCurriculumTab === 'structure') {
-      const breakdownWrap = $('[data-knowledge-breakdown]');
-      if (breakdownWrap && data.has_own_curriculum) {
-        // Khung theo khối kiến thức: I. Giáo dục tổng quát / II. Giáo dục chuyên nghiệp.
-        const unit = (sec) => sec.elective_unit === 'courses' ? 'học phần' : 'TC';
-        const secHtml = (sec) => `<div style="font-size:0.8rem;color:#334155;padding:6px 0;border-top:1px dashed #e2e8f0;">
-            ${sec.specialization ? `<strong style="color:#7c3aed;">CN ${esc(sec.specialization_name || sec.specialization)}</strong> · ` : (sec.block === 'II.2' ? '<strong>Phần chung của ngành</strong> · ' : '')}
-            Bắt buộc <b>${sec.required_credits} TC</b> (${(sec.required_courses || []).length} môn)
-            ${sec.elective_required != null ? ` · Tự chọn: tích lũy <b>${sec.elective_required} ${unit(sec)}</b> trong ${(sec.elective_courses || []).length} môn (từ HK${sec.start_semester})` : ''}
-          </div>`;
-        const specTotals = Object.values(data.totals_by_specialization || {});
-        breakdownWrap.innerHTML = `<div class="to-knowledge-card"><strong>Tổng ${data.total_credits} TC</strong>
-            <div style="font-size:0.78rem;color:#64748b;">Phần chung ${data.common_credits ?? data.total_credits} TC${specTotals.length ? ' · ' + specTotals.map(t => `${esc(t.name)}: ${t.total_credits} TC`).join(', ') : ''} · không tính khối I.4</div></div>` +
-          (data.knowledge_blocks || []).map(part => `<div class="to-knowledge-card">
-            <strong>${esc(part.part)}. ${esc(part.name)}</strong>
-            ${part.blocks.map(b => `<div style="margin-top:8px;">
-              <div style="font-weight:700;font-size:0.84rem;color:#0f172a;">${esc(b.block)} ${esc(b.name)}${b.counts_toward_total ? '' : ' <small style="color:#94a3b8;">(không tính vào tổng)</small>'}</div>
-              ${b.sections.length ? b.sections.map(secHtml).join('') : '<div style="font-size:0.78rem;color:#94a3b8;">Chưa có học phần.</div>'}
-            </div>`).join('')}
-          </div>`).join('');
-      } else if (breakdownWrap) {
-        const dist = data.credit_by_type || [];
-        if (dist.length === 0) {
-          breakdownWrap.innerHTML = '<div style="text-align:center;padding:30px;color:#64748b;">Chưa có dữ liệu cơ cấu.</div>';
-        } else {
-          breakdownWrap.innerHTML = dist.map(item => `
-            <div class="to-knowledge-card">
-              <div class="to-knowledge-card__head">
-                <div>
-                  <strong>${esc(item.label || item.type)}</strong>
-                  <div style="font-size:0.75rem;color:#64748b;margin-top:2px;">Chiếm ${item.percentage}% tổng khối lượng CTĐT</div>
-                </div>
-                <span style="font-size:0.95rem;font-weight:800;color:#7c3aed;">${item.credits} Tín chỉ</span>
-              </div>
-              <div class="to-knowledge-progress">
-                <div class="to-knowledge-progress-bar" style="width: ${item.percentage}%;"></div>
-              </div>
-            </div>
-          `).join('');
-        }
-      }
-    }
-
-    refreshIcons();
+  // Xem khung CTĐT (chỉ đọc) cũng mở trang riêng.
+  function openProgramView(programId) {
+    window.location.href = `/training-office/programs/${encodeURIComponent(programId)}/view`;
   }
 
   // =========================================================================
@@ -2117,6 +1909,7 @@
             name_en: form.name_en.value.trim(),
             level: form.level.value,
             unit_id: unitChild || unitTop,
+            excluded_from_accumulation: form.excluded_from_accumulation.value === 'true',
             prerequisites: state.editingPrereqs,
             corequisites: state.editingCoreqs
           })
@@ -2128,7 +1921,7 @@
         // Cập nhật lại trong mảng courses
         const idx = state.courses.findIndex(c => c.code === courseCode);
         if (idx !== -1) {
-          state.courses[idx] = { ...state.courses[idx], name, credits };
+          state.courses[idx] = { ...state.courses[idx], name, credits, excluded_from_accumulation: data.excluded_from_accumulation };
         }
 
         // Tải lại quan hệ toàn hệ thống để cập nhật đồ thị
@@ -2137,7 +1930,12 @@
         renderCourseResults();
         renderCourseDetail(data);
 
-        await window.UIDialogs.alert(`Đã lưu học phần ${courseCode} vào ontology thành công.`, 'Lưu thành công');
+        // Chỉ có khi cờ "không tính tích lũy" thay đổi; null = học phần đã lưu nhưng chưa tính lại được hồ sơ.
+        const recalculated = data.students_recalculated;
+        const recalcNote = recalculated === undefined ? ''
+          : recalculated === null ? ' Tuy nhiên chưa tính lại được tín chỉ tích lũy và điểm trung bình của sinh viên, vui lòng báo quản trị viên.'
+          : ` Đã tính lại tín chỉ tích lũy và điểm trung bình của ${recalculated} sinh viên.`;
+        await window.UIDialogs.alert(`Đã lưu học phần ${courseCode} vào ontology thành công.${recalcNote}`, 'Lưu thành công');
       } catch (err) {
         const ERR = {
           INVALID_COURSE_DATA: 'Thông tin học phần không hợp lệ (kiểm tra tên và số tín chỉ 0 - 10).',
@@ -2556,7 +2354,7 @@
       // Khám phá chi tiết khung CTĐT
       const exploreProg = e.target.closest('[data-explore-program]');
       if (exploreProg) {
-        openCurriculumExplorer(exploreProg.dataset.exploreProgram);
+        openProgramView(exploreProg.dataset.exploreProgram);
         return;
       }
 
@@ -2572,22 +2370,6 @@
         } catch (err) {
           message(err.message, 'error');
         }
-        return;
-      }
-
-      // Chuyển tab trong modal Khám phá CTĐT
-      const curTab = e.target.closest('[data-curriculum-tab]');
-      if (curTab) {
-        state.selectedCurriculumTab = curTab.dataset.curriculumTab;
-        renderCurriculumContent();
-        return;
-      }
-
-      // Chọn học kỳ trong tab Roadmap
-      const semPick = e.target.closest('[data-sem-pick]');
-      if (semPick) {
-        state.selectedSemesterPick = semPick.dataset.semPick;
-        renderCurriculumContent();
         return;
       }
 

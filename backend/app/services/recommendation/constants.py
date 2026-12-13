@@ -46,6 +46,20 @@ ENGLISH_COURSES = frozenset({'FLS310', *ENGLISH_COURSE_PREREQUISITES.keys()})
 NATIONAL_DEFENSE_COURSES = frozenset({'QPAD011', 'QPAD02', 'QPAD033', 'QPAD044'})
 NON_GPA_ONE_CREDIT_COURSES = frozenset({'SOT301'})
 
+# Học phần mặc định không tính vào tín chỉ tích lũy và điểm trung bình (cùng với mọi học phần GDTC).
+# Phòng Đào tạo ghi đè từng học phần bằng thuộc tính ontology `excludedFromAccumulation`.
+DEFAULT_NON_ACCUMULATED_COURSES = frozenset({'FLS310', 'FLS312', 'FLS313', 'SOT301'})
+
+
+def is_excluded_from_accumulation(code, is_physical_education=False, declared=None) -> bool:
+    """Học phần có bị loại khỏi tín chỉ tích lũy và điểm trung bình không.
+
+    `declared` là giá trị `excludedFromAccumulation` trong ontology (None = chưa khai báo, dùng mặc định).
+    """
+    if declared is not None:
+        return str(declared).strip().lower() in ("true", "1")
+    return bool(is_physical_education) or str(code or "").strip().upper() in DEFAULT_NON_ACCUMULATED_COURSES
+
 # Registration credit (tín chỉ đăng ký) cho các học phần giáo dục thể chất.
 # Lưu ý: ontology gốc ghi credit=0 vì các môn này không tính vào tích lũy GPA,
 # nhưng sinh viên vẫn phải đăng ký và chúng chiếm 1 tín chỉ tải đăng ký (không tính tổng TC tích lũy).

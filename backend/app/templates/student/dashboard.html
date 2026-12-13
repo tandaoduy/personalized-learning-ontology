@@ -123,7 +123,7 @@
 <script id="initialDashboardCourseData" type="application/json">{{ course_catalog | tojson | safe if course_catalog else '[]' }}</script>
 
 <link rel="stylesheet" href="{{ url_for('static', filename='css/student/dashboard.css') }}">
-<script src="{{ url_for('static', filename='js/student/dashboard.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/student/dashboard.js', v='2') }}" defer></script>
 <script>
 document.addEventListener('DOMContentLoaded', () => {
     const carousel = document.querySelector('.dashboard-carousel');

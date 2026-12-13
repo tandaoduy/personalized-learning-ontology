@@ -5,6 +5,7 @@ Các route quản lý dữ liệu sinh viên.
 from flask import Blueprint, current_app, jsonify, request, session
 
 from backend.app.services.advisor_scope import filter_students
+from backend.app.services.recommendation.constants import is_excluded_from_accumulation
 
 import os
 from threading import Lock
@@ -493,6 +494,8 @@ def _get_course_catalog(engine) -> dict:
             "code": code,
             "name": info.get("name", code),
             "credits": info.get("credit", 0),
+            "excluded_from_accumulation": is_excluded_from_accumulation(
+                code, info.get("is_physical_education_course"), info.get("excluded_from_accumulation")),
         }
     return catalog
 
