@@ -123,10 +123,14 @@ def test_disabled_account_cannot_login(monkeypatch, tmp_path):
     assert response.status_code == 403 and "khóa" in response.get_json()["error"]
 
 
-def test_students_use_raw_ids_from_source_file():
+def test_students_use_raw_ids_from_source_file(tmp_path, monkeypatch):
+    """Giữ nguyên mã trong file (không bỏ tiền tố SV); mã không có tiền tố vẫn hợp lệ."""
+    path = tmp_path / "students.json"
+    path.write_text(json.dumps([{"student_id": "SV001", "name": "A"}, {"student_id": "365", "name": "B"}]), encoding="utf-8")
+    monkeypatch.setattr(app.student_data_service, "json_path", str(path))
     with app.test_request_context():
         ids = [s["student_id"] for s in admin_routes._students()]
-    assert ids and all(i.upper().startswith("SV") for i in ids)
+    assert ids == ["SV001", "365"]
 
 
 def test_admin_home_and_section_pages(monkeypatch, service):
