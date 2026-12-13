@@ -227,6 +227,25 @@
         return { totalCredits: accumulatedCredits, gpa };
     }
 
+    // Điểm TB học kỳ (khác điểm TB tích lũy): tính mọi lần học có điểm số trong kỳ,
+    // kể cả môn chưa đạt; vẫn loại môn Miễn/Không tính điểm/Điểm đạt (không có điểm số)
+    // và các môn không tính tích lũy (GDTC, Tiếng Anh cơ bản, Nhập môn ngành).
+    function calculateSemesterGpa(attempts) {
+        let totalGradePoints = 0;
+        let totalCredits = 0;
+        attempts.forEach(attempt => {
+            if (!attempt.code || !attempt.grade_specified) return;
+            if (["Miễn", "Không tính điểm"].includes(attempt.status)) return;
+            if (isNonAccumulatedCourse(attempt.code, attempt.name)) return;
+            const grade = parseFloat(attempt.grade);
+            const credits = Number(courseMap.get(attempt.code)?.credits || 0);
+            if (isNaN(grade) || credits <= 0) return;
+            totalGradePoints += grade * credits;
+            totalCredits += credits;
+        });
+        return totalCredits > 0 ? (totalGradePoints / totalCredits).toFixed(2) : "0.00";
+    }
+
     function renderPage() {
         if (!studentData) {
             showEmpty("Hồ sơ học tập trống. Vui lòng cập nhật hồ sơ ở mục Hồ sơ của bạn.");
@@ -325,6 +344,7 @@
 
         sortedGroups.forEach(group => {
             const groupMetrics = calculateAcademicMetrics(group.items);
+            const semesterGpa = calculateSemesterGpa(group.items);
 
             const groupDiv = document.createElement("div");
             groupDiv.className = "semester-group";
@@ -388,7 +408,7 @@
             groupFooter.className = "semester-group-footer";
             groupFooter.innerHTML = `
                 <span class="hx-pill hx-pill--blue">Tín chỉ đạt <strong>${groupMetrics.totalCredits}</strong></span>
-                <span class="hx-pill ${Number(groupMetrics.gpa) >= 5 ? "hx-pill--green" : "hx-pill--red"}">Điểm TB học kỳ <strong>${groupMetrics.gpa}</strong></span>
+                <span class="hx-pill ${Number(semesterGpa) >= 5 ? "hx-pill--green" : "hx-pill--red"}">Điểm TB học kỳ <strong>${semesterGpa}</strong></span>
             `;
             groupDiv.appendChild(groupFooter);
             courseAttemptsContainer.appendChild(groupDiv);
@@ -454,8 +474,12 @@
                 <tbody>
         `;
 
+        const attemptsSoFar = [];
         sortedGroups.forEach(group => {
             const groupMetrics = calculateAcademicMetrics(group.items);
+            attemptsSoFar.push(...group.items);
+            const cumulativeMetrics = calculateAcademicMetrics(attemptsSoFar);
+            const semesterGpa = calculateSemesterGpa(group.items);
             tableHtml += `
                 <tr class="print-group-header">
                     <td colspan="4" style="text-align: left;">${getSemesterLabel(group.semesterTaken)} năm học ${group.academicYear || "-"}</td>
@@ -487,12 +511,12 @@
                 
             tableHtml += `
                 <tr class="print-group-footer">
-                    <td colspan="3" style="text-align: left;"><strong>Số tín chỉ tích lũy:</strong></td>
+                    <td colspan="3" style="text-align: left;"><strong>Số tín chỉ đạt trong học kỳ:</strong></td>
                     <td class="text-center"><strong>${groupMetrics.totalCredits}</strong></td>
                 </tr>
                 <tr class="print-group-footer">
                     <td colspan="3" style="text-align: left;"><strong>ĐVHT TL/ĐTB TL cộng/ĐTB HK:</strong></td>
-                    <td class="text-center"><strong>${groupMetrics.totalCredits} | ${groupMetrics.gpa} | ${groupMetrics.gpa}</strong></td>
+                    <td class="text-center"><strong>${cumulativeMetrics.totalCredits} | ${cumulativeMetrics.gpa} | ${semesterGpa}</strong></td>
                 </tr>
             `;
         });

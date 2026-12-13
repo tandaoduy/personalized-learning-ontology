@@ -297,7 +297,8 @@ class OntologyEvidenceService:
             exists=bool(subjects), open_semester_type=open_sem_type, recommended_semester=rec_sem, triples=triples,
             captured_at=datetime.now(timezone.utc))
 
-    def get_course_category_evidence(self, course_code: str, expected_ontology_version: str) -> OntologyFactEvidence:
+    def get_course_category_evidence(self, course_code: str, expected_ontology_version: str,
+                                     allow_uncategorized: bool = False) -> OntologyFactEvidence:
         from rdflib import Literal
         if expected_ontology_version != self.ontology_version:
             raise EvidenceSourceError("Ontology snapshot version mismatch")
@@ -347,7 +348,10 @@ class OntologyEvidenceService:
         if (is_req_major or is_req_spec) and (is_elec_major or is_spec_elec):
             raise EvidenceSourceError("COURSE_CATEGORY_AMBIGUOUS")
         if not (is_req_major or is_req_spec or is_elec_major or is_spec_elec or is_phys_ed or is_gen_ed or is_found):
-            raise EvidenceSourceError("COURSE_CATEGORY_MISSING")
+            # Fail-closed theo khung chung. Chỉ người gọi đã có căn cứ khác (khung CTĐT riêng liệt kê học phần,
+            # vd. học phần Phòng Đào tạo mới thêm) mới cho phép evidence không phân loại.
+            if not (allow_uncategorized and subjects):
+                raise EvidenceSourceError("COURSE_CATEGORY_MISSING")
         category = None
         if is_req_major or is_req_spec: pass
         elif is_phys_ed: category = "physical"

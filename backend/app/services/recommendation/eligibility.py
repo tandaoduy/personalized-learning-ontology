@@ -10,6 +10,12 @@ from .constants import (
     NOISE_COURSES,
 )
 
+# Cờ phân loại học phần trong khung chung (ontology): có ít nhất một cờ thì học phần thuộc khung chung.
+CURRICULUM_CATEGORY_FLAGS = (
+    "is_required_major", "is_elective_major", "is_required_specialization", "is_elective_specialization",
+    "is_general_education_course", "is_physical_education_course", "is_foundation_course",
+)
+
 
 class EligibilityMixin:
     """Internal extraction boundary, not an independent Agent capability."""
@@ -172,6 +178,15 @@ class EligibilityMixin:
                     info,
                     ["not_in_program"],
                     [f"học phần không thuộc CTĐT {program['program_id']} của sinh viên"],
+                )
+                continue
+            if not program and not any(info.get(flag) for flag in CURRICULUM_CATEGORY_FLAGS):
+                # Học phần chưa được phân loại trong khung chung (chỉ thuộc CTĐT riêng) không dành cho sinh viên theo khung chung.
+                exclude_course(
+                    code,
+                    info,
+                    ["not_in_curriculum"],
+                    ["học phần chưa thuộc khung chương trình đào tạo chung của sinh viên"],
                 )
                 continue
 
@@ -358,7 +373,7 @@ class EligibilityMixin:
                 continue
 
             # 6. Kỳ mở
-            open_sem_info = info.get('openSemesterType', 3)
+            open_sem_info = self._effective_open_semester_type(code, program, code in failed_courses)
             is_general_or_foundation = info.get('is_foundation_course') or info.get('is_general_education_course')
 
             # Chỉ môn giáo dục đại cương/thể chất được xem là mở mọi kỳ.
@@ -368,7 +383,9 @@ class EligibilityMixin:
                 info.get('is_general_education_course')
                 or info.get('is_physical_education_course')
             )
-            if is_open_every_semester:
+            if is_open_every_semester and not program and open_sem_info not in (1, 2):
+                # Ontology khai báo rõ kỳ mở (1/2) thì theo ontology, như StandardValidator.semester_offering
+                # (vd. BUA319, MKT372 chỉ mở kỳ lẻ); còn lại môn đại cương/thể chất mở mọi kỳ.
                 sem_ok = True
             else:
                 sem_ok = (open_sem_info in (3, 12) or open_sem_info == sem_type)
@@ -385,14 +402,8 @@ class EligibilityMixin:
             # 7. Kỳ khuyến nghị
             recommended_ok = True if study_goal == 'học vượt' else (rec_sem_info <= next_sem)
             is_retake = code in failed_courses
-            if priority_mode == "standard" and is_retake and self.dependency_count.get(code, 0) == 0:
-                exclude_course(
-                    code,
-                    info,
-                    ["debt_deferred_standard"],
-                    ["m\u00f4n n\u1ee3 \u0111\u1ed9c l\u1eadp \u0111\u01b0\u1ee3c \u0111\u1ec3 l\u1ea1i cho k\u1ecbch b\u1ea3n Tr\u1ea3 n\u1ee3 & M\u1edf chu\u1ed7i"],
-                )
-                continue
+            # Môn rớt (kể cả môn không là tiên quyết của môn nào, vd. POL307) luôn được xét học lại; mức ưu tiên
+            # "retake" ở bước chấm điểm cân bằng môn nợ với môn đúng tiến độ.
             if not recommended_ok and not is_retake:
                 exclude_course(
                     code,
@@ -435,16 +446,18 @@ class EligibilityMixin:
                  link_score * link_weight +
                  delay_score * delay_weight)
 
-            open_sem_info = info.get('openSemesterType', 3)
+            open_sem_info = self._effective_open_semester_type(code, program, code in failed_courses)
             is_strict_sem = (open_sem_info == sem_type)
             is_any_sem = (open_sem_info in (3, 12))
 
             # XÁC ĐỊNH TIER ĐIỂM (Tuân thủ ưu tiên: Rớt -> Trễ bắt buộc -> Bắt buộc đúng kỳ -> Tự chọn)
+            # Nhóm tự chọn của khung CTĐT đã đến kỳ (vd. Thể chất I.4 từ HK2) là phần của học kỳ đó: xếp như bắt buộc
+            # đúng kỳ/trễ kỳ; số tín chỉ chọn vẫn bị giới hạn bởi phần còn thiếu của nhóm.
+            is_due_group_elective = bool(entry is not None and entry.get("group") and rec_sem_info <= next_sem)
             tier_score = 0
             if is_retake:
-                # Kịch bản chuẩn cân bằng môn nợ với môn đúng tiến độ; kịch bản
-                # trả nợ vẫn đặt học lại ở mức ưu tiên tuyệt đối.
-                tier_score = 60000 if priority_mode == "priority_retake" else 22000
+                # Môn rớt luôn ưu tiên cao nhất: khi tổng tín chỉ vượt trần, giữ môn học lại trước.
+                tier_score = 60000
                 tier_name = "retake"
             elif priority_mode == "priority_retake" and is_mandatory and link_score > 0:
                 tier_score = 35000
@@ -458,6 +471,9 @@ class EligibilityMixin:
             elif is_mandatory and rec_sem_info > next_sem:
                 tier_score = 10000
                 tier_name = "mandatory_ahead"
+            elif is_due_group_elective:
+                tier_score = 30000 if rec_sem_info < next_sem else 20000
+                tier_name = "program_elective_due"
             else:
                 tier_score = 0
                 tier_name = "elective" if is_elective else "other"

@@ -1758,6 +1758,25 @@ window.AdvisorWorkspace = (function() {
         return { totalCredits: accumulatedCredits, gpa };
     }
 
+    // Điểm TB học kỳ (khác điểm TB tích lũy): tính mọi lần học có điểm số trong kỳ,
+    // kể cả môn chưa đạt; vẫn loại môn Miễn/Không tính điểm/Điểm đạt (không có điểm số)
+    // và các môn không tính tích lũy (GDTC, Tiếng Anh cơ bản, Nhập môn ngành).
+    function calculateSemesterGpa(attempts) {
+        let totalGradePoints = 0;
+        let totalCredits = 0;
+        attempts.forEach(attempt => {
+            if (!attempt.code || !attempt.grade_specified) return;
+            if (["Miễn", "Không tính điểm"].includes(attempt.status)) return;
+            if (isNonAccumulatedCourse(attempt.code, attempt.name)) return;
+            const grade = parseFloat(attempt.grade);
+            const credits = Number(courseMap.get(attempt.code)?.credits || 0);
+            if (isNaN(grade) || credits <= 0) return;
+            totalGradePoints += grade * credits;
+            totalCredits += credits;
+        });
+        return totalCredits > 0 ? (totalGradePoints / totalCredits).toFixed(2) : "0.00";
+    }
+
     function printStudentProfile() {
         if (!selectedStudent) {
             alert("Vui lòng chọn một sinh viên để in hồ sơ học tập.");
@@ -1813,8 +1832,12 @@ window.AdvisorWorkspace = (function() {
                 <tbody>
         `;
 
+        const attemptsSoFar = [];
         sortedGroups.forEach(group => {
             const groupMetrics = calculateAcademicMetrics(group.items);
+            attemptsSoFar.push(...group.items);
+            const cumulativeMetrics = calculateAcademicMetrics(attemptsSoFar);
+            const semesterGpa = calculateSemesterGpa(group.items);
             tableHtml += `
                 <tr class="print-group-header">
                     <td colspan="4" style="text-align: left;">${getSemesterLabel(group.semesterTaken)} năm học ${group.academicYear || "-"}</td>
@@ -1846,12 +1869,12 @@ window.AdvisorWorkspace = (function() {
                 
             tableHtml += `
                 <tr class="print-group-footer">
-                    <td colspan="3" style="text-align: left;"><strong>Số tín chỉ tích lũy:</strong></td>
+                    <td colspan="3" style="text-align: left;"><strong>Số tín chỉ đạt trong học kỳ:</strong></td>
                     <td class="text-center"><strong>${groupMetrics.totalCredits}</strong></td>
                 </tr>
                 <tr class="print-group-footer">
                     <td colspan="3" style="text-align: left;"><strong>ĐVHT TL/ĐTB TL cộng/ĐTB HK:</strong></td>
-                    <td class="text-center"><strong>${groupMetrics.totalCredits} | ${groupMetrics.gpa} | ${groupMetrics.gpa}</strong></td>
+                    <td class="text-center"><strong>${cumulativeMetrics.totalCredits} | ${cumulativeMetrics.gpa} | ${semesterGpa}</strong></td>
                 </tr>
             `;
         });

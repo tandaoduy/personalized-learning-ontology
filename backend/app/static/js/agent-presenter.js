@@ -48,15 +48,27 @@ window.AgentPlanPresenter = (function () {
     // the explainer's ontology classification claim, the curriculum recommended
     // semester and the retake list.  Plan-level claims (validation, risk,
     // ranking) are shown once elsewhere instead of being repeated per course.
-    function courseReason(code, claims, recommendedSemester, nextSemester, retakeCodes) {
+    // Lý do học lại: điểm các lần chưa đạt (từ lịch sử trong student_snapshot) và cách tính điểm tích lũy.
+    function retakeSentence(code, failedAttempts) {
+        const grades = (failedAttempts.get(code) || [])
+            .map(a => (typeof a.grade === 'number' ? a.grade.toFixed(1) : null));
+        const known = grades.filter(Boolean);
+        const history = known.length
+            ? `Lần học trước chưa đạt (điểm ${known.join(', ')})`
+            : 'Lần học trước chưa đạt';
+        return `${history}. Khi học lại, điểm tính vào điểm trung bình tích lũy là điểm cao nhất trong các lần học.`;
+    }
+
+    function courseReason(code, claims, recommendedSemester, nextSemester, retakeCodes, failedAttempts = new Map()) {
         const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
         const claim = claims.find(c => c.course_code === code && c.kind === 'course_classification');
         const kind = claim?.text.match(/là (học phần [^.]+)\.?$/);
         const badges = [];
         let first = kind ? cap(kind[1]) : (claim ? claim.text.replace(/\.$/, '') : '');
         if (first) badges.push(first);
-        if (retakeCodes.has(code)) {
-            first = first ? `${first}, học lại để hoàn thành học phần chưa đạt` : 'Học lại để hoàn thành học phần chưa đạt';
+        const isRetake = retakeCodes.has(code) || failedAttempts.has(code);
+        if (isRetake) {
+            first = first ? `${first}, cần học lại` : 'Cần học lại';
             badges.push('Học lại');
         }
         let second = '';
@@ -72,7 +84,8 @@ window.AgentPlanPresenter = (function () {
                 badges.push(`Học trước (học kỳ ${recommendedSemester})`);
             }
         }
-        const text = [first ? `${first}.` : '', second].filter(Boolean).join(' ');
+        const text = [first ? `${first}.` : '', isRetake ? retakeSentence(code, failedAttempts) : '', second]
+            .filter(Boolean).join(' ');
         return { reasons: badges, reason_text: text };
     }
 
@@ -88,6 +101,12 @@ window.AgentPlanPresenter = (function () {
         const riskByHash = indexBy(result?.risk?.results, 'plan_hash');
         const retakeCodes = new Set((result?.risk?.results || []).flatMap(r => r.inputs?.retake_codes || []));
         const decisionByCode = indexBy(result?.course_space?.decisions, 'course_code');
+        const passedCodes = new Set((result?.student_snapshot?.completed_courses || []));
+        const failedAttempts = new Map();
+        (result?.student_snapshot?.attempts || []).forEach(a => {
+            if (a.outcome !== 'failed' || passedCodes.has(a.course_code)) return;
+            failedAttempts.set(a.course_code, [...(failedAttempts.get(a.course_code) || []), a]);
+        });
         return selected.map((selection, index) => {
             const candidate = candidates.get(selection.plan_id) || {};
             const score = scored.get(selection.plan_id) || {};
@@ -119,7 +138,7 @@ window.AgentPlanPresenter = (function () {
                     name: course.course_name || catalog.get(course.course_code)?.course_name || course.course_code,
                     course_name: course.course_name || catalog.get(course.course_code)?.course_name || course.course_code, credits: course.credits,
                     ...courseReason(course.course_code, claims, catalog.get(course.course_code)?.recommended_semester,
-                        nextSemester, retakeCodes),
+                        nextSemester, retakeCodes, failedAttempts),
                     ...priorityOf(decisionByCode.get(course.course_code)),
                 })),
                 agent_claims: claims, summary_metrics: { plan_name: label[selection.strategy] || selection.strategy },

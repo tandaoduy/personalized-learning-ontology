@@ -12,7 +12,6 @@
         <div>
             <h1>Hồ sơ học tập</h1>
         </div>
-        <button class="ui-btn" type="submit" form="learningProfileForm">Lưu hồ sơ</button>
     </header>
 
     <form id="learningProfileForm" class="learning-profile-form">
@@ -79,6 +78,22 @@
                 <button class="ui-btn ui-btn--success" id="addCourseAttemptBtn" type="button">Thêm học phần</button>
             </div>
 
+            <div class="learning-attempt-filters" id="attemptFilters" hidden>
+                <label class="learning-field">
+                    <span>Năm học</span>
+                    <select id="filterAcademicYear">
+                        <option value="">Tất cả năm học</option>
+                    </select>
+                </label>
+                <label class="learning-field">
+                    <span>Học kỳ</span>
+                    <select id="filterSemester">
+                        <option value="">Tất cả học kỳ</option>
+                    </select>
+                </label>
+                <small class="learning-attempt-filters__count" id="attemptFilterCount" aria-live="polite"></small>
+            </div>
+
             <datalist id="courseCodeList"></datalist>
 
             <div class="learning-attempt-table">
@@ -99,6 +114,10 @@
                 </table>
             </div>
         </section>
+
+        <div class="learning-profile-actions">
+            <button class="ui-btn" type="submit">Lưu hồ sơ</button>
+        </div>
     </form>
 
     <dialog class="course-attempt-dialog" id="courseAttemptDialog">
@@ -147,6 +166,8 @@
             </div>
 
             <footer class="course-attempt-modal__actions">
+                <small class="course-attempt-modal__hint" id="courseAttemptKeyboardHint" aria-live="polite"
+                       data-default-text="↑↓ chọn môn · Enter: sang ô điểm / thêm & nhập tiếp · Esc: đóng">↑↓ chọn môn · Enter: sang ô điểm / thêm &amp; nhập tiếp · Esc: đóng</small>
                 <button class="ui-btn ui-btn--secondary" id="cancelCourseAttempt" type="button">Đóng</button>
                 <button class="ui-btn" type="submit">Thêm vào danh sách</button>
             </footer>
@@ -154,12 +175,13 @@
     </dialog>
 </section>
 
-<link rel="stylesheet" href="{{ url_for('static', filename='css/student/profile.css', v='2') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/student/profile.css', v='4') }}">
     <script id="profileConfig" type="application/json">
         {{ {"specializations": specializations | default([]), "fromSemester": specialization_from_semester | default(4)} | tojson | safe }}
     </script>
     <script id="initialCohortsData" type="application/json">
         {{ cohorts | tojson | safe }}
     </script>
-<script src="{{ url_for('static', filename='js/student/profile.js', v='3') }}"></script>
+<script src="{{ url_for('static', filename='js/course-attempt-keyboard.js') }}"></script>
+<script src="{{ url_for('static', filename='js/student/profile.js', v='5') }}"></script>
 {% endblock %}

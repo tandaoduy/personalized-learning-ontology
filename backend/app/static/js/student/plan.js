@@ -721,6 +721,7 @@ document.addEventListener("DOMContentLoaded", () => {
         mandatory_overdue: "Bắt buộc, đã trễ kỳ",
         mandatory_on_time: "Bắt buộc, đúng kỳ",
         mandatory_ahead: "Bắt buộc, học trước",
+        program_elective_due: "Tự chọn theo khung, đến kỳ",
         elective: "Tự chọn",
         other: "Khác",
     };

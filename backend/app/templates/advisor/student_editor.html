@@ -183,6 +183,8 @@
             </div>
 
             <footer class="course-attempt-modal__actions">
+                <small class="course-attempt-modal__hint" id="courseAttemptKeyboardHint" aria-live="polite"
+                       data-default-text="↑↓ chọn môn · Enter: sang ô điểm / thêm & nhập tiếp · Esc: đóng">↑↓ chọn môn · Enter: sang ô điểm / thêm &amp; nhập tiếp · Esc: đóng</small>
                 <button class="ui-btn ui-btn--secondary" id="cancelCourseAttempt" type="button">Đóng</button>
                 <button class="ui-btn" type="submit">Thêm vào danh sách</button>
             </footer>
@@ -190,9 +192,10 @@
     </dialog>
 </section>
 
-<link rel="stylesheet" href="{{ url_for('static', filename='css/student/profile.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/student/profile.css', v='3') }}">
     <script id="initialCohortsData" type="application/json">
         {{ cohorts | tojson | safe }}
     </script>
-<script src="{{ url_for('static', filename='js/advisor/student_editor.js') }}"></script>
+<script src="{{ url_for('static', filename='js/course-attempt-keyboard.js') }}"></script>
+<script src="{{ url_for('static', filename='js/advisor/student_editor.js', v='2') }}"></script>
 {% endblock %}

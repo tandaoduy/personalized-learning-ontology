@@ -58,7 +58,7 @@ def create_run():
         current_app.agent_run_store.save_result(result)
         return jsonify(success=True, data=result), 201
     except ValidationError as exc:
-        return jsonify(success=False, error="INVALID_PLANNING_REQUEST", details=exc.errors()), 400
+        return jsonify(success=False, error="INVALID_PLANNING_REQUEST", details=exc.errors(include_url=False, include_context=False, include_input=False)), 400
     except RuntimeError as exc:
         return jsonify(success=False, error=str(exc)), 503
 
@@ -92,7 +92,7 @@ def submit_feedback(run_id: str):
         return jsonify(success=True, data={"receipt": receipt.model_dump(mode="json"),
                                            "normalization": normalization.model_dump(mode="json")})
     except ValidationError as exc:
-        return jsonify(success=False, error="INVALID_FEEDBACK", details=exc.errors()), 400
+        return jsonify(success=False, error="INVALID_FEEDBACK", details=exc.errors(include_url=False, include_context=False, include_input=False)), 400
     except FeedbackIdempotencyConflict as exc:
         return jsonify(success=False, error="IDEMPOTENCY_CONFLICT", details=str(exc)), 409
     except (ValueError, PermissionError) as exc:
@@ -112,7 +112,7 @@ def replan(run_id: str):
         current_app.agent_run_store.save_result(replanned)
         return jsonify(success=True, data={"receipt": receipt.model_dump(mode="json"), "result": replanned}), 201
     except ValidationError as exc:
-        return jsonify(success=False, error="INVALID_FEEDBACK", details=exc.errors()), 400
+        return jsonify(success=False, error="INVALID_FEEDBACK", details=exc.errors(include_url=False, include_context=False, include_input=False)), 400
     except FeedbackIdempotencyConflict as exc:
         return jsonify(success=False, error="IDEMPOTENCY_CONFLICT", details=str(exc)), 409
     except (ValueError, PermissionError) as exc:
@@ -141,7 +141,7 @@ def confirm(run_id: str):
                 current_app.agent_run_store.save_result(confirmed, expected_revision=expected_revision)
         return jsonify(success=True, data={"receipt": receipt.model_dump(mode="json"), "result": confirmed},), 201
     except ValidationError as exc:
-        return jsonify(success=False, error="INVALID_FEEDBACK", details=exc.errors()), 400
+        return jsonify(success=False, error="INVALID_FEEDBACK", details=exc.errors(include_url=False, include_context=False, include_input=False)), 400
     except FeedbackIdempotencyConflict as exc:
         return jsonify(success=False, error="IDEMPOTENCY_CONFLICT", details=str(exc)), 409
     except RunRevisionConflict as exc:

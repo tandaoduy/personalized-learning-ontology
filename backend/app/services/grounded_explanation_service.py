@@ -17,6 +17,19 @@ def ranking_hash(ranking: RankingResult) -> str:
     return "sha256:" + sha256(payload.encode("utf-8")).hexdigest()
 
 
+def _program_classification(record) -> str | None:
+    """Phân loại theo khung CTĐT riêng, lấy từ bằng chứng curriculum_membership mà Validator đã ghi."""
+    if record is None or record.result != "pass":
+        return None
+    inputs = {binding.variable: binding.value for binding in record.rule_inputs}
+    program_id = json.loads(inputs.get("program_id") or "null")
+    if not program_id:
+        return None
+    if json.loads(inputs.get("program_elective_group") or "null"):
+        return "Học phần tự chọn theo CTĐT"
+    return "Học phần bắt buộc theo CTĐT"
+
+
 def _classification(fact) -> str:
     if fact.is_required_specialization:
         return "Học phần bắt buộc chuyên ngành"
@@ -57,18 +70,24 @@ def build_grounded_explanations(plans: tuple[ValidatedPlan, ...], risks: RiskBat
             raise ValueError("EXPLANATION_RISK_MISMATCH")
         scored = score_by_id[plan_id]
         facts = {fact.course_code: fact for fact in validation.ontology_evidence if fact.query_id == "Q_CATEGORY_01"}
+        membership = {record.course_code: record for record in validation.evidence if record.rule_id == "curriculum_membership"}
         claims = []
         for course in plan.candidate.courses:
             fact = facts.get(course.course_code)
             if fact is None:
                 raise ValueError("COURSE_CLASSIFICATION_EVIDENCE_MISSING")
-            label = _classification(fact)
+            record = membership.get(course.course_code)
+            # Sinh viên theo CTĐT riêng: phân loại theo khung CTĐT đó (dẫn chứng thêm bằng bản ghi
+            # curriculum_membership của Validator); khung chung: phân loại ngành/chuyên ngành trong ontology.
+            program_label = _program_classification(record)
+            label = program_label or _classification(fact)
+            evidence_ids = (fact.evidence_id,) + ((record.evidence_id,) if program_label else ())
             claims.append(GroundedClaim(
                 claim_id=f"claim-{plan_id}-{course.course_code}-classification",
                 kind="course_classification",
-                text=f"{course.course_code} ({course.credits:g} tín chỉ) là {label.lower()}.",
+                text=f"{course.course_code} ({course.credits:g} tín chỉ) là {label[:1].lower() + label[1:]}.",
                 decision_ids=(f"classification:{course.course_code}",),
-                evidence_ids=(fact.evidence_id,), source_refs=(fact.source_ref,), course_code=course.course_code,
+                evidence_ids=evidence_ids, source_refs=(fact.source_ref,), course_code=course.course_code,
             ))
         validation_ids = tuple(record.evidence_id for record in validation.evidence if record.rule_id == "credit_limit")
         if not validation_ids:

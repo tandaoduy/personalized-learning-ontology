@@ -1,7 +1,7 @@
 """Whole-plan validation with deterministic rules and ontology evidence."""
 from datetime import datetime, timezone
 from pathlib import Path
-from backend.app.schemas.planning import CandidatePlan
+from backend.app.schemas.planning import CandidateCourse, CandidatePlan
 from backend.app.schemas.snapshot import StudentSnapshot, KnowledgeSnapshot
 from backend.app.schemas.validation import ValidationResult, ValidationIssue, ValidationErrorRecord, REQUIRED_RULES, RuleCheckResult
 from backend.app.services.ontology_evidence_service import OntologyEvidenceService
@@ -73,13 +73,18 @@ class StandardValidator:
             errors.append(ValidationErrorRecord(code=message if message.startswith("CATALOG_") else "EVIDENCE_ERROR", message=message, course_code=code))
             checks.append(RuleCheckResult(rule_id=rule, course_code=code, status="error", reason=message))
 
+        # Eligible courses left out of the plan that the elective quota would reject if added; they do not
+        # block the remaining-pool exemption of credit_limit (e.g. last general elective slot, 3 alternatives).
+        quota_blocked = self._quota_blocked_codes(plan, student, knowledge)
+
         # 1. Whole-plan & Independent rules per course
         for code in sorted({course.course_code for course in plan.courses}):
             # Duplicate check
             record("duplicate_course", code, duplicate_course.evaluate(plan, code))
             # Credit limit check (plan total credits)
             record("credit_limit", code, credit_limit.evaluate(plan, code, min_credits=self.min_credits, max_credits=self.max_credits,
-                                                                 available_course_codes=self.available_course_codes))
+                                                                 available_course_codes=self.available_course_codes,
+                                                                 quota_blocked_codes=quota_blocked))
             # Completed retake check
             record("completed_course_retake", code, completed_course_retake.evaluate(plan, code, student))
             # Prior study check
@@ -121,18 +126,11 @@ class StandardValidator:
                         fact = self.evidence_service.get_semester_offering_evidence(code, knowledge.versions.ontology_version)
                         item = semester_offering.evaluate(plan, code, knowledge, fact)
                     elif rule in ("curriculum_membership", "elective_quota"):
-                        fact = self.evidence_service.get_course_category_evidence(code, knowledge.versions.ontology_version)
+                        fact = self._category_evidence(code, knowledge)
                         if rule == "curriculum_membership":
                             item = curriculum_membership.evaluate(plan, code, student, fact, knowledge)
                         else:
-                            category_facts = {code: fact}
-                            if fact.elective_category is not None:
-                                for other in sorted(set(student.completed_courses) | {c.course_code for c in plan.courses}):
-                                    other_fact = self.evidence_service.get_course_category_evidence(other, knowledge.versions.ontology_version)
-                                    category_facts[other] = other_fact
-                                    if not any(f.evidence_id == other_fact.evidence_id for f in facts):
-                                        facts.append(other_fact)
-                            item = elective_quota.evaluate(plan, code, fact, student, knowledge, category_facts)
+                            item = self._elective_quota_item(plan, code, fact, student, knowledge, facts)
                     record(rule, code, item, fact)
                 except Exception as exc:
                     failed(rule, code, exc)
@@ -140,3 +138,37 @@ class StandardValidator:
         checked = tuple(rule for rule in REQUIRED_RULES if any(c.rule_id == rule for c in checks)
             and all(c.status in {"pass", "fail"} for c in checks if c.rule_id == rule))
         return finish(checked)
+
+    def _category_evidence(self, code, knowledge):
+        """Học phần do khung CTĐT riêng liệt kê không cần phân loại theo khung chung."""
+        in_program = bool(getattr(knowledge, "program_id", None)) and code in (knowledge.curriculum_courses or ())
+        return self.evidence_service.get_course_category_evidence(code, knowledge.versions.ontology_version,
+                                                                  allow_uncategorized=in_program)
+
+    def _elective_quota_item(self, plan, code, fact, student, knowledge, facts):
+        category_facts = {code: fact}
+        if fact.elective_category is not None and not getattr(knowledge, "program_id", None):
+            for other in sorted(set(student.completed_courses) | {c.course_code for c in plan.courses}):
+                other_fact = self.evidence_service.get_course_category_evidence(other, knowledge.versions.ontology_version)
+                category_facts[other] = other_fact
+                if not any(f.evidence_id == other_fact.evidence_id for f in facts):
+                    facts.append(other_fact)
+        return elective_quota.evaluate(plan, code, fact, student, knowledge, category_facts)
+
+    def _quota_blocked_codes(self, plan, student, knowledge) -> frozenset[str]:
+        """Pool courses outside the plan whose addition would fail elective_quota (only below the minimum)."""
+        plan_codes = {course.course_code for course in plan.courses}
+        if not self.available_course_codes or not 0 < plan.total_credits < self.min_credits:
+            return frozenset()
+        version = knowledge.versions.ontology_version
+        blocked = set()
+        for code in sorted(self.available_course_codes - plan_codes):
+            try:
+                credit = self.evidence_service.get_course_credit_evidence(code, version).catalog_credit
+                fact = self._category_evidence(code, knowledge)
+                augmented = plan.model_copy(update={"courses": plan.courses + (CandidateCourse(course_code=code, credits=credit),)})
+                if self._elective_quota_item(augmented, code, fact, student, knowledge, []).result == "fail":
+                    blocked.add(code)
+            except Exception:
+                continue  # unknown facts never widen the exemption
+        return frozenset(blocked)

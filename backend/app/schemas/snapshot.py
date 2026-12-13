@@ -16,6 +16,8 @@ class StudentSnapshot(SchemaModel):
     curriculum_id: Identifier
     major_id: Identifier
     specialization_id: Identifier | None = None
+    # Lớp hành chính: nguồn chính để tra CTĐT (followsTrainingProgram) cho sinh viên chưa có trong ontology.
+    academic_class: str | None = None
     current_semester: PositiveInt
     completed_courses: frozenset[CourseCode] = frozenset()
     failed_courses: frozenset[CourseCode] = frozenset()
@@ -88,6 +90,10 @@ class KnowledgeSnapshot(SchemaModel):
     # hạn ngạch chung theo số môn.
     program_id: Identifier | None = None
     elective_groups: tuple[ElectiveGroupPolicy, ...] = ()
+    # Kỳ mở (1 = lẻ, 2 = chẵn) theo khung CTĐT của sinh viên và, với học phần đang học lại, theo kỳ mở/học kỳ
+    # khuyến nghị ở các CTĐT khác; kèm nguồn căn cứ. Học phần không có trong map dùng openSemesterType của ontology.
+    course_offering_types: dict[CourseCode, tuple[Literal[1, 2], ...]] = Field(default_factory=dict)
+    course_offering_sources: dict[CourseCode, tuple[str, ...]] = Field(default_factory=dict)
     source_manifest: SourceManifest | None = None
 
     @model_validator(mode="after")

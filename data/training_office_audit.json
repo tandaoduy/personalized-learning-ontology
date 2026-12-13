@@ -5729,5 +5729,95 @@
       "unit_id": "KhoaCNTT",
       "cohort": 65
     }
+  },
+  {
+    "at": "2026-12-13T01:13:16.562941+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:11e059cfab00f2e2f219bab222a67953c650a8bcb2fa560ade7d912180e7903f",
+    "after_hash": "sha256:eb0e3d2cef1d24e8fd67789be5956a3d445ba1362201d074ada133f6484503b7",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261213T011316Z_11e059cfab00f2e2f219bab222a67953c650a8bcb2fa560ade7d912180e7903f.rdf",
+    "payload": {
+      "course_code": "85105",
+      "name": "Giáo dục thể chất (Cầu lông)",
+      "credits": 1.0,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-13T01:13:26.735805+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:eb0e3d2cef1d24e8fd67789be5956a3d445ba1362201d074ada133f6484503b7",
+    "after_hash": "sha256:880ae210ede29297c2cb7d562557f8c53568ca4eac5aff869f1d0ecc20e4e4ac",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261213T011326Z_eb0e3d2cef1d24e8fd67789be5956a3d445ba1362201d074ada133f6484503b7.rdf",
+    "payload": {
+      "course_code": "85065",
+      "name": "Giáo dục thể chất (Chạy)",
+      "credits": 1.0,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-13T01:13:45.487648+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:880ae210ede29297c2cb7d562557f8c53568ca4eac5aff869f1d0ecc20e4e4ac",
+    "after_hash": "sha256:f47b7d0bd6c27d00f99b58a4366e5f2550cbeafffe68c8902044847c3d4dc93f",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261213T011345Z_880ae210ede29297c2cb7d562557f8c53568ca4eac5aff869f1d0ecc20e4e4ac.rdf",
+    "payload": {
+      "course_code": "85066",
+      "name": "Giáo dục thể chất (Bơi lội)",
+      "credits": 1.0,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-13T01:13:53.990815+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:f47b7d0bd6c27d00f99b58a4366e5f2550cbeafffe68c8902044847c3d4dc93f",
+    "after_hash": "sha256:f4527b1f8d98ffdc76f58af590c2d7286f47096616243dff65d2c3d708def712",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261213T011353Z_f47b7d0bd6c27d00f99b58a4366e5f2550cbeafffe68c8902044847c3d4dc93f.rdf",
+    "payload": {
+      "course_code": "85097",
+      "name": "Giáo dục thể chất (Bóng đá)",
+      "credits": 1.0,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-13T01:14:00.950325+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:f4527b1f8d98ffdc76f58af590c2d7286f47096616243dff65d2c3d708def712",
+    "after_hash": "sha256:d7a39f40b5fe118b32070944c8d8881bd8de7a9f60a5a5f7ee16742b307afeb4",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261213T011400Z_f4527b1f8d98ffdc76f58af590c2d7286f47096616243dff65d2c3d708def712.rdf",
+    "payload": {
+      "course_code": "85098",
+      "name": "Giáo dục thể chất (Bóng chuyền)",
+      "credits": 1.0,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-13T01:14:10.729690+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:d7a39f40b5fe118b32070944c8d8881bd8de7a9f60a5a5f7ee16742b307afeb4",
+    "after_hash": "sha256:f6775e29edcb989093f29b4f631d83a6c9f4c804037e31719c0e3876da504638",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261213T011410Z_d7a39f40b5fe118b32070944c8d8881bd8de7a9f60a5a5f7ee16742b307afeb4.rdf",
+    "payload": {
+      "course_code": "851111",
+      "name": "Giáo dục thể chất (Aerobic)",
+      "credits": 1.0,
+      "prerequisites": [],
+      "corequisites": []
+    }
   }
 ]

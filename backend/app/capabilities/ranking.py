@@ -15,12 +15,13 @@ def rank_plans(context: ToolCallContext, plans: tuple[ValidatedPlan, ...], risks
         by_hash = {item.plan_hash: item for item in risks.results}
         if set(by_hash) != {item.candidate_hash for item in plans}:
             raise ValueError("RISK_POOL_MISMATCH")
+        course_metadata = _schedule_metadata(engine, profile)
         rows = []
         for plan in plans:
             risk = by_hash[plan.candidate_hash]
             raw = build_plan_features(plan, risk, ranking_context, request,
                 current_semester=profile.current_semester, completed_courses=profile.passed_courses,
-                course_metadata=engine.course_data)
+                course_metadata=course_metadata)
             rows.append((plan, raw, ranking_context.source_refs, risk))
         output = rank_valid_plans(rows, request_id=request.request_id,
             knowledge_versions=ranking_context.knowledge_versions,
@@ -31,3 +32,16 @@ def rank_plans(context: ToolCallContext, plans: tuple[ValidatedPlan, ...], risks
     except Exception as exc:
         return fail(context, "rank_valid_plans", ToolError(code="RANKING_ERROR", message=str(exc)),
             started_at=started)
+
+
+def _schedule_metadata(engine, profile):
+    """Học kỳ khuyến nghị dùng cho goal_fit: sinh viên có khung CTĐT riêng dùng vị trí học kỳ trong khung,
+    giống bộ sinh phương án (học phần mới của Phòng Đào tạo không có recommendedInSemester kiểu cũ)."""
+    program = engine._program_for_profile(profile) if hasattr(engine, "_program_for_profile") else None
+    if not program:
+        return engine.course_data
+    data = dict(engine.course_data)
+    for code, entry in program["courses"].items():
+        if code in data:
+            data[code] = {**data[code], "recommended_sem": engine._program_entry_semester(program, entry)}
+    return data

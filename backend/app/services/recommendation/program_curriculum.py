@@ -25,7 +25,8 @@ def _p(local: str) -> URIRef:
 class ProgramCurriculumMixin:
     """Internal extraction boundary, not an independent Agent capability."""
 
-    def program_curriculum_for(self, student_id: Optional[str], academic_class: Optional[str] = None) -> Optional[Dict[str, Any]]:
+    def program_node_for(self, student_id: Optional[str], academic_class: Optional[str] = None):
+        """CTĐT (URI) mà sinh viên đang theo: theo lớp hành chính hiện tại, sau đó theo hồ sơ trong ontology."""
         graph = getattr(self, "graph", None)
         if graph is None:
             return None
@@ -46,12 +47,35 @@ class ProgramCurriculumMixin:
         if program is None and academic_class and str(academic_class).strip():
             cls = _p("Class_" + re.sub(r"[^A-Za-z0-9]", "_", str(academic_class).strip()))
             program = graph.value(cls, follows)
+        return program
+
+    def program_curriculum_for(self, student_id: Optional[str], academic_class: Optional[str] = None) -> Optional[Dict[str, Any]]:
+        graph = getattr(self, "graph", None)
+        program = self.program_node_for(student_id, academic_class)
         if program is None:
             return None
         cache = self.__dict__.setdefault("_program_curriculum_cache", {})
         if program not in cache:
             cache[program] = self._load_program_curriculum(graph, program)
         return cache[program]
+
+    def curriculum_framework_kind(self, student_id: Optional[str], academic_class: Optional[str] = None) -> Optional[str]:
+        """Loại khung CTĐT của chính CTĐT sinh viên theo học:
+        "program" – khung nhập theo phần kiến thức (Phòng Đào tạo); "legacy" – khung lưu kiểu cũ của chính CTĐT đó
+        (Curriculum có Semester1..n, nhãn ngành/chuyên ngành trên học phần, vd. IT_TrainingProgram);
+        None – sinh viên không có CTĐT hoặc CTĐT chưa có học phần nào. Không dùng khung của CTĐT khác thay thế."""
+        if self.program_curriculum_for(student_id, academic_class):
+            return "program"
+        graph = getattr(self, "graph", None)
+        program = self.program_node_for(student_id, academic_class)
+        if graph is None or program is None:
+            return None
+        for curriculum in graph.objects(program, _p("hasCurriculum")):
+            for semester in graph.objects(curriculum, _p("hasSemester")):
+                if (semester, RDF.type, _p("ProgramSemester")) not in graph and \
+                        next(graph.objects(semester, _p("hasCourse")), None) is not None:
+                    return "legacy"
+        return None
 
     def _program_for_profile(self, student) -> Optional[Dict[str, Any]]:
         if student is None:
@@ -103,7 +127,7 @@ class ProgramCurriculumMixin:
                     c = course_code(node)
                     if not c:
                         continue
-                    courses[c] = {"kind": kind, "semester": semester_of.get(c, 1), "block": block,
+                    courses[c] = {"kind": kind, "semester": semester_of.get(c, 1), "placed": c in semester_of, "block": block,
                                   "section": section_id, "specialization": spec_id,
                                   "specialization_name": spec_name,
                                   "group": section_id if kind == "elective" and section_id in groups else None}
@@ -157,6 +181,78 @@ class ProgramCurriculumMixin:
             done = sum(self._group_weight(group, c) for c in group["courses"] & set(passed_courses))
             remaining[gid] = max(0.0, group["required"] - done)
         return remaining
+
+    def _all_program_curricula(self):
+        """Mọi khung CTĐT nhập theo phần kiến thức trong ontology (dùng khi xét học lại)."""
+        graph = getattr(self, "graph", None)
+        if graph is None:
+            return []
+        cache = self.__dict__.setdefault("_program_curriculum_cache", {})
+        result = []
+        for program in sorted(set(graph.subjects(_p("hasCurriculumSection"), None))):
+            if program not in cache:
+                cache[program] = self._load_program_curriculum(graph, program)
+            if cache[program]:
+                result.append(cache[program])
+        return result
+
+    def course_offering_types(self, code: str, program: Optional[Dict[str, Any]], is_retake: bool = False):
+        """Loại học kỳ (1 = lẻ, 2 = chẵn) học phần được mở cho sinh viên, kèm nguồn căn cứ.
+
+        Học phần bình thường: chỉ theo khung CTĐT của chính sinh viên (khung nhập theo phần kiến thức: vị trí học
+        kỳ trong khung; học phần nhóm tự chọn/chưa xếp kỳ: kỳ mở của chính học phần, không khai báo thì mọi kỳ;
+        khung kiểu cũ của CTĐT: openSemesterType).
+        Học phần đang rớt (học lại): xét thêm kỳ mở của học phần trong ontology (openSemesterType), học kỳ
+        khuyến nghị kiểu cũ (recommendedInSemester) và vị trí học kỳ trong khung các CTĐT khác."""
+        info = self.course_data.get(code, {})
+        types, sources = set(), []
+        parity = lambda n: 1 if int(n) % 2 else 2
+
+        def add(new_types, source):
+            types.update(new_types)
+            sources.append(source)
+
+        def add_program_entry(prog, entry):
+            if entry.get("group") or not entry.get("placed", True):
+                # Khung không xếp học phần tự chọn vào một kỳ: theo kỳ mở của chính học phần nếu ontology khai báo.
+                declared = info.get("openSemesterType", 3) if info.get("open_semester_declared", True) else 3
+                add({1, 2} if declared in (3, 12) else {int(declared)},
+                    f"program:{prog['program_id']}:elective_or_unplaced;course_openSemesterType:{declared}")
+            elif entry.get("semester"):
+                add({parity(entry["semester"])}, f"program:{prog['program_id']}:semester:{int(entry['semester'])}")
+
+        def add_declared():
+            if info.get("open_semester_declared", True):
+                declared = info.get("openSemesterType", 3)
+                add({1, 2} if declared in (3, 12) else {int(declared)}, f"ontology:openSemesterType:{declared}")
+
+        if program:
+            entry = program["courses"].get(code)
+            if entry is not None:
+                add_program_entry(program, entry)
+        else:
+            add_declared()
+        if is_retake:
+            add_declared()
+            try:
+                recommended = int(info.get("recommended_sem"))
+            except (TypeError, ValueError):
+                recommended = 0
+            if 1 <= recommended <= 12:
+                add({parity(recommended)}, f"ontology:recommendedInSemester:{recommended}")
+            own = (program or {}).get("program_id")
+            for other in self._all_program_curricula():
+                entry = other["courses"].get(code)
+                if entry is not None and other["program_id"] != own:
+                    add_program_entry(other, entry)
+        return frozenset(types), tuple(dict.fromkeys(sources))
+
+    def _effective_open_semester_type(self, code: str, program: Optional[Dict[str, Any]], is_retake: bool = False) -> Optional[int]:
+        """Dạng openSemesterType (1, 2, 3 = mọi kỳ, None = không mở) của course_offering_types."""
+        types, _ = self.course_offering_types(code, program, is_retake)
+        if types >= {1, 2}:
+            return 3
+        return next(iter(types)) if types else None
 
     @staticmethod
     def _program_entry_semester(program: Dict[str, Any], entry: Dict[str, Any]) -> int:

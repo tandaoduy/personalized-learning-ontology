@@ -28,6 +28,11 @@ def load_knowledge_context(context: ToolCallContext, request: PlanningRequest, s
         # Khung CTĐT riêng (nếu sinh viên theo CTĐT đã được Phòng Đào tạo nhập khung): danh sách
         # học phần và nhóm tự chọn theo tín chỉ. Chỉ thêm vào policy khi có để hash cũ không đổi.
         program = engine.program_curriculum_for(student.student_id, getattr(student, "academic_class", None)) if hasattr(engine, "program_curriculum_for") else None
+        # Chỉ dùng khung của chính CTĐT sinh viên theo học; không lấy khung của CTĐT khác (kể cả CNTT) thay thế.
+        if program is None and hasattr(engine, "curriculum_framework_kind") and getattr(engine, "graph", None) is not None:
+            if engine.curriculum_framework_kind(student.student_id, getattr(student, "academic_class", None)) is None:
+                raise ValueError("PROGRAM_CURRICULUM_MISSING: sinh viên chưa thuộc CTĐT nào có khung chương trình "
+                                 f"(lớp {getattr(student, 'academic_class', None) or 'chưa xếp lớp'})")
         groups = ()
         if program:
             # Chỉ phần chung + phần của chuyên ngành sinh viên (specialization_id là URI ontology của chuyên ngành).
@@ -45,6 +50,16 @@ def load_knowledge_context(context: ToolCallContext, request: PlanningRequest, s
                             for c, e in sorted(program["courses"].items()) if e.get("prereqs") is not None or e.get("coreqs") is not None}
             if course_rules:
                 policy["program"]["course_rules"] = course_rules
+        # Kỳ mở theo khung CTĐT của sinh viên (mọi học phần của khung) và theo luật học lại (học phần đang rớt).
+        offering_types, offering_sources = {}, {}
+        if hasattr(engine, "course_offering_types"):
+            failed = {c for c in student.failed_courses if c in engine.course_data}
+            for code in sorted((set(program["courses"]) & set(engine.course_data) if program else set()) | failed):
+                types, sources = engine.course_offering_types(code, program, code in failed)
+                offering_types[code], offering_sources[code] = tuple(sorted(types)), sources
+            if offering_types:
+                policy["course_offerings"] = {c: {"types": list(offering_types[c]), "sources": list(offering_sources[c])}
+                                              for c in offering_types}
         policy_hash = "sha256:" + sha256(json.dumps(policy, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
         versions = KnowledgeVersion(student_version=student.student_version,
             curriculum_version=student.curriculum_id, ontology_version=evidence.ontology_version,
@@ -59,6 +74,7 @@ def load_knowledge_context(context: ToolCallContext, request: PlanningRequest, s
             curriculum_courses=curriculum_codes,
             program_id=program["program_id"] if program else None,
             elective_groups=groups,
+            course_offering_types=offering_types, course_offering_sources=offering_sources,
             # Do not assert an empty prior-study baseline. Reuse the available,
             # versioned prerequisite relation from ontology_v23; a distinct policy
             # source is still declared unavailable in source_manifest.json.
@@ -67,9 +83,16 @@ def load_knowledge_context(context: ToolCallContext, request: PlanningRequest, s
                                           else engine.course_data[code].get("prereqs", ())) } for code in sorted(codes)),
             elective_quotas=tuple(ElectiveQuota(category=k, max_courses=v) for k, v in sorted(engine.elective_quotas.items())),
             source_manifest=source_manifest)
+        # Học kỳ khuyến nghị theo CTĐT của sinh viên: mỗi CTĐT xếp học phần ở học kỳ riêng (vd. SOT320 ở HK2 của
+        # CNTT-CLC nhưng HK3 của khung chung); giống bộ sinh phương án và bước xếp hạng.
+        def recommended(code, info):
+            entry = program["courses"].get(code) if program else None
+            if entry is not None:
+                return _semester(engine._program_entry_semester(program, entry))
+            return _semester(info.get("recommended_sem"))
         catalog = tuple(CourseInfo(course_code=code, credits=float(info.get("credit", 0)),
                                    course_name=str(info.get("name") or code),
-                                   recommended_semester=_semester(info.get("recommended_sem")))
+                                   recommended_semester=recommended(code, info))
                         for code, info in sorted(engine.course_data.items()))
         manifest = PolicyManifest(manifest_id="policy-" + policy_hash.removeprefix("sha256:")[:16], version="engine-policy-v1",
             content_hash=policy_hash, curriculum_id=student.curriculum_id, target_term_id=request.target_term_id,

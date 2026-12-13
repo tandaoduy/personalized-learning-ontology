@@ -282,6 +282,9 @@ class OntologyMixin:
                 'name': name,
                 'prereqs': prereqs,
                 'openSemesterType': open_sem_val,
+                # False: ontology không khai báo kỳ mở (học phần mới của Phòng Đào tạo); khi đó kỳ mở
+                # lấy theo vị trí học kỳ trong khung CTĐT, không mặc định là mở mọi kỳ.
+                'open_semester_declared': open_sem is not None,
                 'recommended_sem': recommended_sem_val,
                 'specializations': list(linked_specializations),
                 'majors': list(linked_majors),

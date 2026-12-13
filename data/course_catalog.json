@@ -2,7 +2,8 @@
   {
     "code": "85065",
     "name": "Giáo dục thể chất (Chạy)",
-    "credits": 0.0,
+    "credits": 1.0,
+    "program_credits": 1.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
@@ -25,13 +26,13 @@
       "parent_id": null,
       "path": "Trung tâm Thể dục và Thể thao"
     },
-    "archived": false,
-    "program_credits": 1.0
+    "archived": false
   },
   {
     "code": "85066",
     "name": "Giáo dục thể chất (Bơi lội)",
-    "credits": 0.0,
+    "credits": 1.0,
+    "program_credits": 1.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
@@ -54,40 +55,75 @@
       "parent_id": null,
       "path": "Trung tâm Thể dục và Thể thao"
     },
-    "archived": false,
-    "program_credits": 1.0
+    "archived": false
   },
   {
     "code": "85097",
     "name": "Giáo dục thể chất (Bóng đá)",
-    "credits": 0.0,
+    "credits": 1.0,
+    "program_credits": 1.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
     "prerequisite_chain": [],
-    "program_credits": 1.0,
+    "course_type": "ElectiveCourse",
+    "recommended_semester": "2",
+    "open_semester_type": 12,
+    "curriculum": [
+      {
+        "scope": "elective_major",
+        "target": "CNTT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": null,
     "archived": false
   },
   {
     "code": "85098",
     "name": "Giáo dục thể chất (Bóng chuyền)",
-    "credits": 0.0,
+    "credits": 1.0,
+    "program_credits": 1.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
     "prerequisite_chain": [],
-    "program_credits": 1.0,
+    "course_type": "ElectiveCourse",
+    "recommended_semester": "2",
+    "open_semester_type": 12,
+    "curriculum": [
+      {
+        "scope": "elective_major",
+        "target": "CNTT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": null,
     "archived": false
   },
   {
     "code": "85105",
     "name": "Giáo dục thể chất (Cầu lông)",
-    "credits": 0.0,
+    "credits": 1.0,
+    "program_credits": 1.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
     "prerequisite_chain": [],
-    "program_credits": 1.0,
+    "course_type": "ElectiveCourse",
+    "recommended_semester": "2",
+    "open_semester_type": 12,
+    "curriculum": [
+      {
+        "scope": "elective_major",
+        "target": "CNTT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": null,
     "archived": false
   },
   {
@@ -104,12 +140,24 @@
   {
     "code": "851111",
     "name": "Giáo dục thể chất (Aerobic)",
-    "credits": 0.0,
+    "credits": 1.0,
+    "program_credits": 1.0,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
     "prerequisite_chain": [],
-    "program_credits": 1.0,
+    "course_type": "ElectiveCourse",
+    "recommended_semester": "2",
+    "open_semester_type": 12,
+    "curriculum": [
+      {
+        "scope": "elective_major",
+        "target": "CNTT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": null,
     "archived": false
   },
   {

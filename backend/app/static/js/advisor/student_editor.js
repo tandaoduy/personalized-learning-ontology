@@ -28,6 +28,7 @@
     const attemptsDraftKey = `advisor-student-attempts:${targetId || "new"}`;
 
     const NO_SPECIALIZATION = "Chưa chọn chuyên ngành";
+    let keepModalOpenAfterAdd = false;
     const PASS_STATUS = "Đạt";
     const FAIL_STATUS = "Chưa đạt";
     const NO_GRADE_STATUSES = new Set(["Miễn", "Không tính điểm", "Đạt"]);
@@ -90,14 +91,16 @@
         document.getElementById("closeCourseAttemptModal")?.addEventListener("click", closeAttemptModal);
         document.getElementById("cancelCourseAttempt")?.addEventListener("click", closeAttemptModal);
         modalCourseSearch?.addEventListener("input", renderCourseOptions);
-        modalCourseSearch?.addEventListener("keydown", (e) => {
-            if (e.key === "Enter") {
-                e.preventDefault();
-                modalCourseCode?.focus();
-            } else if (e.key === "ArrowDown") {
-                e.preventDefault();
-                modalCourseCode?.focus();
-            }
+        window.bindCourseAttemptKeyboard?.({
+            form: modalForm,
+            academicYear: modalAcademicYear,
+            search: modalCourseSearch,
+            courseSelect: modalCourseCode,
+            grade: modalGrade,
+            submitAndContinue: () => {
+                keepModalOpenAfterAdd = true;
+                addAttemptFromModal(new Event("submit", { cancelable: true }));
+            },
         });
         modalCourseCode?.addEventListener("change", updateAttemptPreview);
         modalGrade?.addEventListener("input", updateAttemptPreview);
@@ -328,7 +331,26 @@
         renderCourseOptions();
         updateModalGradeState();
         updateAttemptPreview();
+        setKeyboardHint("");
         dialog?.showModal();
+        modalCourseSearch?.focus();
+    }
+
+    function setKeyboardHint(message) {
+        const hint = document.getElementById("courseAttemptKeyboardHint");
+        if (!hint) return;
+        hint.textContent = message || hint.dataset.defaultText || "";
+        hint.classList.toggle("is-success", Boolean(message));
+    }
+
+    function resetModalForNextCourse() {
+        clearModalErrors();
+        if (modalCourseSearch) modalCourseSearch.value = "";
+        if (modalGrade) modalGrade.value = "";
+        renderCourseOptions();
+        updateModalGradeState();
+        updateAttemptPreview();
+        modalCourseSearch?.focus();
     }
 
     function closeAttemptModal() {
@@ -442,6 +464,8 @@
 
     function addAttemptFromModal(event) {
         event.preventDefault();
+        const keepOpen = keepModalOpenAfterAdd;
+        keepModalOpenAfterAdd = false;
         clearModalErrors();
 
         const code = (modalCourseCode?.value || "").trim().toUpperCase();
@@ -511,6 +535,11 @@
         renumberAttempts(code);
         renderAttempts();
         
+        if (keepOpen) {
+            setKeyboardHint(`✓ Đã thêm ${code} - ${course.name || code}. Nhập môn tiếp theo hoặc Esc để đóng.`);
+            resetModalForNextCourse();
+            return;
+        }
         closeAttemptModal();
         showAlert(`Đã thêm môn ${course.name || code} thành công!`, "success");
     }

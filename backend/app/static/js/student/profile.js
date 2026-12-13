@@ -16,6 +16,10 @@
     const modalActualTerm = document.getElementById("modalActualTerm");
     const modalAcademicYear = document.getElementById("modalAcademicYear");
     const courseAttemptPreview = document.getElementById("courseAttemptPreview");
+    const attemptFilters = document.getElementById("attemptFilters");
+    const filterAcademicYear = document.getElementById("filterAcademicYear");
+    const filterSemester = document.getElementById("filterSemester");
+    const attemptFilterCount = document.getElementById("attemptFilterCount");
 
     const studentId = page?.dataset.studentId || "";
     const accountName = page?.dataset.accountName || "";
@@ -30,6 +34,7 @@
     const attemptsDraftKey = `student-profile-attempts:${studentId}`;
 
     const NO_SPECIALIZATION = "Chưa chọn chuyên ngành";
+    let keepModalOpenAfterAdd = false;
     const PASS_STATUS = "Đạt";
     const FAIL_STATUS = "Chưa đạt";
     const NO_GRADE_STATUSES = new Set(["Miễn", "Không tính điểm", "Đạt"]);
@@ -76,18 +81,22 @@
         });
         document.getElementById("specialization")?.addEventListener("change", applySpecializationRule);
 
+        filterAcademicYear?.addEventListener("change", renderAttempts);
+        filterSemester?.addEventListener("change", renderAttempts);
         addCourseAttemptBtn?.addEventListener("click", openAttemptModal);
         document.getElementById("closeCourseAttemptModal")?.addEventListener("click", closeAttemptModal);
         document.getElementById("cancelCourseAttempt")?.addEventListener("click", closeAttemptModal);
         modalCourseSearch?.addEventListener("input", renderCourseOptions);
-        modalCourseSearch?.addEventListener("keydown", (e) => {
-            if (e.key === "Enter") {
-                e.preventDefault();
-                modalCourseCode?.focus();
-            } else if (e.key === "ArrowDown") {
-                e.preventDefault();
-                modalCourseCode?.focus();
-            }
+        window.bindCourseAttemptKeyboard?.({
+            form: modalForm,
+            academicYear: modalAcademicYear,
+            search: modalCourseSearch,
+            courseSelect: modalCourseCode,
+            grade: modalGrade,
+            submitAndContinue: () => {
+                keepModalOpenAfterAdd = true;
+                addAttemptFromModal(new Event("submit", { cancelable: true }));
+            },
         });
         modalCourseCode?.addEventListener("change", updateAttemptPreview);
         modalGrade?.addEventListener("input", updateAttemptPreview);
@@ -294,7 +303,26 @@
         renderCourseOptions();
         updateModalGradeState();
         updateAttemptPreview();
+        setKeyboardHint("");
         dialog?.showModal();
+        modalCourseSearch?.focus();
+    }
+
+    function setKeyboardHint(message) {
+        const hint = document.getElementById("courseAttemptKeyboardHint");
+        if (!hint) return;
+        hint.textContent = message || hint.dataset.defaultText || "";
+        hint.classList.toggle("is-success", Boolean(message));
+    }
+
+    function resetModalForNextCourse() {
+        clearModalErrors();
+        if (modalCourseSearch) modalCourseSearch.value = "";
+        if (modalGrade) modalGrade.value = "";
+        renderCourseOptions();
+        updateModalGradeState();
+        updateAttemptPreview();
+        modalCourseSearch?.focus();
     }
 
     function closeAttemptModal() {
@@ -409,6 +437,8 @@
 
     function addAttemptFromModal(event) {
         event.preventDefault();
+        const keepOpen = keepModalOpenAfterAdd;
+        keepModalOpenAfterAdd = false;
         clearModalErrors();
 
         const code = (modalCourseCode?.value || "").trim().toUpperCase();
@@ -476,8 +506,15 @@
             grade_specified: gradeSpecified,
         }));
         renumberAttempts(code);
+        // Môn vừa thêm phải luôn nhìn thấy được, kể cả khi đang lọc theo kỳ khác.
+        if (!matchesAttemptFilters(attempts[attempts.length - 1])) clearAttemptFilters();
         renderAttempts();
-        
+
+        if (keepOpen) {
+            setKeyboardHint(`✓ Đã thêm ${code} - ${course.name || code}. Nhập môn tiếp theo hoặc Esc để đóng.`);
+            resetModalForNextCourse();
+            return;
+        }
         closeAttemptModal();
         showAlert(`Đã thêm môn ${course.name || code} thành công!`, "success");
     }
@@ -513,7 +550,38 @@
             });
     }
 
+    function matchesAttemptFilters(attempt) {
+        const year = filterAcademicYear?.value || "";
+        const semester = filterSemester?.value || "";
+        return (!year || attempt.academic_year === year)
+            && (!semester || String(attempt.semester_taken) === semester);
+    }
+
+    function clearAttemptFilters() {
+        if (filterAcademicYear) filterAcademicYear.value = "";
+        if (filterSemester) filterSemester.value = "";
+    }
+
+    // Lựa chọn lọc lấy từ chính lịch sử; giá trị đang chọn không còn môn nào thì quay về "Tất cả".
+    function setFilterOptions(select, allLabel, options) {
+        if (!select) return;
+        const selected = select.value;
+        select.innerHTML = [{ value: "", label: allLabel }, ...options]
+            .map(({ value, label }) => `<option value="${escapeHtml(value)}">${escapeHtml(label)}</option>`)
+            .join("");
+        select.value = options.some(({ value }) => value === selected) ? selected : "";
+    }
+
+    function updateAttemptFilters() {
+        const years = [...new Set(attempts.map((item) => item.academic_year).filter(Boolean))].sort();
+        const semesters = [...new Set(attempts.map((item) => item.semester_taken).filter(Boolean))].sort((a, b) => a - b);
+        setFilterOptions(filterAcademicYear, "Tất cả năm học", years.map((year) => ({ value: year, label: year })));
+        setFilterOptions(filterSemester, "Tất cả học kỳ", semesters.map((semester) => ({ value: String(semester), label: getSemesterLabel(semester) })));
+        if (attemptFilters) attemptFilters.hidden = !attempts.length;
+    }
+
     function renderAttempts() {
+        updateAttemptFilters();
         if (courseAttemptsContainer) courseAttemptsContainer.innerHTML = "";
         const container = document.getElementById("courseAttemptsBody") || courseAttemptsContainer;
         if (container) container.innerHTML = "";
@@ -523,8 +591,18 @@
             return;
         }
 
-        attempts
-            .slice()
+        const visibleAttempts = attempts.filter(matchesAttemptFilters);
+        if (attemptFilterCount) {
+            attemptFilterCount.textContent = visibleAttempts.length === attempts.length
+                ? `${attempts.length} học phần`
+                : `Hiển thị ${visibleAttempts.length}/${attempts.length} học phần`;
+        }
+        if (!visibleAttempts.length) {
+            if (container) container.innerHTML = `<tr><td class="learning-empty" colspan="8">Không có học phần nào trong năm học, học kỳ đã chọn.</td></tr>`;
+            return;
+        }
+
+        visibleAttempts
             .sort((a, b) => {
                 const termDifference = Number(a.actual_term || 0) - Number(b.actual_term || 0);
                 if (termDifference !== 0) return termDifference;

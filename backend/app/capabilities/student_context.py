@@ -88,7 +88,9 @@ def snapshot_from_profile(profile: StudentProfile, version: str, captured_at: da
     return StudentSnapshot(
         student_id=profile.student_id, student_version=version, captured_at=captured_at,
         curriculum_id=f"CURRICULUM-{profile.year_admitted}", major_id=_major_id(profile.major),
-        specialization_id=_specialization_id(profile.specialization), current_semester=profile.current_semester,
+        specialization_id=_specialization_id(profile.specialization),
+        academic_class=(str(getattr(profile, "academic_class", "") or "").strip() or None),
+        current_semester=profile.current_semester,
         completed_courses=frozenset(profile.passed_courses), failed_courses=frozenset(profile.failed_courses),
         attempts=tuple(attempts), earned_credits=profile.total_credits_accumulated,
         gpa=profile.gpa_accumulated if profile.gpa_accumulated >= 0 else None,

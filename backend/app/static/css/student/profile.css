@@ -157,6 +157,35 @@
     font-size: 0.9rem;
 }
 
+.learning-attempt-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.75rem 1rem;
+    margin-bottom: 0.9rem;
+}
+
+.learning-attempt-filters[hidden] {
+    display: none;
+}
+
+.learning-attempt-filters .learning-field {
+    flex: 0 1 220px;
+}
+
+.learning-attempt-filters__count {
+    margin-left: auto;
+    padding-bottom: 0.85rem;
+    color: #64748b;
+    font-size: 0.86rem;
+    font-weight: 600;
+}
+
+.learning-profile-actions {
+    display: flex;
+    justify-content: flex-end;
+}
+
 .learning-attempt-table {
     overflow-x: auto;
 }
@@ -452,6 +481,18 @@
     background: #f8fafc;
 }
 
+.course-attempt-modal__hint {
+    margin-right: auto;
+    align-self: center;
+    color: #64748b;
+    font-size: 0.82rem;
+}
+
+.course-attempt-modal__hint.is-success {
+    color: #15803d;
+    font-weight: 700;
+}
+
 .course-attempt-modal__actions .ui-btn {
     min-height: 36px;
     padding: 0.42rem 0.95rem;
@@ -509,6 +550,15 @@
     .learning-card-heading {
         align-items: stretch;
         flex-direction: column;
+    }
+
+    .learning-attempt-filters .learning-field {
+        flex: 1 1 140px;
+    }
+
+    .learning-profile-actions .ui-btn {
+        width: 100%;
+        justify-content: center;
     }
 
     .learning-profile-grid {
