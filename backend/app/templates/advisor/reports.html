@@ -3,26 +3,16 @@
 {% block title %}Đánh Giá Hệ Thống - Cố Vấn Học Tập{% endblock %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/advisor/dashboard.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/advisor/dashboard.css', v='home-3') }}">
 {% endblock %}
 
 {% block content %}
+{% from "_page_head.html" import crumbs, hero, icon %}
 <section class="advisor-workspace" data-role="advisor">
-    <div class="page-top-bar" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 20px;">
-        <nav class="ui-breadcrumb" aria-label="Breadcrumb" data-breadcrumb='[{"label": "Chọn sinh viên", "href": "/advisor/students", "icon": "filter"}, {"label": "Hồ sơ & Lịch sử", "href": "/advisor/profile", "icon": "user"}, {"label": "Sinh kế hoạch", "href": "/advisor/scenarios", "icon": "file"}, {"label": "Xác nhận kế hoạch", "href": "/advisor/consultation", "icon": "check"}, {"label": "Xuất báo cáo & Đánh giá", "icon": "report"}]'>
-            <ol class="ui-breadcrumb__list">
-                <li class="ui-breadcrumb__item"><a href="/advisor" class="ui-breadcrumb__link">⌂ <span>Trang chủ Cố vấn</span></a></li>
-                <li class="ui-breadcrumb__separator" aria-hidden="true">/</li>
-                <li class="ui-breadcrumb__item"><span class="ui-breadcrumb__current" aria-current="page">★ <span>Đánh giá hệ thống</span></span></li>
-            </ol>
-        </nav>
-    </div>
+    {{ crumbs([("Đánh giá hệ thống", none, "star")]) }}
 
     <div class="system-evaluation-card bg-light-gradient">
-        <div class="system-evaluation-card__intro">
-            <h2>⭐ Đánh giá hệ thống gợi ý kế hoạch học tập</h2>
-            <p>Đánh giá mức độ chính xác và tính hữu ích của hệ thống trong công tác tư vấn. Phần này không tạo hoặc xuất báo cáo tư vấn sinh viên.</p>
-        </div>
+        {{ hero("Đánh giá hệ thống", "Đánh giá mức độ chính xác và tính hữu ích của hệ thống trong công tác tư vấn. Phần này không tạo hoặc xuất báo cáo tư vấn sinh viên.", "stars", class="page-hero--in-card") }}
 
         <form id="evaluationForm" onsubmit="event.preventDefault(); AdvisorWorkspace.submitEvaluation();">
             <div class="eval-group mt-3">
@@ -56,5 +46,5 @@
     </div>
 </section>
 
-<script src="{{ url_for('static', filename='js/advisor/dashboard.js', v='accumulation-1') }}" defer></script>
+<script src="{{ url_for('static', filename='js/advisor/dashboard.js', v='cons-2') }}" defer></script>
 {% endblock %}

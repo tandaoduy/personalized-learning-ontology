@@ -3,16 +3,15 @@
 {% block title %}Chi tiết danh sách học phần{% endblock %}
 
 {% block content %}
+{% from "_page_head.html" import crumbs, hero, icon %}
 <div class="course-history-page">
-    <div class="course-history-header">
-        <h2>Chi tiết danh sách học phần</h2>
-        <div style="display: flex; gap: 10px;">
-            {% if student %}
-            <a href="/students/{{ student.student_id }}/edit" class="btn btn-primary">Chỉnh sửa</a>
-            {% endif %}
-            <a href="/students" class="btn btn-secondary">Quay lại</a>
-        </div>
-    </div>
+    {{ crumbs([("Danh sách sinh viên", "/advisor/students" if session.get("role") == "advisor" else "/students", "users"), ("Lịch sử học phần", none, "chart")]) }}
+    {% call hero("Lịch sử học phần", (student.student_id ~ " - " ~ (student.name or "Chưa cập nhật tên")) if student else "", "growth", class="page-hero--spaced") %}
+        {% if student and session.get("role") != "advisor" %}
+        <a href="/students/{{ student.student_id }}/edit" class="page-hero__btn">Chỉnh sửa</a>
+        {% endif %}
+        <a href="/students" class="page-hero__btn page-hero__btn--ghost">Quay lại</a>
+    {% endcall %}
 
     {% if error %}
         <div class="alert alert-danger">{{ error }}</div>
@@ -191,5 +190,5 @@
     {% endif %}
 </div>
 
-<link rel="stylesheet" href="{{ url_for('static', filename='css/student_course_history.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/student_course_history.css', v='head-1') }}">
 {% endblock %}

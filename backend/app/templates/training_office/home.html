@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}Trang Chủ - Phòng Đào Tạo{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/advisor/dashboard.css', v='home-3') }}">
+{% endblock %}
+
+{% block content %}
+<section class="home-dashboard--advisor" data-role="training_office">
+    {% include "_home_carousel.html" %}
+    <nav class="home-grid" aria-label="Chức năng Phòng Đào tạo">
+        <a class="ui-card home-card" href="/training-office/programs">
+            <div class="ui-card__body">
+                <span class="home-card__icon home-card__icon--blue" aria-hidden="true">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none"><path d="M32 19c-5-5-13-6-24-6v36c11 0 19 1 24 6 5-5 13-6 24-6V13c-11 0-19 1-24 6z" fill="#eff6ff" stroke="#2563eb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 19v36" fill="none" stroke="#2563eb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 24h8M16 33h8" fill="none" stroke="#60a5fa" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="m40 31 4 4 7-8" fill="none" stroke="#2563eb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+                <h2 class="ui-card__title">Chương trình đào tạo</h2>
+            </div>
+        </a>
+        <a class="ui-card home-card" href="/training-office/classes">
+            <div class="ui-card__body">
+                <span class="home-card__icon home-card__icon--purple" aria-hidden="true">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none"><path d="M8 54V32l12-6v28M56 54V32l-12-6v28" fill="#f3e8ff" stroke="#9333ea" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 54V24l12-10 12 10v30z" fill="#faf5ff" stroke="#9333ea" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="29" r="4" fill="#fff" stroke="#9333ea" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M28 54V43h8v11M5 54h54" fill="none" stroke="#9333ea" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+                <h2 class="ui-card__title">Gán CTĐT cho lớp</h2>
+            </div>
+        </a>
+        <a class="ui-card home-card" href="/training-office/relations">
+            <div class="ui-card__body">
+                <span class="home-card__icon home-card__icon--red" aria-hidden="true">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none"><path d="M32 24v9M15 42v-9h34v9" fill="none" stroke="#ef4444" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 8h16v16H24z" fill="#fee2e2" stroke="#ef4444" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 42h16v14H7zM41 42h16v14H41z" fill="#fff" stroke="#ef4444" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+                <h2 class="ui-card__title">Quản lý học phần</h2>
+            </div>
+        </a>
+        <a class="ui-card home-card" href="/training-office/students">
+            <div class="ui-card__body">
+                <span class="home-card__icon home-card__icon--amber" aria-hidden="true">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 64 64" fill="none">
+                        <circle cx="28" cy="28" r="18" fill="#fffbeb" stroke="#d97706" stroke-width="3"/>
+                        <path d="M41 41l13 13" stroke="#d97706" stroke-width="4" stroke-linecap="round"/>
+                        <path d="M21 28h14M21 22h8M21 34h10" stroke="#d97706" stroke-width="2.5" stroke-linecap="round"/>
+                    </svg>
+                </span>
+                <h2 class="ui-card__title">Tra cứu sinh viên</h2>
+            </div>
+        </a>
+        <a class="ui-card home-card" href="/training-office/assignments">
+            <div class="ui-card__body">
+                <span class="home-card__icon home-card__icon--green" aria-hidden="true">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none"><path d="M40 37c9 0 16 6 16 15" fill="none" stroke="#16a34a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="42" cy="22" r="8" fill="#fff" stroke="#16a34a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 52c0-9 7-16 17-16s17 7 17 16" fill="#dcfce7" stroke="#16a34a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="23" cy="21" r="10" fill="#fff" stroke="#16a34a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+                <h2 class="ui-card__title">Phân công cố vấn</h2>
+            </div>
+        </a>
+    </nav>
+</section>
+{% endblock %}

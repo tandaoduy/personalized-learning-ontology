@@ -34,9 +34,10 @@
 
   function render() {
     const rows = visible();
-    const cols = canAssign ? 7 : 6;
-    $('[data-cs-rows]').innerHTML = rows.map((s) => `
+    const cols = canAssign ? 8 : 7;
+    $('[data-cs-rows]').innerHTML = rows.map((s, i) => `
       <tr>
+        <td class="col-stt">${i + 1}</td>
         ${canAssign ? `<td><input type="checkbox" data-cs-pick="${esc(s.student_id)}" ${state.selected.has(s.student_id) ? 'checked' : ''}></td>` : ''}
         <td>${esc(s.student_id)}</td><td>${esc(s.name)}</td><td>${esc(s.year_admitted)}</td>
         <td>${esc(s.current_semester)}</td>
@@ -113,10 +114,10 @@
       const body = document.createElement('div');
       body.innerHTML = `<dl class="toh-cred toh-cred--row">${meta.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v ?? '—')}</dd></div>`).join('')}</dl>
         <div class="ui-table-wrap" style="max-height:46vh;overflow:auto"><table class="ui-table" data-pagination="off" style="min-width:0">
-        <thead><tr><th>Mã HP</th><th>Tên học phần</th><th>Năm học</th><th>Điểm</th><th>Kết quả</th></tr></thead><tbody>${d.grades.map((g) => `<tr><td>${esc(g.course_code)}</td><td>${esc(g.course_name)}</td>
+        <thead><tr><th class="col-stt">STT</th><th>Mã HP</th><th>Tên học phần</th><th>Năm học</th><th>Điểm</th><th>Kết quả</th></tr></thead><tbody>${[...d.grades].sort((a, b) => String(a.course_code).localeCompare(String(b.course_code), undefined, { numeric: true })).map((g, i) => `<tr><td class="col-stt">${i + 1}</td><td>${esc(g.course_code)}</td><td>${esc(g.course_name)}</td>
         <td>${esc(g.academic_year || '')}</td><td>${g.grade_specified === false ? '—' : esc(g.grade)}</td>
         <td><span class="ui-badge ${g.status === 'Đạt' ? 'ui-badge--success' : g.status === 'Miễn' ? 'ui-badge--neutral' : 'ui-badge--danger'}">${esc(g.status || '')}</span></td></tr>`).join('')
-        || '<tr><td colspan="5" class="ui-table__empty">Chưa có điểm.</td></tr>'}</tbody></table></div>`;
+        || '<tr><td colspan="6" class="ui-table__empty">Chưa có điểm.</td></tr>'}</tbody></table></div>`;
       window.UIDialogs.open({ title: `Bảng điểm · ${d.name} (${d.student_id})`, body, size: 'lg', actions: [{ label: 'Đóng' }] });
     } catch (err) { window.UIDialogs.alert(explain(err)); }
   });

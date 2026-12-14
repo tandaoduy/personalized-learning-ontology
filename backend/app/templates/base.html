@@ -36,7 +36,7 @@
 
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/app.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='components/index.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/table-pagination.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/table-pagination.css', v='stt-1') }}">
     <script defer src="{{ url_for('static', filename='vendor/js/alpine.min.js') }}"></script>
     <script defer src="{{ url_for('static', filename='vendor/js/htmx.min.js') }}"></script>
     <script defer src="{{ url_for('static', filename='vendor/js/chart.umd.js') }}"></script>
@@ -64,13 +64,14 @@
     <script defer src="{{ url_for('static', filename='js/form-drafts.js') }}"></script>
     <script defer src="{{ url_for('static', filename='js/instant-api-cache.js') }}"></script>
 
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-    <script defer src="{{ url_for('static', filename='main.js') }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='head-1') }}">
+    <script defer src="{{ url_for('static', filename='main.js', v='stt-1') }}"></script>
     <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/Logo_NTU.png') }}">
     <link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.css" rel="stylesheet">
     <script defer src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
     
     {% block extra_head %}{% endblock %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/page-head.css', v='6') }}">
 </head>
 <body class="min-h-screen bg-slate-50 font-sans text-slate-900" data-cache-user="{{ session.get('username', 'guest') }}">
     {% if session.get("role") %}

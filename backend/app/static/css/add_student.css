@@ -3,28 +3,9 @@
     margin: 0 auto;
 }
 
-.add-student-header {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 16px;
-    margin-bottom: 24px;
-}
 
-.add-student-back {
-    white-space: nowrap;
-    padding: 0.55rem 1.1rem;
-    margin-top: 24px;
-}
 
-.add-student-header h2 {
-    margin-bottom: 6px;
-    color: #1976d2;
-}
 
-.add-student-header p {
-    color: #666;
-}
 
 .add-student-panel {
     background: #fff;
@@ -295,14 +276,7 @@
 }
 
 @media (max-width: 768px) {
-    .add-student-header {
-        flex-direction: column;
-        align-items: stretch;
-    }
 
-    .add-student-back {
-        align-self: flex-end;
-    }
 
     .add-student-grid,
     .summary-cards,

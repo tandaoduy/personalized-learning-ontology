@@ -36,3 +36,6 @@
         justify-content: center;
     }
 }
+
+/* Cột số thứ tự dùng chung cho mọi bảng. */
+th.col-stt, td.col-stt { width: 56px !important; min-width: 48px; text-align: center !important; white-space: nowrap; color: #64748b; font-variant-numeric: tabular-nums; }

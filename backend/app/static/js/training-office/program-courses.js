@@ -155,7 +155,7 @@
       <th>Kiến thức bắt buộc</th><th>Tỷ lệ %</th><th>Kiến thức tự chọn</th><th>Tỷ lệ %</th></tr></thead><tbody>${body}</tbody></table>`;
   }
 
-  /** Thứ tự hiển thị (khối → phần chung/chuyên ngành → bắt buộc/tự chọn → học kỳ) và số TT của từng học phần. */
+  /** Thứ tự hiển thị (khối → phần chung/chuyên ngành → bắt buộc/tự chọn → mã học phần) và số TT của từng học phần. */
   function orderedSections(secs) {
     const order = [];
     editor.blocks.forEach((b) => {
@@ -163,10 +163,10 @@
         .sort((x, y) => (x.spec ? 1 : 0) - (y.spec ? 1 : 0) || String(specName(x.spec)).localeCompare(String(specName(y.spec))))
         .forEach((s) => order.push(s));
     });
-    const bySem = (a, b) => a.semester - b.semester || a.code.localeCompare(b.code);
+    const byCode = (a, b) => a.code.localeCompare(b.code, undefined, { numeric: true });
     const tt = new Map(); let n = 0;
-    order.forEach((s) => { [...s.required].sort(bySem).forEach((r) => tt.set(r.code, ++n)); [...s.elective].sort(bySem).forEach((r) => tt.set(r.code, ++n)); });
-    return { order, tt, bySem };
+    order.forEach((s) => { [...s.required].sort(byCode).forEach((r) => tt.set(r.code, ++n)); [...s.elective].sort(byCode).forEach((r) => tt.set(r.code, ++n)); });
+    return { order, tt, byCode };
   }
 
   function relationCell(row, rel, tt) {
@@ -277,7 +277,7 @@
     </td></tr>`;
   }
 
-  function sectionRows(s, tt, bySem, n) {
+  function sectionRows(s, tt, byCode, n) {
     const sumRow = (label, rows, value, extra = '', star = false) => {
       const sums = star ? electiveSemesterCredits(rows, n) : semesterSums(rows, n);
       return `<tr class="pc-t-group"><td></td><td></td><td>${label}${extra}</td><td class="pc-t-num">${value}</td><td></td><td></td>
@@ -287,7 +287,7 @@
     if (s.spec) html += `<tr class="pc-t-spec"><td></td><td></td><td colspan="${4 + n + tailCols()}">Chuyên ngành ${esc(specName(s.spec))}</td></tr>`;
     if (s.required.length) {
       html += sumRow('Các HP bắt buộc', s.required, fmt(s.requiredCredits));
-      html += [...s.required].sort(bySem).map((r) => courseRow(r, tt, n)).join('');
+      html += [...s.required].sort(byCode).map((r) => courseRow(r, tt, n)).join('');
     }
     if (s.elective.length) {
       const unitLabel = s.unit === 'courses' ? 'học phần' : 'TC';
@@ -304,14 +304,14 @@
           </select>
           <small class="${over || !(s.x > 0) ? 'pc-warn' : 'pc-muted'}">/ ${fmt(s.available)} ${unitLabel} được đưa ra</small></span>`;
       html += sumRow('Các HP tự chọn', s.elective, s.unit === 'credits' && s.x > 0 ? fmt(s.x) : (s.x > 0 ? `${s.x} HP` : '?'), xControl, true);
-      html += [...s.elective].sort(bySem).map((r) => courseRow(r, tt, n)).join('');
+      html += [...s.elective].sort(byCode).map((r) => courseRow(r, tt, n)).join('');
     }
     return html;
   }
 
   function courseTable(secs, t) {
     const n = semCount();
-    const { order, tt, bySem } = orderedSections(secs);
+    const { order, tt, byCode } = orderedSections(secs);
     const countedRows = editor.rows.filter(counted);
     const reqSums = semesterSums(countedRows.filter((r) => r.kind === 'required'), n);
     const eleSums = Array(n).fill(0);
@@ -330,7 +330,7 @@
         const v = blockValue(bsecs);
         body += `<tr class="pc-t-block"><td>${b.block}</td><td></td><td>${esc(b.name)}</td>
           <td class="pc-t-num">${bsecs.length ? fmt(v.req + v.ele) : ''}</td><td colspan="${2 + n + tailCols()}">${bsecs.length ? '' : '<small class="pc-muted">Chưa có học phần</small>'}</td></tr>`;
-        bsecs.forEach((s) => { body += sectionRows(s, tt, bySem, n); });
+        bsecs.forEach((s) => { body += sectionRows(s, tt, byCode, n); });
       });
     });
     const head = Array.from({ length: n }, (_, i) => `<th class="pc-t-sem">${i + 1}</th>`).join('');
@@ -373,9 +373,10 @@
       s.count += 1; s[r.kind === 'elective' ? 'ele' : 'req'] += credits(r.code);
     });
     if (!bySem.size) return '<p class="pc-muted">Chưa có học phần.</p>';
-    const rows = [...bySem.entries()].sort((a, b) => a[0] - b[0]).map(([n, s]) => `<tr>
+    const rows = [...bySem.entries()].sort((a, b) => a[0] - b[0]).map(([n, s], i) => `<tr>
+      <td class="col-stt">${i + 1}</td>
       <td><b>HK ${n}</b></td><td>${fmt(s.req)}</td><td>${fmt(s.ele)}</td><td>${s.count}${s.other ? ` <small class="pc-muted">+${s.other}</small>` : ''}</td></tr>`).join('');
-    return `<table class="pc-sem-table" data-pagination="off"><thead><tr><th>Học kỳ</th><th>Bắt buộc</th><th>TC tự chọn đưa ra</th><th>Học phần</th></tr></thead>
+    return `<table class="pc-sem-table" data-pagination="off"><thead><tr><th class="col-stt">STT</th><th>Học kỳ</th><th>Bắt buộc</th><th>TC tự chọn đưa ra</th><th>Học phần</th></tr></thead>
       <tbody>${rows}</tbody></table>
       <small class="pc-muted">+n: học phần khối I.4 hoặc riêng chuyên ngành, không tính vào tổng học kỳ.</small>`;
   }

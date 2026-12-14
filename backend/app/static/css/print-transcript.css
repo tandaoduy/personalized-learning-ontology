@@ -1,0 +1,28 @@
+/* Bản in bảng điểm: mỗi trang 2 cột, chia sẵn bởi js/print-transcript.js.
+   Không đặt trong @media print vì script cần đo chiều cao dòng đúng như khi in. */
+.transcript { color: #000; font-family: "Times New Roman", Times, serif; font-size: 13px; line-height: 1.3; }
+.transcript * { box-sizing: border-box; box-shadow: none !important; }
+.transcript-page { display: flex; gap: 6mm; width: 184mm; margin: 0 auto; break-after: page; }
+.transcript-page:last-child { break-after: auto; }
+.transcript-col { flex: 0 0 89mm; width: 89mm; min-width: 0; }
+
+.transcript .print-header { display: block; margin: 0 0 10px; padding: 0; border: 0; text-align: left; }
+.transcript .print-header-right { text-align: center; }
+.transcript :is(.print-university, .print-department) { margin: 0 0 2px; font-size: 13px; font-weight: 700; }
+.transcript .print-title { margin: 12px 0 0; font-size: 18px; font-weight: 700; text-transform: uppercase; }
+.transcript .print-student-info { margin: 0; padding-bottom: 10px; font-size: 13px; line-height: 1.4; }
+.transcript .print-info-row { margin-bottom: 3px; }
+
+.transcript .print-table { width: 100%; min-width: 0; margin: 0; table-layout: fixed; border-collapse: collapse; font-size: 12px; }
+.transcript .print-table :is(th, td) { padding: 3px 4px; border: 1px solid #000; background: transparent; color: #000; font-size: 12px; line-height: 1.3; text-align: left; vertical-align: middle; white-space: normal; overflow-wrap: break-word; }
+.transcript .print-table th { padding-inline: 1px; white-space: nowrap; font-weight: 700; text-align: center; text-transform: none; letter-spacing: 0; }
+.transcript .print-table th:nth-child(1) { width: 8.5%; }
+.transcript .print-table th:nth-child(2) { width: 19%; }
+.transcript .print-table th:nth-child(4) { width: 8%; }
+.transcript .print-table th:nth-child(5) { width: 25%; }
+.transcript .print-table td.text-center { text-align: center; }
+.transcript .print-table .print-group-header td { background: #e5e7eb; font-weight: 700; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+.transcript .print-signature { display: flex; justify-content: center; margin: 0; padding-top: 18px; }
+.transcript .print-signature-box { width: 100%; text-align: center; }
+.transcript .print-sig-title { font-weight: 700; }

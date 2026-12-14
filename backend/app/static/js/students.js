@@ -411,7 +411,7 @@
         const coursesList = document.getElementById('recommendedCoursesList');
         coursesList.innerHTML = '';
 
-        (result.recommended_courses || []).forEach((course, index) => {
+        [...(result.recommended_courses || [])].sort((a, b) => String(a.code || '').localeCompare(String(b.code || ''), undefined, { numeric: true })).forEach((course, index) => {
             const row = document.createElement('tr');
             row.innerHTML = `
             <td>${index + 1}</td>
@@ -560,7 +560,7 @@
             const remaining = result?.elective_quota_remaining || {};
             const finalized = result?.finalized_elective_counts || {};
 
-            const rows = ['general', 'physical', 'foundation', 'specialization'].map(key => {
+            const rows = ['general', 'physical', 'foundation', 'specialization'].map((key, i) => {
                 const label = {
                     general: 'Đại cương',
                     physical: 'Thể chất',
@@ -570,6 +570,7 @@
 
                 return `
                     <tr>
+                        <td class="col-stt">${i + 1}</td>
                         <td>${label}</td>
                         <td>${completed[key] ?? 0}</td>
                         <td>${quotas[key] ?? 0}</td>
@@ -583,6 +584,7 @@
                 <table class="quota-table">
                     <thead>
                         <tr>
+                            <th class="col-stt">STT</th>
                             <th>Danh mục</th>
                             <th>Đã hoàn</th>
                             <th>Mục tiêu</th>
@@ -605,7 +607,7 @@
             return;
         }
 
-        const list = Array.isArray(courses) ? courses : [];
+        const list = (Array.isArray(courses) ? [...courses] : []).sort((a, b) => String(a.code || '').localeCompare(String(b.code || ''), undefined, { numeric: true }));
         countEl.textContent = String(list.length);
         tbody.innerHTML = '';
 
@@ -744,7 +746,8 @@
             course_credit_limit: 'Tín chỉ học phần quá lớn',
         };
 
-        const detailList = list.filter(course => ((course.failed_rules || [])[0] || 'other') === rule);
+        const detailList = list.filter(course => ((course.failed_rules || [])[0] || 'other') === rule)
+            .sort((a, b) => String(a.code || '').localeCompare(String(b.code || ''), undefined, { numeric: true }));
         tbody.innerHTML = '';
         detailList.forEach((course, index) => {
             const currentRule = (course.failed_rules || [])[0] || '-';

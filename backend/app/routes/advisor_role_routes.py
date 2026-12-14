@@ -8,7 +8,7 @@ from pathlib import Path
 
 from flask import Blueprint, current_app, jsonify, redirect, render_template, request, session, url_for
 
-from backend.app.services.advisor_scope import filter_students
+from backend.app.services.advisor_scope import class_in_scope, filter_students
 
 bp = Blueprint("advisor_role", __name__, url_prefix="/advisor")
 api_bp = Blueprint("advisor_api", __name__, url_prefix="/api/advisor")
@@ -118,8 +118,13 @@ def _validate_advisor_plan(student_id: str, courses: list[dict]) -> tuple[list[d
 
 # --- UI Page Routes (Các trang chức năng riêng biệt, không dùng chung) ---
 
-@bp.route("")
 @bp.route("/dashboard")
+def legacy_dashboard():
+    """Đường dẫn trang chủ cũ, giữ lại cho bookmark."""
+    return redirect(url_for("advisor_role.dashboard"))
+
+
+@bp.route("")
 def dashboard():
     """Trang chủ CVHT hiển thị lưới thẻ SVG chuyển đến từng chức năng riêng biệt."""
     if session.get("role") != "advisor":
@@ -153,9 +158,12 @@ def profile():
 
 @bp.route("/student-editor")
 def student_editor():
-    """Trang riêng: Thêm mới hoặc Cập nhật hồ sơ học tập sinh viên (giao diện như sinh viên tự cập nhật)."""
+    """Trang riêng: Thêm mới hồ sơ học tập sinh viên (giao diện như sinh viên tự cập nhật)."""
     if session.get("role") != "advisor":
         return redirect(url_for("index"))
+    # Cố vấn không được cập nhật hồ sơ đã có: link sửa cũ chuyển về trang xem hồ sơ.
+    if request.args.get("id"):
+        return redirect(url_for("advisor_role.profile", id=request.args["id"]))
     from flask import current_app
     engine = current_app.recommendation_engine
     cohorts_data = []
@@ -166,18 +174,36 @@ def student_editor():
 
 @bp.route("/scenarios")
 def scenarios():
-    """Trang riêng: Chạy thuật toán gợi ý theo các kịch bản & xem chuỗi tiên quyết."""
+    """Sinh kế hoạch cho một sinh viên phụ trách (?id=), dùng chung giao diện với trang của sinh viên."""
     if session.get("role") != "advisor":
         return redirect(url_for("index"))
-    return render_template("advisor/scenarios.html")
+    from backend.app.routes.student_role_routes import plan_context
+    student_id = (request.args.get("id") or "").strip()
+    student = current_app.student_data_service.get_student(student_id) if student_id else None
+    if student and not class_in_scope(student.academic_class):
+        return redirect(url_for("advisor_role.students"))
+    return render_template(
+        "advisor/scenarios.html",
+        viewer="advisor",
+        student=student,
+        username=student.student_id if student else "",
+        display_name=student.name if student else "",
+        **plan_context(student),
+    )
 
 
 @bp.route("/consultation")
 def consultation():
-    """Trang riêng: Chốt xác nhận kế hoạch và ghi nhận xét tư vấn."""
+    """Chốt kế hoạch và ghi nhận xét; chỉ mở cho một sinh viên, đi từ trang Sinh kế hoạch."""
     if session.get("role") != "advisor":
         return redirect(url_for("index"))
-    return render_template("advisor/consultation.html")
+    student_id = (request.args.get("id") or "").strip()
+    student = current_app.student_data_service.get_student(student_id) if student_id else None
+    if not student:
+        return redirect(url_for("advisor_role.scenarios"))
+    if not class_in_scope(student.academic_class):
+        return redirect(url_for("advisor_role.students"))
+    return render_template("advisor/consultation.html", student=student)
 
 
 @bp.route("/reports")

@@ -8,10 +8,8 @@ window.AdvisorWorkspace = (function() {
     let selectedStudent = null;
     let currentScenario = 'standard';
     let recommendationData = null;
-    let agentPlanningResult = null;
     let currentCompareIndex = 0;
     let selectedCourses = new Set();
-    let currentSubTab = 'passed';
     let courseMap = new Map();
     const STUDENTS_CACHE_KEY = 'advisor.students.list.v1';
     const STATS_CACHE_KEY = 'advisor.stats.v1';
@@ -67,6 +65,11 @@ window.AdvisorWorkspace = (function() {
         }
     }
 
+    // Mọi bảng học phần đều xếp theo mã học phần.
+    function byCourseCode(a, b) {
+        return String(a.course_code || a.code || '').localeCompare(String(b.course_code || b.code || ''), undefined, { numeric: true });
+    }
+
     function getActiveRecommendedCourses() {
         if (!recommendationData) return [];
         const plan = getActiveRecommendationPlan();
@@ -116,7 +119,7 @@ window.AdvisorWorkspace = (function() {
             student_id: selectedStudent.student_id,
             student_name: selectedStudent.name || '',
             scenario: currentScenario,
-            scenario_name: document.getElementById('resScenarioName')?.textContent || '',
+            scenario_name: getActiveRecommendationPlan()?.summary_metrics?.plan_name || '',
             courses,
             selected_course_codes: Array.from(selectedCourses),
             total_credits: totalCredits,
@@ -162,18 +165,19 @@ window.AdvisorWorkspace = (function() {
         const courses = getActiveRecommendedCourses();
         if (!courses.length) {
             body.innerHTML = '';
-            tableWrap.style.display = 'none';
-            empty.style.display = 'block';
+            tableWrap.hidden = true;
+            empty.hidden = false;
             return;
         }
 
-        body.innerHTML = courses.map(course => {
+        body.innerHTML = [...courses].sort(byCourseCode).map((course, i) => {
             const code = escapeAdvisorHtml(course.course_code || '');
             const name = escapeAdvisorHtml(course.course_name || course.course_code || '');
             const reason = escapeAdvisorHtml(course.reason || 'Đề xuất theo điều kiện học vụ hiện tại');
             const checked = selectedCourses.has(course.course_code) ? 'checked' : '';
             return `
                 <tr>
+                    <td class="col-stt">${i + 1}</td>
                     <td><input class="course-check" type="checkbox" value="${code}" data-credits="${Number(course.credits || 0)}" ${checked} onchange="AdvisorWorkspace.updateSelectedLiveStats()" aria-label="Chọn ${code}"></td>
                     <td><strong>${code}</strong></td>
                     <td>${name}</td>
@@ -181,14 +185,14 @@ window.AdvisorWorkspace = (function() {
                     <td class="text-sm">${reason}</td>
                     <td>
                         <div class="consultation-plan-actions">
-                            <button type="button" class="btn-sm btn-outline" onclick="AdvisorWorkspace.editPlanCourseReason('${code}')">Sửa</button>
-                            <button type="button" class="btn-sm btn-outline" style="--outline-action-color:#dc2626; --outline-action-hover-bg:#fef2f2; border-color:#fca5a5;" onclick="AdvisorWorkspace.removeCourseFromPlan('${code}')">Xóa</button>
+                            <button type="button" class="sv-action" onclick="AdvisorWorkspace.editPlanCourseReason('${code}')" title="Sửa lý do" aria-label="Sửa lý do ${code}"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+                            <button type="button" class="sv-action sv-action--danger" onclick="AdvisorWorkspace.removeCourseFromPlan('${code}')" title="Xóa khỏi kế hoạch" aria-label="Xóa ${code} khỏi kế hoạch"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6M10 11v6M14 11v6"/></svg></button>
                         </div>
                     </td>
                 </tr>`;
         }).join('');
-        empty.style.display = 'none';
-        tableWrap.style.display = 'block';
+        empty.hidden = true;
+        tableWrap.hidden = false;
     }
 
     function openAddCourseModal() {
@@ -263,11 +267,6 @@ window.AdvisorWorkspace = (function() {
             return;
         }
 
-        if (agentPlanningResult) {
-            await replanAgent({ kind: 'add', course_code: code }, courseReason || 'Cố vấn bổ sung học phần.');
-            return;
-        }
-
         plan.recommended_courses = plan.recommended_courses || [];
         plan.recommended_courses.push({
             course_code: code,
@@ -336,10 +335,6 @@ window.AdvisorWorkspace = (function() {
                     label: 'Xóa học phần',
                     variant: 'danger',
                     onClick: () => {
-                        if (agentPlanningResult) {
-                            replanAgent({ kind: 'remove', course_code: courseCode }, 'Cố vấn bỏ học phần khỏi kế hoạch.');
-                            return;
-                        }
                         plan.recommended_courses = getActiveRecommendedCourses()
                             .filter(item => item.course_code !== courseCode);
                         selectedCourses.delete(courseCode);
@@ -356,6 +351,7 @@ window.AdvisorWorkspace = (function() {
         document.body.dataset.activeRole = "advisor";
         initStarRatings();
         initRiskFilters();
+        initStudentStatusTabs();
         document.getElementById('planConfirmNotes')?.addEventListener('input', savePlanDraft);
 
         loadCourseCatalog();
@@ -368,11 +364,6 @@ window.AdvisorWorkspace = (function() {
         });
         loadCommunityEvaluations();
 
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') {
-                closePrereqModal();
-            }
-        });
     }
 
     // --- 1. Load Stats ---
@@ -418,8 +409,8 @@ window.AdvisorWorkspace = (function() {
     async function loadAllStudents() {
         const renderStudents = (data) => {
             studentsList = data;
-            populateFilterDropdowns();
             populateStandaloneDropdowns();
+            renderProfileQuickList();
             renderAtRiskPanel();
             applyFilters();
         };
@@ -447,32 +438,11 @@ window.AdvisorWorkspace = (function() {
         }
     }
 
-    function populateFilterDropdowns() {
-        const classSet = new Set();
-        const specSet = new Set();
-        studentsList.forEach(s => {
-            if (s.academic_class) classSet.add(s.academic_class);
-            if (s.specialization && s.specialization !== "Chưa chọn chuyên ngành") specSet.add(s.specialization);
-        });
-
-        const classSelect = document.getElementById('filterClass');
-        if (classSelect) {
-            classSelect.innerHTML = '<option value="">-- Tất cả lớp --</option>' + 
-                Array.from(classSet).sort().map(c => `<option value="${c}">${c}</option>`).join('');
-        }
-
-        const specSelect = document.getElementById('filterSpec');
-        if (specSelect) {
-            specSelect.innerHTML = '<option value="">-- Tất cả chuyên ngành --</option>' + 
-                Array.from(specSet).sort().map(sp => `<option value="${sp}">${sp}</option>`).join('');
-        }
-    }
-
     function populateStandaloneDropdowns() {
         const optionsHTML = '<option value="">-- Chọn sinh viên từ danh sách --</option>' +
             studentsList.map(s => `<option value="${s.student_id}">${s.student_id} - ${s.name || "SV"} (${s.academic_class || "-"})</option>`).join('');
         
-        ['standaloneStudentSelect', 'standaloneScenSelect', 'standaloneConsSelect', 'standaloneRepSelect'].forEach(id => {
+        ['standaloneStudentSelect', 'standaloneScenSelect', 'standaloneRepSelect'].forEach(id => {
             const el = document.getElementById(id);
             if (el) {
                 el.innerHTML = optionsHTML;
@@ -496,6 +466,36 @@ window.AdvisorWorkspace = (function() {
                     }
                 }
             }
+        });
+    }
+
+    // Chữ viết tắt lấy theo tên gọi (từ cuối), ví dụ "Nguyễn Văn An" -> "AN".
+    function studentInitials(name) {
+        return (String(name || '').trim().split(/\s+/).pop() || 'SV').slice(0, 2).toUpperCase();
+    }
+
+    // Trang Hồ sơ khi chưa chọn sinh viên: vài sinh viên đầu danh sách để mở nhanh.
+    function renderProfileQuickList() {
+        const list = document.getElementById('profileQuickList');
+        if (!list) return;
+        const count = document.getElementById('pfStudentCount');
+        if (count) {
+            count.textContent = studentsList.length
+                ? `${studentsList.length} sinh viên thuộc lớp bạn phụ trách`
+                : 'Chưa có sinh viên nào thuộc lớp bạn phụ trách';
+        }
+        if (!studentsList.length) {
+            list.innerHTML = '<p class="pf-quick__none">Bạn chưa được phân công lớp nào, hoặc lớp chưa có sinh viên. Vui lòng liên hệ Phòng Đào tạo.</p>';
+            return;
+        }
+        list.innerHTML = studentsList.slice(0, 8).map(s => `
+            <button type="button" class="pf-quick__item" data-student-id="${escapeHtml(s.student_id)}">
+                <span class="pf-avatar" aria-hidden="true">${escapeHtml(studentInitials(s.name))}</span>
+                <span><strong>${escapeHtml(s.name || 'Chưa cập nhật tên')}</strong><small>${escapeHtml(s.student_id)} · ${escapeHtml(s.academic_class || 'Chưa xếp lớp')}</small></span>
+                <span class="pf-quick__gpa">${parseFloat(s.gpa_accumulated || 0).toFixed(2)}<small>GPA</small></span>
+            </button>`).join('');
+        list.querySelectorAll('[data-student-id]').forEach(btn => {
+            btn.addEventListener('click', () => selectStudent(btn.dataset.studentId));
         });
     }
 
@@ -583,112 +583,85 @@ window.AdvisorWorkspace = (function() {
             `;
         }).join('');
 
-        const actionLabels = [
-            ['.btn-danger', 'Xóa hồ sơ sinh viên'],
-            ['.btn-primary', 'Xem hồ sơ sinh viên'],
-            ['.btn-success', 'Sinh kế hoạch học tập'],
-        ];
-        actionLabels.forEach(([selector, label]) => {
-            tbody.querySelectorAll(selector).forEach(button => {
-                button.setAttribute('title', label);
-                button.setAttribute('aria-label', label);
+    }
+
+    const STUDENT_STATUS = {
+        normal: { badge: 'normal', label: 'Đúng tiến độ' },
+        debt: { badge: 'debt', label: 'Có học phần cần học lại' },
+        at_risk: { badge: 'warning', label: 'Có nguy cơ chậm tiến độ' },
+        behind: { badge: 'risk', label: 'Chậm tiến độ' },
+    };
+    let studentStatusFilter = '';
+
+    function studentStatus(s) {
+        if (s.progress_status === 'BEHIND_SCHEDULE') return 'behind';
+        if (s.progress_status === 'AT_RISK') return 'at_risk';
+        const failed = parseInt(s.failed_courses_count || 0);
+        // Chưa phân tích được tiến độ: tạm đánh giá theo GPA và số học phần chưa đạt.
+        if (s.progress_status !== 'ON_TRACK' && (parseFloat(s.gpa_accumulated || 0) < 2.0 || failed > 1)) return 'at_risk';
+        return failed > 0 ? 'debt' : 'normal';
+    }
+
+    function initStudentStatusTabs() {
+        document.querySelectorAll('[data-status]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                studentStatusFilter = btn.dataset.status;
+                applyFilters();
             });
         });
     }
 
     function applyFilters() {
-        const keyword = (document.getElementById('filterSearch')?.value || "").trim().toLowerCase();
-        const cohort = document.getElementById('filterCohort')?.value || "";
-        const cls = document.getElementById('filterClass')?.value || "";
-        const spec = document.getElementById('filterSpec')?.value || "";
-        const status = document.getElementById('filterStatus')?.value || "";
-
-        const filtered = studentsList.filter(s => {
-            if (keyword && !s.student_id.toLowerCase().includes(keyword) && !(s.name || "").toLowerCase().includes(keyword)) {
-                return false;
-            }
-            if (cohort) {
-                const yr = parseInt(s.year_admitted || 2023);
-                if (cohort === "K65" && yr !== 2023) return false;
-                if (cohort === "K66" && yr !== 2024) return false;
-                if (cohort === "K67" && yr !== 2025) return false;
-            }
-            if (cls && s.academic_class !== cls) return false;
-            if (spec && s.specialization !== spec) return false;
-            if (status) {
-                const gpa = parseFloat(s.gpa_accumulated || 0);
-                const failed = parseInt(s.failed_courses_count || 0);
-                const atRisk = s.progress_status === 'AT_RISK';
-                const behindSchedule = s.progress_status === 'BEHIND_SCHEDULE';
-                if (status === "at_risk" && !atRisk) return false;
-                if (status === "behind" && !behindSchedule) return false;
-                if (status === "debt" && !(s.progress_status === 'ON_TRACK' && failed > 0)) return false;
-                if (status === "normal" && !(s.progress_status === 'ON_TRACK' && failed === 0)) return false;
-            }
-            return true;
-        });
-
-        if (document.getElementById('filterResultCount')) document.getElementById('filterResultCount').textContent = filtered.length;
-        if (document.getElementById('filterTotalCount')) document.getElementById('filterTotalCount').textContent = studentsList.length;
-
         const tbody = document.getElementById('studentsTableBody');
         if (!tbody) return;
 
+        const keyword = (document.getElementById('filterSearch')?.value || "").trim().toLowerCase();
+        const matched = studentsList.filter(s => !keyword
+            || String(s.student_id).toLowerCase().includes(keyword)
+            || (s.name || "").toLowerCase().includes(keyword));
+        const filtered = matched.filter(s => !studentStatusFilter || studentStatus(s) === studentStatusFilter);
+
+        document.querySelectorAll('[data-status]').forEach(btn => {
+            const status = btn.dataset.status;
+            const active = status === studentStatusFilter;
+            btn.classList.toggle('active', active);
+            btn.setAttribute('aria-pressed', String(active));
+            btn.querySelector('span').textContent = status ? matched.filter(s => studentStatus(s) === status).length : matched.length;
+        });
+        document.getElementById('filterResultCount').textContent = filtered.length;
+        document.getElementById('filterTotalCount').textContent = studentsList.length;
+
         if (filtered.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="9" class="text-center text-gray">Không tìm thấy sinh viên nào phù hợp với bộ lọc hiện tại.</td></tr>`;
+            tbody.innerHTML = studentsList.length
+                ? `<tr><td colspan="9"><strong>Không tìm thấy sinh viên phù hợp</strong><button type="button" class="pf-btn" onclick="AdvisorWorkspace.resetFilters()">Xóa bộ lọc</button></td></tr>`
+                : `<tr><td colspan="9"><strong>Chưa có sinh viên nào</strong>Bạn chưa được phân công lớp, hoặc lớp chưa có sinh viên.</td></tr>`;
             return;
         }
 
         tbody.innerHTML = filtered.map((s, idx) => {
             const gpa = parseFloat(s.gpa_accumulated || 0).toFixed(2);
-            const credits = s.total_credits_accumulated || 0;
-            const failed = parseInt(s.failed_courses_count || 0);
-            
-            let badgeClass = "normal";
-            let badgeText = "Đúng tiến độ";
-            if (s.progress_status === 'BEHIND_SCHEDULE') {
-                badgeClass = "risk";
-                badgeText = "Chậm tiến độ";
-            } else if (s.progress_status === 'AT_RISK') {
-                badgeClass = "warning";
-                badgeText = "Có nguy cơ chậm tiến độ";
-            } else if (s.progress_status === 'ON_TRACK' && failed > 0) {
-                badgeClass = "debt";
-                badgeText = "Có học phần cần học lại";
-            } else if (s.progress_status === 'ON_TRACK') {
-                badgeClass = "normal";
-                badgeText = "Đúng tiến độ";
-            } else if (gpa < 2.0 || failed > 1) {
-                badgeClass = "risk";
-                badgeText = "Nguy cơ chậm tiến độ";
-            } else if (failed > 0) {
-                badgeClass = "debt";
-                badgeText = "Có học phần nợ";
-            }
-
-            const yr = parseInt(s.year_admitted || 2023);
-            const cohortStr = yr === 2023 ? "K65" : (yr === 2024 ? "K66" : "K67");
-
+            const status = STUDENT_STATUS[studentStatus(s)];
+            const name = escapeHtml(s.name || "Chưa cập nhật");
+            const id = encodeURIComponent(s.student_id);
             return `
                 <tr>
-                    <td>${idx + 1}</td>
-                    <td><strong>${s.student_id}</strong></td>
-                    <td>${s.name || "Chưa cập nhật"}</td>
-                    <td>${s.academic_class || "-"} <small class="text-gray">(${cohortStr})</small></td>
-                    <td>${s.specialization || "Chưa chọn"}</td>
+                    <td class="col-stt">${idx + 1}</td>
+                    <td><strong>${escapeHtml(s.student_id)}</strong></td>
+                    <td><a class="sv-name" href="/advisor/profile?id=${id}">${name}</a></td>
+                    <td>${escapeHtml(s.academic_class || "-")}</td>
+                    <td>${escapeHtml(s.specialization || "Chưa chọn")}</td>
                     <td><strong class="${gpa < 2.0 ? 'text-red' : ''}">${gpa}</strong></td>
-                    <td>${credits} TC</td>
-                    <td><span class="badge-status ${badgeClass}">${badgeText}</span></td>
-                    <td class="text-center" style="white-space: nowrap;">
-                        <button type="button" class="btn-sm btn-danger" style="margin:2px; display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; padding:0; border-radius:8px;" title="Xóa hồ sơ sinh viên" onclick='AdvisorWorkspace.deleteStudent(${JSON.stringify(String(s.student_id))}, ${JSON.stringify(s.name || "Sinh viên")})'>
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
-                        </button>
-                        <a href="/advisor/profile?id=${s.student_id}" class="btn-sm btn-primary" title="Xem hồ sơ sinh viên" style="text-decoration:none; margin:2px; display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; padding:0; border-radius:8px;">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
-                        </a>
-                        <a href="/advisor/scenarios?id=${s.student_id}" class="btn-sm btn-success" title="Sinh kế hoạch học tập" style="text-decoration:none; margin:2px; display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; padding:0; border-radius:8px;">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/><path d="M5 3v4"/><path d="M3 5h4"/></svg>
-                        </a>
+                    <td>${s.total_credits_accumulated || 0} TC</td>
+                    <td><span class="badge-status ${status.badge}">${status.label}</span></td>
+                    <td>
+                        <span class="sv-actions">
+                            <a href="/advisor/profile?id=${id}" class="sv-action" title="Xem hồ sơ sinh viên" aria-label="Xem hồ sơ ${name}">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                            </a>
+                            <a href="/advisor/scenarios?id=${id}" class="sv-action sv-action--plan" title="Sinh kế hoạch học tập" aria-label="Sinh kế hoạch học tập cho ${name}">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/><path d="M5 3v4"/><path d="M3 5h4"/></svg>
+                            </a>
+                        </span>
                     </td>
                 </tr>
             `;
@@ -696,34 +669,10 @@ window.AdvisorWorkspace = (function() {
     }
 
     function resetFilters() {
-        if (document.getElementById('filterSearch')) document.getElementById('filterSearch').value = "";
-        if (document.getElementById('filterCohort')) document.getElementById('filterCohort').value = "";
-        if (document.getElementById('filterClass')) document.getElementById('filterClass').value = "";
-        if (document.getElementById('filterSpec')) document.getElementById('filterSpec').value = "";
-        if (document.getElementById('filterStatus')) document.getElementById('filterStatus').value = "";
+        const search = document.getElementById('filterSearch');
+        if (search) search.value = "";
+        studentStatusFilter = '';
         applyFilters();
-    }
-
-    async function deleteStudent(studentId, studentName) {
-        const confirmation = `Bạn có chắc muốn xóa hồ sơ của ${studentName || 'sinh viên'} (${studentId})? Hành động này không thể hoàn tác.`;
-        if (!window.confirm(confirmation)) return;
-
-        try {
-            const response = await fetch(`/api/students/${encodeURIComponent(studentId)}`, { method: 'DELETE' });
-            const result = await response.json();
-            if (!response.ok || !result.success) throw new Error(result.error || 'Không thể xóa hồ sơ sinh viên.');
-
-            studentsList = studentsList.filter(student => String(student.student_id) !== String(studentId));
-            sessionStorage.removeItem(STUDENTS_CACHE_KEY);
-            sessionStorage.removeItem(STATS_CACHE_KEY);
-            localStorage.removeItem(getPersistentStudentsCacheKey());
-            if (selectedStudent && String(selectedStudent.student_id) === String(studentId)) selectedStudent = null;
-            applyFilters();
-            window.alert(result.message || 'Đã xóa hồ sơ sinh viên.');
-        } catch (error) {
-            console.error('Lỗi xóa hồ sơ sinh viên:', error);
-            window.alert(error.message || 'Không thể kết nối máy chủ để xóa hồ sơ sinh viên.');
-        }
     }
 
     // --- 3. Student Profile Selection (Chức năng 3) ---
@@ -744,9 +693,12 @@ window.AdvisorWorkspace = (function() {
                 loadConsultationHistory(studentId);
                 
                 // Sync select boxes across pages
-                ['standaloneStudentSelect', 'standaloneScenSelect', 'standaloneConsSelect', 'standaloneRepSelect'].forEach(id => {
+                ['standaloneStudentSelect', 'standaloneScenSelect', 'standaloneRepSelect'].forEach(id => {
                     const el = document.getElementById(id);
-                    if (el) el.value = studentId;
+                    if (!el) return;
+                    // TomSelect không tự cập nhật phần hiển thị khi chỉ gán value cho <select> gốc.
+                    if (el.tomselect) el.tomselect.setValue(studentId, true);
+                    else el.value = studentId;
                 });
             } else {
                 alert(`Không thể lấy chi tiết sinh viên ${studentId}: ${json.error}`);
@@ -764,7 +716,7 @@ window.AdvisorWorkspace = (function() {
         if (document.getElementById('profileContent')) document.getElementById('profileContent').style.display = 'block';
 
         const s = selectedStudent;
-        if (document.getElementById('profAvatar')) document.getElementById('profAvatar').textContent = (s.name || "SV").substring(0, 2).toUpperCase();
+        if (document.getElementById('profAvatar')) document.getElementById('profAvatar').textContent = studentInitials(s.name);
         if (document.getElementById('profName')) document.getElementById('profName').textContent = s.name || "Chưa cập nhật tên";
         if (document.getElementById('profId')) document.getElementById('profId').textContent = s.student_id;
         if (document.getElementById('profClass')) document.getElementById('profClass').textContent = s.academic_class || "Chưa xếp lớp";
@@ -805,231 +757,99 @@ window.AdvisorWorkspace = (function() {
         }
         if (document.getElementById('profStatusTag')) document.getElementById('profStatusTag').innerHTML = `<span class="badge-status profile-status ${badgeClass}">${badgeText}</span>`;
 
-        const passedCount = Object.keys(s.passed_courses || {}).length || (Array.isArray(s.passed_courses) ? s.passed_courses.length : 0);
         const failedCount = (s.failed_courses || []).length;
-        const historyCount = (s.course_attempts || []).length;
 
-        if (document.getElementById('countPassed')) document.getElementById('countPassed').textContent = passedCount;
-        if (document.getElementById('countFailed')) document.getElementById('countFailed').textContent = failedCount;
-        if (document.getElementById('countHistory')) document.getElementById('countHistory').textContent = historyCount;
+        if (document.getElementById('profDebt')) document.getElementById('profDebt').textContent = failedCount;
+        document.getElementById('pfDebtStat')?.classList.toggle('has-debt', failedCount > 0);
 
         renderCourseHistory();
     }
 
-    function switchSubTab(subId) {
-        currentSubTab = subId;
-        document.querySelectorAll('.sub-tab').forEach(btn => {
-            btn.classList.toggle('active', btn.dataset.sub === subId);
-        });
-        renderCourseHistory();
+    function getStatusClass(status) {
+        if (status === "Đạt") return "status-pass";
+        if (status === "Chưa đạt") return "status-fail";
+        return "status-exempt";
     }
 
-    function getCourseDetails(code, defaultName) {
-        const cleanCode = String(code || "").trim().toUpperCase();
-        const info = courseMap.get(cleanCode);
-        let name = defaultName;
-        if (info && info.name && info.name !== cleanCode) {
-            name = info.name;
-        } else if (!name || name === cleanCode) {
-            name = cleanCode;
-        }
-        const credits = (info && info.credits !== undefined && info.credits !== "") ? info.credits : "-";
-        return { name, credits };
-    }
-
-    function getCourseGradeAndStatusDisplay(code, rawGrade, s) {
-        let status = "Đạt";
-        let specified = true;
-        let grade = rawGrade;
-
-        if (s && s.course_statuses && s.course_statuses[code]) {
-            status = s.course_statuses[code];
-        }
-        if (s && s.course_grade_specified && s.course_grade_specified[code] !== undefined) {
-            specified = s.course_grade_specified[code];
-        }
-
-        if (s && Array.isArray(s.course_attempts)) {
-            const att = s.course_attempts.find(a => (a.course_code === code || a.code === code));
-            if (att) {
-                if (att.status) status = att.status;
-                if (att.grade_specified !== undefined) specified = att.grade_specified;
-                if (grade === undefined || grade === "-" || grade === null) grade = att.grade;
-            }
-        }
-
-        let gradeDisplay = "-";
-        if (status === "Không tính điểm" || status === "Miễn") {
-            gradeDisplay = status;
-        } else if (status === "Đạt" && (grade === 0 || grade === 0.0 || grade === "0" || grade === "0.0" || specified === false || grade === undefined || grade === null || grade === "-")) {
-            gradeDisplay = "Điểm đạt";
-        } else if (grade !== undefined && grade !== null && grade !== "-" && grade !== "") {
-            const num = Number(grade);
-            gradeDisplay = isNaN(num) ? grade : (Number.isInteger(num) ? num : num.toFixed(1));
-        } else {
-            gradeDisplay = status || "-";
-        }
-
-        return { gradeDisplay, status };
-    }
-
+    // Trình bày và cách tính giống trang "Kết quả học tập" của sinh viên (js/student/history.js).
     function renderCourseHistory() {
-        if (!selectedStudent) return;
-        const tbody = document.getElementById('courseHistoryBody');
-        if (!tbody) return;
+        const container = document.getElementById('courseHistoryGroups');
+        if (!selectedStudent || !container) return;
 
-        const s = selectedStudent;
-        const attempts = s.course_attempts || [];
-        const gradesMap = s.course_grades || {};
-        const passedMap = s.passed_courses || {};
-        const failedList = s.failed_courses || [];
-
-        const formatSemester = (attempt) => {
-            if (!attempt) return "Chưa cập nhật";
-            const semester = Number(attempt.semester_taken || 0);
-            if (semester === 1) return "Học kỳ 1";
-            if (semester === 2) return "Học kỳ 2";
-            if (semester === 3) return "Học kỳ 3";
-            return "Chưa xác định";
-        };
-
-        const formatAcademicYear = (attempt) => attempt?.academic_year || "Chưa cập nhật";
-        const formatAttemptNumber = (attempt) => attempt ? `Lần ${attempt.attempt_number || 1}` : "Chưa cập nhật";
-
-        const findAttempt = (courseCode, passedOnly = false) => {
-            const matchingAttempts = attempts
-                .filter((attempt) => String(attempt.course_code || "").trim() === String(courseCode).trim())
-                .filter((attempt) => !passedOnly || ["Đạt", "Miễn", "Không tính điểm"].includes(attempt.status));
-            return matchingAttempts.sort((a, b) =>
-                Number(b.semester_taken || 0) - Number(a.semester_taken || 0)
-                || Number(b.attempt_number || 1) - Number(a.attempt_number || 1)
-            )[0];
-        };
-
-        const attemptOrder = (attempt, code = "") => {
-            const yearMatch = String(attempt?.academic_year || "").match(/^(\d{4})/);
-            const year = yearMatch ? Number(yearMatch[1]) : Number.MAX_SAFE_INTEGER;
-            const globalTerm = Number(attempt?.actual_term || attempt?.semester_taken || 0);
-            const term = globalTerm > 0 ? ((globalTerm - 1) % 3) + 1 : Number.MAX_SAFE_INTEGER;
-            return [year, term, String(code || attempt?.course_code || "").toUpperCase(), Number(attempt?.attempt_number || 1)];
-        };
-
-        const compareAttempts = (left, right) => {
-            const a = attemptOrder(left.attempt, left.code);
-            const b = attemptOrder(right.attempt, right.code);
-            return a[0] - b[0] || a[1] - b[1] || a[2].localeCompare(b[2], "vi") || a[3] - b[3];
-        };
-
-        let rowsHTML = "";
-        if (currentSubTab === 'passed') {
-            const keys = Array.isArray(passedMap) ? passedMap : Object.keys(passedMap);
-            if (keys.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="8" class="text-center text-gray">Sinh viên chưa có học phần nào đạt hoặc miễn.</td></tr>`;
-                return;
-            }
-            const orderedKeys = keys.map(code => ({ code, attempt: findAttempt(code, true) }))
-                .sort(compareAttempts).map(item => item.code);
-            rowsHTML = orderedKeys.map(code => {
-                const rawName = (typeof passedMap === 'object' && !Array.isArray(passedMap) && passedMap[code]) ? passedMap[code] : code;
-                const { name, credits } = getCourseDetails(code, rawName);
-                const { gradeDisplay, status } = getCourseGradeAndStatusDisplay(code, gradesMap[code], s);
-                const attempt = findAttempt(code, true);
-                return `
-                    <tr>
-                        <td><strong>${code}</strong></td>
-                        <td>${name}</td>
-                        <td class="text-center" style="text-align: center;">${credits}</td>
-                        <td class="text-center" style="text-align: center;"><strong class="text-green">${gradeDisplay}</strong></td>
-                        <td class="text-center" style="text-align: center;"><span class="badge-status normal">${status}</span></td>
-                        <td>${formatSemester(attempt)}</td>
-                        <td>${formatAcademicYear(attempt)}</td>
-                        <td>${formatAttemptNumber(attempt)}</td>
-                    </tr>
-                `;
-            }).join('');
-        } else if (currentSubTab === 'failed') {
-            if (failedList.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="8" class="text-center text-green">🎉 Không có học phần nào bị nợ hoặc chưa đạt.</td></tr>`;
-                return;
-            }
-            const orderedFailed = failedList.map(item => {
-                const code = typeof item === 'object' ? item.course_code : item;
-                return { item, code, attempt: findAttempt(code) };
-            }).sort(compareAttempts).map(entry => entry.item);
-            rowsHTML = orderedFailed.map(item => {
-                const code = typeof item === 'object' ? item.course_code : item;
-                const rawName = typeof item === 'object' ? item.course_name : code;
-                const { name, credits } = getCourseDetails(code, rawName);
-                const { gradeDisplay, status } = getCourseGradeAndStatusDisplay(code, gradesMap[code], s);
-                const attempt = findAttempt(code);
-                return `
-                    <tr>
-                        <td><strong>${code}</strong></td>
-                        <td>${name}</td>
-                        <td class="text-center" style="text-align: center;">${credits}</td>
-                        <td class="text-center" style="text-align: center;"><strong class="text-red">${gradeDisplay}</strong></td>
-                        <td class="text-center" style="text-align: center;"><span class="badge-status risk">${status !== 'Đạt' ? status : 'Chưa đạt'}</span></td>
-                        <td>${formatSemester(attempt)}</td>
-                        <td>${formatAcademicYear(attempt)}</td>
-                        <td>${formatAttemptNumber(attempt)}</td>
-                    </tr>
-                `;
-            }).join('');
-        } else {
-            if (attempts.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="8" class="text-center text-gray">Chưa có lịch sử học phần chi tiết.</td></tr>`;
-                return;
-            }
-            const orderedAttempts = attempts.map(attempt => ({ attempt, code: attempt.course_code }))
-                .sort(compareAttempts).map(item => item.attempt);
-            rowsHTML = orderedAttempts.map(a => {
-                const { name, credits } = getCourseDetails(a.course_code, a.course_name);
-                const isPass = a.status === 'Đạt' || a.status === 'Miễn' || a.status === 'Không tính điểm';
-                let gradeDisplay = "-";
-                if (a.status === "Không tính điểm" || a.status === "Miễn") {
-                    gradeDisplay = a.status;
-                } else if (a.status === "Đạt" && (a.grade === 0 || a.grade === 0.0 || a.grade === "0" || a.grade_specified === false || a.grade === undefined || a.grade === null)) {
-                    gradeDisplay = "Điểm đạt";
-                } else if (a.grade !== undefined && a.grade !== null && a.grade !== "") {
-                    const num = Number(a.grade);
-                    gradeDisplay = isNaN(num) ? a.grade : (Number.isInteger(num) ? num : num.toFixed(1));
-                } else {
-                    gradeDisplay = a.status || "-";
-                }
-                return `
-                    <tr>
-                        <td><strong>${a.course_code}</strong></td>
-                        <td>${name}</td>
-                        <td class="text-center" style="text-align: center;">${credits}</td>
-                        <td class="text-center" style="text-align: center;"><strong class="${isPass ? 'text-green' : 'text-red'}">${gradeDisplay}</strong></td>
-                        <td class="text-center" style="text-align: center;"><span class="badge-status ${isPass ? 'normal' : 'risk'}">${a.status || (isPass ? 'Đạt' : 'Chưa đạt')}</span></td>
-                        <td>${formatSemester(a)}</td>
-                        <td>${formatAcademicYear(a)}</td>
-                        <td>${formatAttemptNumber(a)}</td>
-                    </tr>
-                `;
-            }).join('');
+        const attempts = (selectedStudent.course_attempts || []).map(a => ({ ...a, code: a.course_code, name: a.course_name }));
+        if (!attempts.length) {
+            container.innerHTML = `<div class="learning-empty-state"><p>Chưa có lịch sử học phần.</p></div>`;
+            return;
         }
-        tbody.innerHTML = rowsHTML;
+
+        const groups = new Map();
+        attempts.forEach(attempt => {
+            const actualTerm = Number(attempt.actual_term || 0);
+            const semesterTaken = Number(attempt.semester_taken || 0);
+            const academicYear = attempt.academic_year || "";
+            const key = `${actualTerm}|${semesterTaken}|${academicYear}`;
+            if (!groups.has(key)) groups.set(key, { actualTerm, semesterTaken, academicYear, items: [] });
+            groups.get(key).items.push(attempt);
+        });
+
+        // Số liệu tích lũy ở mỗi học kỳ tính từ kỳ đầu tiên đến hết kỳ đó.
+        const attemptsToDate = [];
+        const gpaTone = (gpa) => (Number(gpa) >= 5 ? "hx-sum--green" : "hx-sum--red");
+        container.innerHTML = [...groups.values()].sort((a, b) => a.actualTerm - b.actualTerm).map(group => {
+            attemptsToDate.push(...group.items);
+            const cumulative = calculateAcademicMetrics(attemptsToDate);
+            const semesterGpa = calculateSemesterGpa(group.items);
+            const rows = [...group.items].sort((a, b) =>
+                String(a.code || "").localeCompare(String(b.code || ""), undefined, { numeric: true })
+                || Number(a.attempt_number || 1) - Number(b.attempt_number || 1)
+            ).map((attempt, index) => `
+                <tr>
+                    <td style="text-align: center;">${index + 1}</td>
+                    <td><strong>${escapeHtml(attempt.code)}</strong></td>
+                    <td>${escapeHtml(attempt.name)}</td>
+                    <td style="text-align: center;">${escapeHtml(String(courseMap.get(attempt.code)?.credits ?? "-"))}</td>
+                    <td style="text-align: center;">${escapeHtml(formatGradeDisplay(attempt))}</td>
+                    <td style="text-align: center;"><span class="attempt-status-badge ${getStatusClass(attempt.status)}">${escapeHtml(attempt.status)}</span></td>
+                </tr>`).join('');
+
+            return `
+                <div class="semester-group">
+                    <div class="semester-group-header">
+                        <span class="hx-sem__title">${escapeHtml(getSemesterLabel(group.semesterTaken))}</span>
+                        <span class="hx-sem__year">Năm học ${escapeHtml(group.academicYear || "Chưa cập nhật")}</span>
+                        <span class="hx-sem__count">${group.items.length} học phần</span>
+                    </div>
+                    <div class="learning-attempt-table">
+                        <table data-pagination="off">
+                            <thead>
+                                <tr>
+                                    <th style="text-align: center; width: 56px;">STT</th>
+                                    <th>Mã học phần</th>
+                                    <th>Tên học phần</th>
+                                    <th style="text-align: center;">TC</th>
+                                    <th style="text-align: center;">Điểm</th>
+                                    <th style="text-align: center;">Trạng thái</th>
+                                </tr>
+                            </thead>
+                            <tbody>${rows}</tbody>
+                        </table>
+                    </div>
+                    <div class="semester-group-footer">
+                        <div class="hx-sum hx-sum--blue"><span>Tổng số tín chỉ học kỳ</span><strong>${calculateSemesterCredits(group.items)}</strong></div>
+                        <div class="hx-sum hx-sum--blue"><span>Tổng số tín chỉ tích lũy</span><strong>${cumulative.totalCredits}</strong></div>
+                        <div class="hx-sum ${gpaTone(semesterGpa)}"><span>Điểm trung bình học kỳ hệ 10</span><strong>${semesterGpa}</strong></div>
+                        <div class="hx-sum ${gpaTone(cumulative.gpa)}"><span>Điểm trung bình tích lũy hệ 10</span><strong>${cumulative.gpa}</strong></div>
+                    </div>
+                </div>`;
+        }).join('');
     }
 
     // --- 4. Scenarios & Recommendation Engine (Chức năng 4, 5, 8) ---
     function updateScenarioStudentUI() {
         if (!selectedStudent) return;
-        if (document.getElementById('scenStudentName')) document.getElementById('scenStudentName').textContent = selectedStudent.name || "Chưa cập nhật";
-        if (document.getElementById('scenStudentId')) document.getElementById('scenStudentId').textContent = selectedStudent.student_id;
         if (document.getElementById('repStudentName')) document.getElementById('repStudentName').textContent = selectedStudent.name || "Chưa cập nhật";
         if (document.getElementById('repStudentId')) document.getElementById('repStudentId').textContent = selectedStudent.student_id;
 
-        if (document.getElementById('scenariosEmptyState')) document.getElementById('scenariosEmptyState').style.display = 'none';
-        if (document.getElementById('scenariosContent')) document.getElementById('scenariosContent').style.display = 'block';
-    }
-
-    function selectScenario(scenType) {
-        currentScenario = scenType;
-        document.querySelectorAll('.scenario-card').forEach(card => card.classList.remove('active'));
-        if (scenType === 'standard') document.getElementById('cardScenStandard')?.classList.add('active');
-        if (scenType === 'compare') document.getElementById('cardScenCompare')?.classList.add('active');
     }
 
     function normalizeRecommendedCourse(course) {
@@ -1038,349 +858,6 @@ window.AdvisorWorkspace = (function() {
         const name = item.course_name || item.name || code;
         const reason = item.reason || (Array.isArray(item.reasons) ? item.reasons.join('; ') : '');
         return { ...item, course_code: code, course_name: name, reason };
-    }
-
-    function normalizeRecommendationPlan(plan) {
-        const item = plan || {};
-        return {
-            ...item,
-            recommended_courses: (item.recommended_courses || []).map(normalizeRecommendedCourse),
-            excluded_courses: (item.excluded_courses || []).map(normalizeRecommendedCourse),
-        };
-    }
-
-    function normalizeRecommendationData(data) {
-        if (Array.isArray(data?.plans)) {
-            return { ...data, plans: data.plans.map(normalizeRecommendationPlan) };
-        }
-        return normalizeRecommendationPlan(data);
-    }
-
-    function setRecommendationLoading(isLoading) {
-        if (window.UIComponents?.setLoading) {
-            window.UIComponents.setLoading('algoLoading', isLoading);
-        } else if (document.getElementById('algoLoading')) {
-            document.getElementById('algoLoading').style.display = isLoading ? 'block' : 'none';
-        }
-    }
-
-    async function runRecommendation() {
-        if (!selectedStudent) {
-            alert("Vui lòng chọn một sinh viên trước khi chạy thuật toán.");
-            return;
-        }
-
-        setRecommendationLoading(true);
-        if (document.getElementById('algoResults')) document.getElementById('algoResults').style.display = 'none';
-
-        const payload = {
-            student_id: selectedStudent.student_id,
-            compare: (currentScenario === 'compare'),
-            randomize: (currentScenario === 'compare'),
-            scenario: currentScenario
-        };
-
-        try {
-            if (window.USE_AGENT_PLANNING !== false && window.AgentPlanning && window.AgentPlanPresenter) {
-                const goal = currentScenario === 'compare' ? 'accelerated' : 'on_time';
-                agentPlanningResult = await window.AgentPlanning.create({
-                    studentId: selectedStudent.student_id, goal, targetCredits: 15,
-                });
-                if (agentPlanningResult.status !== 'awaiting_feedback') {
-                    throw Object.assign(new Error(`AGENT_STATUS_${agentPlanningResult.status}`), { code: agentPlanningResult.status });
-                }
-                const plans = window.AgentPlanPresenter.adapt(agentPlanningResult);
-                if (!plans.length) throw Object.assign(new Error('NO_AGENT_PLAN'), { code: 'no_plan_found' });
-                recommendationData = { plans };
-                currentCompareIndex = 0;
-                selectedCourses = new Set(plans[0].recommended_courses.map(course => course.course_code));
-                setRecommendationLoading(false);
-                renderRecommendationResults();
-                if (document.getElementById('algoResults')) document.getElementById('algoResults').style.display = 'block';
-                savePlanDraft();
-                return;
-            }
-            const res = await fetch('/api/recommendations', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            });
-            const json = await res.json();
-            setRecommendationLoading(false);
-
-            if (json.success && json.data) {
-                recommendationData = normalizeRecommendationData(json.data);
-                currentCompareIndex = 0;
-                renderRecommendationResults();
-                if (document.getElementById('algoResults')) document.getElementById('algoResults').style.display = 'block';
-                savePlanDraft();
-            } else {
-                alert(`Lỗi chạy thuật toán gợi ý: ${json.error || "Không rõ nguyên nhân"}`);
-            }
-        } catch (err) {
-            console.error("Lỗi gọi API gợi ý:", err);
-            setRecommendationLoading(false);
-            const messages = {
-                needs_data: 'Thiếu dữ liệu học tập để Agent tạo kế hoạch.',
-                no_plan_found: 'Agent không tìm thấy phương án phù hợp.',
-                CONFIRMATION_REFRESH_REQUIRED: 'Dữ liệu đã thay đổi; vui lòng tạo lại phương án.',
-            };
-            alert(messages[err.code] || "Lỗi kết nối đến máy chủ thuật toán gợi ý.");
-        }
-    }
-
-    async function replanAgent(operation, reason) {
-        const selected = getActiveRecommendationPlan();
-        if (!agentPlanningResult || !selected?.plan_id) return;
-        setRecommendationLoading(true);
-        try {
-            agentPlanningResult = await window.AgentPlanning.replan(agentPlanningResult, {
-                actorPseudonym: document.body.dataset.cacheUser || 'advisor', actorRole: 'advisor',
-                selectedPlanId: selected.plan_id, operations: [operation], reason,
-            });
-            const plans = window.AgentPlanPresenter.adapt(agentPlanningResult);
-            if (!plans.length) throw Object.assign(new Error('NO_AGENT_PLAN'), { code: 'no_plan_found' });
-            recommendationData = { plans };
-            currentCompareIndex = 0;
-            selectedCourses = new Set(plans[0].recommended_courses.map(course => course.course_code));
-            renderRecommendationResults();
-            renderConsultationPlan();
-            updateSelectedLiveStats();
-            savePlanDraft();
-        } catch (error) {
-            alert(error.code === 'STALE_FEEDBACK' ? 'Kết quả đã cũ; hãy sinh lại phương án.' : `Không thể điều chỉnh qua Agent: ${error.message}`);
-        } finally {
-            setRecommendationLoading(false);
-        }
-    }
-
-    function renderRecommendationResults() {
-        if (!recommendationData) return;
-
-        let activePlan = null;
-        const compareBar = document.getElementById('compareTabsBar');
-
-        if (Array.isArray(recommendationData.plans) && recommendationData.plans.length > 0) {
-            if (compareBar) {
-                compareBar.style.display = 'flex';
-                compareBar.innerHTML = recommendationData.plans.map((p, idx) => `
-                    <button type="button" class="btn-compare-tab ${idx === currentCompareIndex ? 'active' : ''}" onclick="AdvisorWorkspace.switchComparePlan(${idx})">
-                        📌 Phương án ${idx + 1}: ${p.summary_metrics?.plan_name || 'Thay thế ' + idx} (${p.total_recommended_credits} TC)
-                    </button>
-                `).join('');
-            }
-            activePlan = recommendationData.plans[currentCompareIndex];
-        } else {
-            if (compareBar) compareBar.style.display = 'none';
-            activePlan = recommendationData;
-        }
-
-        if (!activePlan) return;
-
-        if (document.getElementById('resCourseCount')) document.getElementById('resCourseCount').textContent = activePlan.total_recommended_count || (activePlan.recommended_courses || []).length;
-        if (document.getElementById('resCreditCount')) document.getElementById('resCreditCount').textContent = activePlan.total_recommended_credits || 0;
-        if (document.getElementById('resScenarioName')) document.getElementById('resScenarioName').textContent = activePlan.summary_metrics?.plan_name || 'Tối ưu chuẩn';
-
-        const excludedList = activePlan.excluded_courses || [];
-        if (document.getElementById('resExcludedCount')) document.getElementById('resExcludedCount').textContent = excludedList.length;
-        
-        const recContainer = document.getElementById('recommendedCoursesContainer');
-        if (recContainer) recContainer.style.display = 'block';
-        const exPanel = document.getElementById('excludedPanel');
-        if (exPanel) exPanel.style.display = 'none';
-
-        renderExcludedCourses(excludedList);
-
-        const recList = activePlan.recommended_courses || [];
-        selectedCourses.clear();
-        recList.forEach(c => selectedCourses.add(c.course_code));
-
-        const recBody = document.getElementById('recTableBody');
-        if (recBody) {
-            if (recList.length === 0) {
-                recBody.innerHTML = `<tr><td colspan="7" class="text-center text-red">Thuật toán không tìm thấy học phần nào phù hợp với điều kiện và giới hạn tín chỉ hiện tại.</td></tr>`;
-            } else {
-                recBody.innerHTML = recList.map(c => {
-                    const isMandatory = c.total_priority_score >= 10000 || c.course_type === 'Bắt buộc';
-                    const groupBadge = isMandatory ? '<span class="badge-status risk">Bắt buộc</span>' : '<span class="badge-status good">Tự chọn</span>';
-                    return `
-                        <tr>
-                            <td class="text-center">
-                                <input type="checkbox" class="course-check" value="${c.course_code}" data-credits="${c.credits || 0}" checked onchange="AdvisorWorkspace.updateSelectedLiveStats()">
-                            </td>
-                            <td><strong>${c.course_code}</strong></td>
-                            <td>${c.course_name || c.course_code}</td>
-                            <td><strong>${c.credits || 0}</strong> TC</td>
-                            <td>${groupBadge}</td>
-                            <td class="text-sm">${c.reason || "Đủ điều kiện tiên quyết & đúng kỳ mở học phần"}</td>
-                            <td class="text-center">
-                                <button type="button" class="btn-sm btn-outline" onclick="AdvisorWorkspace.openPrereqModal('${c.course_code}')">
-                                    🔍 Xem chuỗi
-                                </button>
-                            </td>
-                        </tr>
-                    `;
-                }).join('');
-            }
-        }
-        updateSelectedLiveStats();
-    }
-
-    function switchComparePlan(index) {
-        currentCompareIndex = index;
-        renderRecommendationResults();
-    }
-
-    function toggleExcludedPanel() {
-        const p = document.getElementById('excludedPanel');
-        const rec = document.getElementById('recommendedCoursesContainer');
-        if (p) {
-            const isHidden = (p.style.display === 'none');
-            p.style.display = isHidden ? 'block' : 'none';
-            if (rec) {
-                rec.style.display = isHidden ? 'none' : 'block';
-            }
-        }
-    }
-
-    function showExcludedCoursesByRule(rule) {
-        const section = document.getElementById('excludedPanel');
-        const tbody = document.getElementById('excludedCoursesList');
-        const detail = document.getElementById('excludedCoursesDetail');
-        const detailHint = document.getElementById('excludedDetailHint');
-        const toggleBtn = document.getElementById('toggleExcludedCoursesBtn');
-        const summaryGrid = document.getElementById('excludedSummaryGrid');
-        if (!section || !tbody || !detail || !detailHint || !toggleBtn || !summaryGrid) return;
-
-        let list = [];
-        try { list = JSON.parse(section.dataset.excludedCourses || '[]'); } catch (e) {}
-
-        const ruleMeta = {
-            prerequisite: 'Thiếu tiên quyết',
-            open_semester: 'Sai kỳ mở học phần',
-            recommended_semester: 'Chưa đến kỳ khuyến nghị',
-            specialization: 'Chuyên ngành chưa xét/không khớp',
-            major: 'Không thuộc ngành học',
-            already_passed: 'Đã hoàn thành',
-            noise_course: 'Ngoài phạm vi gợi ý',
-            national_defense: 'Giáo dục quốc phòng',
-            elective_quota: 'Nhóm học phần tự chọn đã hoàn thành',
-            max_credits: 'Vượt giới hạn tín chỉ',
-            corequisite: 'Thiếu học phần song hành',
-            forced_semester: 'Sai ràng buộc học kỳ',
-            course_credit_limit: 'Tín chỉ học phần quá lớn',
-            graduation_debt: 'Còn nợ học phần, chưa xét học phần tốt nghiệp',
-            not_in_program: 'Không thuộc CTĐT của sinh viên',
-        };
-
-        const detailList = list.filter(course => ((course.failed_rules || [])[0] || 'other') === rule)
-                               .sort((a, b) => (a.course_code || "").localeCompare(b.course_code || ""));
-            
-        tbody.innerHTML = detailList.map((course, index) => {
-            const reasonText = course.reason || (Array.isArray(course.reasons) ? course.reasons.join(', ') : '-');
-            return `
-                <tr>
-                    <td class="text-center">${index + 1}</td>
-                    <td class="text-center font-bold"><strong>${escapeHtml(course.course_code || '-')}</strong></td>
-                    <td>${escapeHtml(course.course_name || '-')}</td>
-                    <td style="color: #dc2626;">⚠️ ${escapeHtml(reasonText)}</td>
-                </tr>
-            `;
-        }).join('');
-
-        summaryGrid.querySelectorAll('.ui-chip').forEach(chip => {
-            chip.classList.toggle('is-active', chip.dataset.rule === rule);
-        });
-        section.dataset.selectedRule = rule;
-        detail.style.display = 'block';
-        detailHint.style.display = 'block';
-        detailHint.textContent = `${ruleMeta[rule] || rule}: ${detailList.length} học phần`;
-        toggleBtn.style.display = 'inline-block';
-        toggleBtn.textContent = 'Ẩn chi tiết';
-    }
-
-    function toggleExcludedCoursesDetail() {
-        const detail = document.getElementById('excludedCoursesDetail');
-        const toggleBtn = document.getElementById('toggleExcludedCoursesBtn');
-        const detailHint = document.getElementById('excludedDetailHint');
-        const section = document.getElementById('excludedPanel');
-        const summaryGrid = document.getElementById('excludedSummaryGrid');
-        if (!detail || !toggleBtn || !detailHint || !section || !summaryGrid) return;
-
-        detail.style.display = 'none';
-        detailHint.style.display = 'none';
-        toggleBtn.style.display = 'none';
-        section.dataset.selectedRule = '';
-        summaryGrid.querySelectorAll('.ui-chip').forEach(chip => chip.classList.remove('is-active'));
-    }
-
-    function renderExcludedCourses(courses) {
-        const section = document.getElementById('excludedPanel');
-        const countEl = document.getElementById('excludedCoursesCount');
-        const tbody = document.getElementById('excludedCoursesList');
-        const empty = document.getElementById('excludedEmptyState');
-        const detail = document.getElementById('excludedCoursesDetail');
-        const toggleBtn = document.getElementById('toggleExcludedCoursesBtn');
-        const summaryGrid = document.getElementById('excludedSummaryGrid');
-        const detailHint = document.getElementById('excludedDetailHint');
-        if (!section || !countEl || !tbody || !empty || !detail || !toggleBtn || !summaryGrid || !detailHint) return;
-
-        const hiddenRules = new Set(['noise_course', 'major']);
-        const list = (Array.isArray(courses) ? courses : []).filter(course => {
-            const rule = (course.failed_rules || [])[0] || 'other';
-            return !hiddenRules.has(rule);
-        });
-        
-        section.dataset.excludedCourses = JSON.stringify(list);
-        section.dataset.selectedRule = '';
-        countEl.textContent = String(list.length);
-        tbody.innerHTML = '';
-        summaryGrid.innerHTML = '';
-        detail.style.display = 'none';
-        detailHint.style.display = 'none';
-        toggleBtn.textContent = 'Ẩn chi tiết';
-
-        if (!list.length) {
-            empty.style.display = 'block';
-            toggleBtn.style.display = 'none';
-            return;
-        }
-
-        const ruleMeta = {
-            prerequisite: { label: 'Thiếu tiên quyết', className: 'red' },
-            open_semester: { label: 'Sai kỳ mở học phần', className: 'purple' },
-            recommended_semester: { label: 'Chưa đến kỳ khuyến nghị', className: 'green' },
-            specialization: { label: 'Chuyên ngành chưa xét/không khớp', className: 'blue' },
-            major: { label: 'Không thuộc ngành học', className: 'pink' },
-            already_passed: { label: 'Đã hoàn thành', className: 'gray' },
-            noise_course: { label: 'Ngoài phạm vi gợi ý', className: 'gray' },
-            national_defense: { label: 'Giáo dục quốc phòng', className: 'teal' },
-            elective_quota: { label: 'Nhóm tự chọn đã hoàn thành', className: 'cyan' },
-            max_credits: { label: 'Vượt giới hạn tín chỉ', className: 'indigo' },
-            corequisite: { label: 'Thiếu học phần song hành', className: 'amber' },
-            forced_semester: { label: 'Sai ràng buộc học kỳ', className: 'orange' },
-            course_credit_limit: { label: 'Tín chỉ quá lớn', className: 'rose' },
-            graduation_debt: { label: 'Còn nợ học phần, chưa xét học phần tốt nghiệp', className: 'orange' },
-            not_in_program: { label: 'Không thuộc CTĐT của sinh viên', className: 'pink' },
-        };
-
-        const countsByRule = {};
-        list.forEach(course => {
-            const rule = (course.failed_rules || [])[0] || 'other';
-            countsByRule[rule] = (countsByRule[rule] || 0) + 1;
-        });
-
-        summaryGrid.innerHTML = Object.entries(countsByRule).map(([rule, count]) => {
-            const meta = ruleMeta[rule] || { label: rule, className: 'normal' };
-            return `
-                <button type="button" class="ui-chip ui-chip--${meta.className}" data-rule="${escapeHtml(rule)}" onclick="AdvisorWorkspace.showExcludedCoursesByRule('${escapeHtml(rule)}')">
-                    ${escapeHtml(meta.label)} <span class="ui-chip__count">${count}</span>
-                </button>
-            `;
-        }).join('');
-
-        empty.style.display = 'none';
-        toggleBtn.style.display = 'none';
     }
 
     function updateSelectedLiveStats() {
@@ -1405,13 +882,22 @@ window.AdvisorWorkspace = (function() {
         savePlanDraft();
     }
 
-    function goToConsultation() {
-        if (!selectedStudent) {
-            alert('Vui lòng chọn sinh viên trước khi chốt kế hoạch.');
-            return;
-        }
-        updateSelectedLiveStats();
-        window.location.href = `/advisor/consultation?id=${encodeURIComponent(selectedStudent.student_id)}`;
+    // Trang Sinh kế hoạch: lưu phương án đang chọn làm bản nháp rồi sang trang chốt kế hoạch.
+    function startConsultation(studentId, studentName, plan) {
+        const courses = (plan?.recommended_courses || []).map(normalizeRecommendedCourse);
+        if (!studentId || !courses.length) return;
+        writeSessionCache(PLAN_DRAFT_KEY, {
+            student_id: studentId,
+            student_name: studentName || '',
+            scenario: 'standard',
+            scenario_name: plan.plan_label || 'Kế hoạch đề xuất',
+            courses: courses.map(course => ({ ...course, reason: course.reason_text || course.reason })),
+            selected_course_codes: courses.map(course => course.course_code),
+            total_credits: courses.reduce((sum, course) => sum + Number(course.credits || 0), 0),
+            notes: '',
+            updated_at: new Date().toISOString(),
+        });
+        window.location.href = `/advisor/consultation?id=${encodeURIComponent(studentId)}`;
     }
 
     function goToScenarios() {
@@ -1437,69 +923,6 @@ window.AdvisorWorkspace = (function() {
         }[char]));
     }
 
-    // Same prerequisite timeline used by the student experience.
-    function renderAdvisorPrerequisiteTimeline(data, container) {
-        const target = data.target_course || {};
-        const targetCode = target.course_code || '';
-        const targetName = target.course_name || targetCode;
-        const chain = data.prerequisite_chain || [];
-        const styles = {
-            completed: { icon: '✅', color: '#059669', bg: '#ecfdf5', border: '#34d399' },
-            failed: { icon: '❌', color: '#dc2626', bg: '#fef2f2', border: '#f87171' },
-            available: { icon: '⭐', color: '#d97706', bg: '#fffbeb', border: '#fbbf24' },
-            locked: { icon: '🔒', color: '#4b5563', bg: '#f3f4f6', border: '#d1d5db' }
-        };
-        let html = `<div style="margin-bottom:24px;"><h4 style="margin:0 0 12px;color:#111827;font-size:16px;">Mục tiêu: <span style="color:#2563eb;">${escapeAdvisorHtml(targetName)} (${escapeAdvisorHtml(targetCode)})</span></h4><div style="font-size:14px;padding:12px 16px;background:#eff6ff;color:#1d4ed8;border-radius:6px;border-left:4px solid #3b82f6;"><strong>💡 Chỉ dẫn:</strong> ${escapeAdvisorHtml(data.guidance || 'Hoàn thành các học phần theo thứ tự của chuỗi.')}</div></div><div style="position:relative;margin-left:14px;padding-left:24px;border-left:2px solid #e5e7eb;">`;
-
-        if (chain.length === 0) {
-            container.innerHTML = html + `<div style="color:#6b7280;font-size:14px;">Học phần này không có học phần tiên quyết hoặc sinh viên đã hoàn thành toàn bộ chuỗi.</div></div>`;
-            return;
-        }
-
-        chain.forEach((item, index) => {
-            const state = styles[item.status] || styles.locked;
-            const isTarget = item.course_code === targetCode;
-            const isCritical = item.course_code === data.critical_course;
-            const highlight = isTarget
-                ? 'box-shadow:0 0 0 2px #fbbf24,0 8px 16px rgba(245,158,11,.15);border-color:#fbbf24;transform:scale(1.02);z-index:11;'
-                : (isCritical ? 'box-shadow:0 0 0 2px #f87171,0 4px 6px -1px rgba(0,0,0,.1);' : '');
-            const prerequisites = Array.isArray(item.prerequisites) && item.prerequisites.length
-                ? `<div style="font-size:12px;color:#6b7280;margin-top:6px;">Tiên quyết: ${escapeAdvisorHtml(item.prerequisites.join(', '))}</div>` : '';
-            html += `<div style="position:relative;margin-bottom:${index === chain.length - 1 ? '0' : '20px'};"><div style="position:absolute;left:-36px;top:12px;width:22px;height:22px;border-radius:50%;background:#fff;border:2px solid ${state.border};display:flex;align-items:center;justify-content:center;font-size:12px;z-index:12;">${state.icon}</div><div style="background:${isTarget ? '#fffbf0' : state.bg};border:1px solid ${state.border};border-radius:8px;padding:12px 16px;transition:all .2s;${highlight}"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;gap:8px;"><strong style="color:${state.color};font-size:15px;">${escapeAdvisorHtml(item.course_name || item.course_code)} (${escapeAdvisorHtml(item.course_code)}) ${isTarget ? '<span style="font-size:11px;padding:3px 8px;border-radius:999px;background:linear-gradient(135deg,#f59e0b,#ea580c);color:#fff;">Mục tiêu</span>' : ''}</strong><span style="font-size:12px;background:#fff;padding:2px 6px;border-radius:4px;border:1px solid #e5e7eb;white-space:nowrap;">${escapeAdvisorHtml(item.credits || 0)} TC</span></div><div style="font-size:13px;color:${state.color};font-weight:500;">Trạng thái: ${escapeAdvisorHtml(item.message || item.status || 'Chưa xác định')}</div>${prerequisites}</div></div>`;
-        });
-        container.innerHTML = html + '</div>';
-    }
-
-    async function openPrereqModal(courseCode) {
-        if (!selectedStudent) return;
-        const modal = document.getElementById('prereqModal');
-        const body = document.getElementById('prereqModalBody');
-        if (!modal || !body) return;
-
-        modal.style.display = 'flex';
-        document.body.style.overflow = 'hidden';
-        body.innerHTML = `<div class="loading-state" style="text-align:center;padding:24px;color:#64748b;">⏳ Đang truy vấn cây ontology chuỗi tiên quyết cho học phần <strong>${escapeAdvisorHtml(courseCode)}</strong>...</div>`;
-
-        try {
-            const res = await fetch(`/api/courses/${courseCode}/prerequisite-chain?student_id=${selectedStudent.student_id}`);
-            const json = await res.json();
-            if (json.success && json.data) {
-                renderAdvisorPrerequisiteTimeline(json.data, body);
-            } else {
-                body.innerHTML = `<div class="p-3 bg-red-50 text-red-700 rounded-lg">Không thể phân tích chuỗi tiên quyết: ${escapeAdvisorHtml(json.error || "Lỗi máy chủ")}</div>`;
-            }
-        } catch (err) {
-            console.error("Lỗi lấy chuỗi tiên quyết:", err);
-            body.innerHTML = `<div class="p-3 bg-red-50 text-red-700 rounded-lg">Lỗi kết nối máy chủ ontology.</div>`;
-        }
-    }
-
-    function closePrereqModal() {
-        const modal = document.getElementById('prereqModal');
-        if (modal) modal.style.display = 'none';
-        document.body.style.overflow = '';
-    }
-
     // --- 6. Plan Confirmation & Consultation Saving (Chức năng 7 & 8) ---
     async function confirmPlan() {
         if (!selectedStudent) {
@@ -1511,34 +934,6 @@ window.AdvisorWorkspace = (function() {
         }
 
         const notes = (document.getElementById('planConfirmNotes')?.value || "").trim();
-        if (agentPlanningResult) {
-            const selected = getActiveRecommendationPlan();
-            if (!selected?.plan_id) {
-                alert('Không xác định được phương án Agent cần xác nhận.');
-                return;
-            }
-            const agentCourseCodes = new Set((selected.recommended_courses || []).map(course => course.course_code));
-            if (selectedCourses.size !== agentCourseCodes.size || [...selectedCourses].some(code => !agentCourseCodes.has(code))) {
-                alert('Danh sách học phần đã được sửa. Hãy điều chỉnh và sinh lại phương án trước khi xác nhận Agent.');
-                return;
-            }
-            try {
-                agentPlanningResult = await window.AgentPlanning.confirm(agentPlanningResult, {
-                    actorPseudonym: document.body.dataset.cacheUser || 'advisor', actorRole: 'advisor',
-                    selectedPlanId: selected.plan_id,
-                });
-                if (agentPlanningResult.status !== 'confirmed') {
-                    alert('Agent chưa thể xác nhận phương án này.');
-                    return;
-                }
-            } catch (error) {
-                const message = error.code === 'CONFIRMATION_REFRESH_REQUIRED' || error.code === 'STALE_FEEDBACK'
-                    ? 'Dữ liệu đã thay đổi. Hãy sinh và chọn lại phương án.'
-                    : `Không thể xác nhận qua Agent: ${error.message}`;
-                alert(message);
-                return;
-            }
-        }
         const courses = getActiveRecommendedCourses().filter(course => selectedCourses.has(course.course_code));
         const validation = await validateAdvisorPlanCourses(courses);
         if (!validation.success) {
@@ -1552,7 +947,7 @@ window.AdvisorWorkspace = (function() {
             student_name: selectedStudent.name || "",
             notes: notes || "Xác nhận kế hoạch học tập theo gợi ý của Cố vấn học tập.",
             recommended_courses: courses,
-            scenario_used: document.getElementById('resScenarioName')?.textContent || currentScenario,
+            scenario_used: getActiveRecommendationPlan()?.summary_metrics?.plan_name || currentScenario,
             total_credits: totalCred
         };
 
@@ -1771,6 +1166,12 @@ window.AdvisorWorkspace = (function() {
         return totalCredits > 0 ? (totalGradePoints / totalCredits).toFixed(2) : "0.00";
     }
 
+    // Tổng tín chỉ của mọi học phần trong kỳ (cột TC), kể cả học phần chưa đạt, miễn và không tính tích lũy.
+    function calculateSemesterCredits(attempts) {
+        const codes = new Set(attempts.map((attempt) => attempt.code).filter(Boolean));
+        return [...codes].reduce((sum, code) => sum + Number(courseMap.get(code)?.credits || 0), 0);
+    }
+
     function printStudentProfile() {
         if (!selectedStudent) {
             alert("Vui lòng chọn một sinh viên để in hồ sơ học tập.");
@@ -1814,10 +1215,11 @@ window.AdvisorWorkspace = (function() {
         });
 
         let tableHtml = `
-            <table class="print-table">
+            <table class="print-table print-table--transcript">
                 <thead>
                     <tr>
-                        <th>Mã MH</th>
+                        <th>STT</th>
+                        <th>Mã HP</th>
                         <th>Tên học phần</th>
                         <th>TC</th>
                         <th>Kết quả</th>
@@ -1834,25 +1236,24 @@ window.AdvisorWorkspace = (function() {
             const semesterGpa = calculateSemesterGpa(group.items);
             tableHtml += `
                 <tr class="print-group-header">
-                    <td colspan="4" style="text-align: left;">${getSemesterLabel(group.semesterTaken)} năm học ${group.academicYear || "-"}</td>
+                    <td colspan="5" style="text-align: left;">${getSemesterLabel(group.semesterTaken)} năm học ${group.academicYear || "-"}</td>
                 </tr>
             `;
             
             group.items
                 .sort((a, b) => {
-                    const termDiff = Number(a.actual_term || 0) - Number(b.actual_term || 0);
-                    if (termDiff !== 0) return termDiff;
-                    const attemptDiff = Number(a.attempt_number || 1) - Number(b.attempt_number || 1);
-                    if (attemptDiff !== 0) return attemptDiff;
-                    return String(a.code || "").localeCompare(String(b.code || ""));
+                    const codeDiff = String(a.code || "").localeCompare(String(b.code || ""), undefined, { numeric: true });
+                    if (codeDiff !== 0) return codeDiff;
+                    return Number(a.attempt_number || 1) - Number(b.attempt_number || 1);
                 })
-                .forEach(attempt => {
+                .forEach((attempt, index) => {
                     const courseInfo = courseMap.get(attempt.code);
                     const credits = courseInfo ? courseInfo.credits : "";
                     const gradeToDisplay = formatGradeDisplay(attempt);
                     
                     tableHtml += `
                         <tr>
+                            <td class="text-center">${index + 1}</td>
                             <td class="text-center">${escapeHtml(attempt.code)}</td>
                             <td>${escapeHtml(attempt.name)}</td>
                             <td class="text-center">${escapeHtml(String(credits))}</td>
@@ -1863,12 +1264,12 @@ window.AdvisorWorkspace = (function() {
                 
             tableHtml += `
                 <tr class="print-group-footer">
-                    <td colspan="3" style="text-align: left;"><strong>Số tín chỉ đạt trong học kỳ:</strong></td>
-                    <td class="text-center"><strong>${groupMetrics.totalCredits}</strong></td>
+                    <td colspan="3"><strong>Số tín chỉ đạt trong học kỳ:</strong></td>
+                    <td colspan="2" class="text-center"><strong>${groupMetrics.totalCredits}</strong></td>
                 </tr>
                 <tr class="print-group-footer">
-                    <td colspan="3" style="text-align: left;"><strong>ĐVHT TL/ĐTB TL cộng/ĐTB HK:</strong></td>
-                    <td class="text-center"><strong>${cumulativeMetrics.totalCredits} | ${cumulativeMetrics.gpa} | ${semesterGpa}</strong></td>
+                    <td colspan="3"><strong>ĐVHT TL/ĐTB TL cộng/ĐTB HK:</strong></td>
+                    <td colspan="2" class="text-center"><strong>${cumulativeMetrics.totalCredits} | ${cumulativeMetrics.gpa} | ${semesterGpa}</strong></td>
                 </tr>
             `;
         });
@@ -1889,8 +1290,7 @@ window.AdvisorWorkspace = (function() {
             </div>
         `;
         
-        container.innerHTML = `
-            <div class="print-table-wrapper">
+        window.TranscriptPrint.render(container, `
                 <div class="print-header">
                     <div class="print-header-left">
                         <div class="print-university">TRƯỜNG ĐẠI HỌC NHA TRANG</div>
@@ -1914,102 +1314,7 @@ window.AdvisorWorkspace = (function() {
                 </div>
                 
                 ${tableHtml}
-            </div>
-        `;
-        window.print();
-    }
-
-    function printStudentPlan() {
-        if (!selectedStudent) {
-            alert("Vui lòng chọn một sinh viên để in kế hoạch học tập.");
-            return;
-        }
-        let list = getActiveRecommendedCourses();
-        if (selectedCourses.size > 0) {
-            list = list.filter(course => selectedCourses.has(course.course_code));
-        }
-
-        if (!list || list.length === 0) {
-            alert("Chưa có danh sách học phần đề xuất cho sinh viên này. Vui lòng sang 'Gợi ý Kế hoạch' chạy thuật toán trước khi in!");
-            return;
-        }
-
-        const container = getOrCreatePrintContainer();
-        const s = selectedStudent;
-        const gpa = parseFloat(s.gpa_accumulated || 0).toFixed(2);
-        const dateStr = new Date().toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
-        
-        let totalCredits = 0;
-        const coursesRows = list.map((c, i) => {
-            const cred = Number(c.credits || 0);
-            totalCredits += cred;
-            return `
-                <tr>
-                    <td style="text-align: center; padding: 8px;">${i + 1}</td>
-                    <td style="padding: 8px;"><strong>${escapeHtml(c.course_code || "-")}</strong></td>
-                    <td style="padding: 8px;">${escapeHtml(c.course_name || c.course_code || "-")}</td>
-                    <td style="text-align: center; padding: 8px;"><strong>${cred}</strong></td>
-                    <td style="padding: 8px;">${escapeHtml(c.course_type || "Bắt buộc")}</td>
-                    <td style="padding: 8px;">${escapeHtml(c.reason || "Đạt điều kiện tiên quyết")}</td>
-                </tr>
-            `;
-        }).join('');
-
-        container.innerHTML = `
-            <div class="print-header" style="text-align: center; border-bottom: 2px solid #000; padding-bottom: 12px; margin-bottom: 20px;">
-                <h3 style="margin: 0; font-size: 16px; font-weight: normal;">TRƯỜNG ĐẠI HỌC NHA TRANG • PHÒNG ĐÀO TẠO ĐẠI HỌC</h3>
-                <h1 style="margin: 10px 0 5px; font-size: 22px; font-weight: bold;">KẾ HOẠCH VÀ LỘ TRÌNH HỌC TẬP ĐỀ XUẤT</h1>
-                <p style="margin: 0; font-style: italic; font-size: 13px;">Học kỳ tư vấn • Ngày lập: ${dateStr}</p>
-            </div>
-
-            <div style="margin-top: 16px; line-height: 1.8; font-size: 14px; border: 1px solid #ddd; padding: 12px 16px; border-radius: 6px;">
-                <div style="display: flex; justify-content: space-between; flex-wrap: wrap;">
-                    <span><strong>Mã sinh viên:</strong> ${escapeHtml(s.student_id || "-")}</span>
-                    <span><strong>Họ và tên:</strong> ${escapeHtml(s.name || "-")}</span>
-                    <span><strong>Lớp hành chính:</strong> ${escapeHtml(s.academic_class || "-")}</span>
-                </div>
-                <div style="display: flex; justify-content: space-between; flex-wrap: wrap; margin-top: 4px;">
-                    <span><strong>Ngành:</strong> ${escapeHtml(s.major || "CNTT")}</span>
-                    <span><strong>Chuyên ngành:</strong> ${escapeHtml(s.specialization || "Chưa chọn")}</span>
-                    <span><strong>GPA tích lũy:</strong> <strong>${gpa}</strong></span>
-                </div>
-            </div>
-
-            <div style="margin: 16px 0 8px; display: flex; justify-content: space-between; align-items: center;">
-                <h3 style="margin: 0; font-size: 16px;">DANH SÁCH HỌC PHẦN ĐỀ XUẤT CHO HỌC KỲ TỚI</h3>
-                <span style="font-size: 14px;">Tổng học phần: <strong>${list.length}</strong> • Tổng tín chỉ: <strong style="font-size: 16px;">${totalCredits} TC</strong></span>
-            </div>
-            <table class="print-table" style="width: 100%; border-collapse: collapse; font-size: 13px;" border="1">
-                <thead>
-                    <tr style="background: #f0f0f0;">
-                        <th width="40" style="text-align: center; padding: 8px;">STT</th>
-                        <th width="90" style="padding: 8px;">Mã học phần</th>
-                        <th style="padding: 8px;">Tên học phần</th>
-                        <th width="50" style="text-align: center; padding: 8px;">TC</th>
-                        <th width="80" style="padding: 8px;">Nhóm</th>
-                        <th style="padding: 8px;">Lý do hệ thống chọn</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    ${coursesRows}
-                </tbody>
-            </table>
-
-            <div style="display: flex; justify-content: space-between; margin-top: 40px; padding: 0 30px; text-align: center; font-size: 14px;">
-                <div>
-                    <p style="margin: 0; font-weight: bold;">SINH VIÊN ĐĂNG KÝ / XÁC NHẬN</p>
-                    <p style="margin: 4px 0 0; font-style: italic; font-size: 12px;">(Ký và ghi rõ họ tên)</p>
-                    <div style="height: 60px;"></div>
-                    <p style="margin: 0; font-weight: bold;">${escapeHtml(s.name || "-")}</p>
-                </div>
-                <div>
-                    <p style="margin: 0; font-style: italic; font-size: 12px;">Khánh Hòa, ${dateStr}</p>
-                    <p style="margin: 4px 0 0; font-weight: bold;">CỐ VẤN HỌC TẬP PHÊ DUYỆT</p>
-                    <div style="height: 60px;"></div>
-                    <p style="margin: 0; font-weight: bold;">${escapeHtml(sessionStorage.getItem("advisorName") || "Trần Thị A")}</p>
-                </div>
-            </div>
-        `;
+        `);
         window.print();
     }
 
@@ -2035,7 +1340,7 @@ window.AdvisorWorkspace = (function() {
             } else {
                 list = recommendationData.recommended_courses || [];
             }
-            list.filter(c => selectedCourses.has(c.course_code)).forEach((c, i) => {
+            list.filter(c => selectedCourses.has(c.course_code)).sort(byCourseCode).forEach((c, i) => {
                 coursesRows += `
                     <tr>
                         <td>${i + 1}</td>
@@ -2202,32 +1507,21 @@ window.AdvisorWorkspace = (function() {
     // Public API
     return {
         init,
-        switchSubTab,
         applyFilters,
         resetFilters,
-        deleteStudent,
         selectStudent,
-        selectScenario,
-        runRecommendation,
-        goToConsultation,
+        startConsultation,
         goToScenarios,
         goToReports,
         openAddCourseModal,
         addCourseToPlan,
         editPlanCourseReason,
         removeCourseFromPlan,
-        switchComparePlan,
-        toggleExcludedPanel,
-        showExcludedCoursesByRule,
-        toggleExcludedCoursesDetail,
         updateSelectedLiveStats,
-        openPrereqModal,
-        closePrereqModal,
         confirmPlan,
         saveConsultationNote,
         exportPrintReport,
         printStudentProfile,
-        printStudentPlan,
         submitEvaluation,
         openAddStudentModal
     };

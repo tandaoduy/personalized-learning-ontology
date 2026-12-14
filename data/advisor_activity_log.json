@@ -1,0 +1,148 @@
+{
+  "schema_version": 1,
+  "records": [
+    {
+      "event_id": "AUDIT_1797256970529",
+      "event_type": "plan_confirmation",
+      "created_at": "2026-12-14T21:02:50",
+      "advisor_username": "CV001",
+      "advisor_name": "Cố vấn 01",
+      "student_id": "003",
+      "student_name": "Sinh viên 03",
+      "record": {
+        "id": "CONS_1797256970529",
+        "student_id": "003",
+        "student_name": "Sinh viên 03",
+        "advisor_username": "CV001",
+        "advisor_name": "Cố vấn 01",
+        "notes": "Xác nhận kế hoạch học tập theo gợi ý của Cố vấn học tập.",
+        "recommended_courses": [
+          {
+            "code": "INS326",
+            "course_code": "INS326",
+            "recommended_semester": 3,
+            "name": "Cấu trúc dữ liệu và giải thuật",
+            "course_name": "Cấu trúc dữ liệu và giải thuật",
+            "credits": 0.0,
+            "reasons": [
+              "Học phần bắt buộc ngành",
+              "Học lại",
+              "Trễ so với học kỳ 3"
+            ],
+            "reason_text": "Học phần bắt buộc ngành, cần học lại. Lần học trước chưa đạt (điểm 4.3, 3.7). Khi học lại, điểm tính vào điểm trung bình tích lũy là điểm cao nhất trong các lần học. Chương trình xếp ở học kỳ 3 nên cần ưu tiên hoàn thành sớm.",
+            "total_priority_score": 61650,
+            "priority_tier": "retake",
+            "priority_components": {
+              "tier": 60000,
+              "debt": 1000,
+              "link": 0,
+              "delay": 150,
+              "semester": 500
+            },
+            "group_key": "tier:retake",
+            "reason": "Học phần bắt buộc ngành, cần học lại. Lần học trước chưa đạt (điểm 4.3, 3.7). Khi học lại, điểm tính vào điểm trung bình tích lũy là điểm cao nhất trong các lần học. Chương trình xếp ở học kỳ 3 nên cần ưu tiên hoàn thành sớm."
+          },
+          {
+            "code": "INT6900",
+            "course_code": "INT6900",
+            "recommended_semester": 7,
+            "name": "Thực tập ngành nghề",
+            "course_name": "Thực tập ngành nghề",
+            "credits": 0.0,
+            "reasons": [
+              "Học phần bắt buộc ngành",
+              "Đúng kỳ khuyến nghị"
+            ],
+            "reason_text": "Học phần bắt buộc ngành, đúng học kỳ khuyến nghị.",
+            "total_priority_score": 20500,
+            "priority_tier": "mandatory_on_time",
+            "priority_components": {
+              "tier": 20000,
+              "debt": 0,
+              "link": 0,
+              "delay": 0,
+              "semester": 500
+            },
+            "group_key": "mandatory",
+            "reason": "Học phần bắt buộc ngành, đúng học kỳ khuyến nghị."
+          },
+          {
+            "code": "NEC326",
+            "course_code": "NEC326",
+            "recommended_semester": 7,
+            "name": "An toàn và bảo mật thông tin",
+            "course_name": "An toàn và bảo mật thông tin",
+            "credits": 0.0,
+            "reasons": [
+              "Học phần bắt buộc chuyên ngành",
+              "Đúng kỳ khuyến nghị"
+            ],
+            "reason_text": "Học phần bắt buộc chuyên ngành, đúng học kỳ khuyến nghị.",
+            "total_priority_score": 20500,
+            "priority_tier": "mandatory_on_time",
+            "priority_components": {
+              "tier": 20000,
+              "debt": 0,
+              "link": 0,
+              "delay": 0,
+              "semester": 500
+            },
+            "group_key": "mandatory",
+            "reason": "Học phần bắt buộc chuyên ngành, đúng học kỳ khuyến nghị."
+          },
+          {
+            "code": "SOT357",
+            "course_code": "SOT357",
+            "recommended_semester": 7,
+            "name": "Kiểm thử phần mềm",
+            "course_name": "Kiểm thử phần mềm",
+            "credits": 0.0,
+            "reasons": [
+              "Học phần bắt buộc chuyên ngành",
+              "Đúng kỳ khuyến nghị"
+            ],
+            "reason_text": "Học phần bắt buộc chuyên ngành, đúng học kỳ khuyến nghị.",
+            "total_priority_score": 20500,
+            "priority_tier": "mandatory_on_time",
+            "priority_components": {
+              "tier": 20000,
+              "debt": 0,
+              "link": 0,
+              "delay": 0,
+              "semester": 500
+            },
+            "group_key": "mandatory",
+            "reason": "Học phần bắt buộc chuyên ngành, đúng học kỳ khuyến nghị."
+          },
+          {
+            "code": "INT6209",
+            "course_code": "INT6209",
+            "recommended_semester": 7,
+            "name": "Các chủ đề nâng cao trong công nghệ phần mềm",
+            "course_name": "Các chủ đề nâng cao trong công nghệ phần mềm",
+            "credits": 0.0,
+            "reasons": [
+              "Học phần tự chọn chuyên ngành",
+              "Đúng kỳ khuyến nghị"
+            ],
+            "reason_text": "Học phần tự chọn chuyên ngành, đúng học kỳ khuyến nghị.",
+            "total_priority_score": 500,
+            "priority_tier": "elective",
+            "priority_components": {
+              "tier": 0,
+              "debt": 0,
+              "link": 0,
+              "delay": 0,
+              "semester": 500
+            },
+            "group_key": "tier:elective",
+            "reason": "Học phần tự chọn chuyên ngành, đúng học kỳ khuyến nghị."
+          }
+        ],
+        "scenario_used": "An toàn",
+        "total_credits": 0.0,
+        "created_at": "2026-12-14T21:02:50"
+      }
+    }
+  ]
+}

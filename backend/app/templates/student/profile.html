@@ -3,16 +3,14 @@
 {% block title %}Hồ sơ học tập{% endblock %}
 
 {% block content %}
+{% from "_page_head.html" import crumbs, hero, icon %}
 <section
     class="student-profile-page"
     data-student-id="{{ session.get('username', '') }}"
     data-account-name="{{ session.get('display_name', '') }}"
 >
-    <header class="student-profile-page__header">
-        <div>
-            <h1>Hồ sơ học tập</h1>
-        </div>
-    </header>
+    {{ crumbs([("Hồ sơ học tập", none, "user")]) }}
+    {{ hero("Hồ sơ học tập", "Thông tin sinh viên và các học phần đã học. Dữ liệu này là căn cứ để hệ thống lập kế hoạch học tập cho bạn.", "idcard") }}
 
     <form id="learningProfileForm" class="learning-profile-form">
         <section class="learning-profile-card">
@@ -100,6 +98,7 @@
                 <table>
                     <thead>
                         <tr>
+                            <th class="col-stt">STT</th>
                             <th>Mã học phần</th>
                             <th>Tên học phần</th>
                             <th>Học kỳ</th>
@@ -175,7 +174,7 @@
     </dialog>
 </section>
 
-<link rel="stylesheet" href="{{ url_for('static', filename='css/student/profile.css', v='4') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/student/profile.css', v='stt-1') }}">
     <script id="profileConfig" type="application/json">
         {{ {"specializations": specializations | default([]), "fromSemester": specialization_from_semester | default(4)} | tojson | safe }}
     </script>
@@ -183,5 +182,5 @@
         {{ cohorts | tojson | safe }}
     </script>
 <script src="{{ url_for('static', filename='js/course-attempt-keyboard.js') }}"></script>
-<script src="{{ url_for('static', filename='js/student/profile.js', v='5') }}"></script>
+<script src="{{ url_for('static', filename='js/student/profile.js', v='stt-1') }}"></script>
 {% endblock %}

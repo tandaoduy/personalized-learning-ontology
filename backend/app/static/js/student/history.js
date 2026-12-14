@@ -261,13 +261,15 @@
 
         // Render Summary Card
         const studentName = studentData.name || accountName || "";
-        const initials = studentName.split(" ").pop()?.[0]?.toUpperCase() || "S";
         const major = studentData.program_name || studentData.major || "";
         const specialization = studentData.specialization || "";
         const academicClass = studentData.academic_class || "";
         const currentSemester = studentData.current_semester || "";
         const yearAdmitted = studentData.year_admitted || "";
         const targetGoal = studentData.study_goal || "";
+
+        const identity = document.getElementById("historyIdentity");
+        if (identity) identity.innerHTML = `<strong>${escapeHtml(studentName)}</strong> · Mã sinh viên <strong>${escapeHtml(studentData.student_id || studentId)}</strong>${academicClass ? ` · Lớp <strong>${escapeHtml(academicClass)}</strong>` : ""}`;
 
         summaryCardContainer.style.display = "block";
         // Chỉ hiện chuyên ngành khi sinh viên đã có chuyên ngành.
@@ -287,17 +289,6 @@
         };
         summaryCardContainer.innerHTML = `
             <div class="hx-card">
-                <div class="hx-hero">
-                    <div class="hx-hero__avatar">${escapeHtml(initials)}</div>
-                    <div class="hx-hero__id">
-                        <h1>${escapeHtml(studentName)}</h1>
-                        <p>Mã sinh viên <strong>${escapeHtml(studentData.student_id || studentId)}</strong>${academicClass ? ` · Lớp <strong>${escapeHtml(academicClass)}</strong>` : ""}</p>
-                    </div>
-                    <button class="hx-print" id="printTranscriptBtn" type="button">
-                        ${svg('<polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect>')}
-                        In bảng điểm
-                    </button>
-                </div>
                 <div class="hx-stats">
                     <div class="hx-stat hx-stat--blue"><span class="hx-stat__label">Tín chỉ tích lũy</span><span class="hx-stat__value">${escapeHtml(String(metrics.totalCredits))}</span></div>
                     <div class="hx-stat hx-stat--green"><span class="hx-stat__label">Điểm TB tích lũy</span><span class="hx-stat__value">${escapeHtml(String(metrics.gpa))}</span></div>
@@ -424,6 +415,7 @@
         if (printBtn) {
             // Remove old listeners to avoid multiple fires if renderPage is called multiple times
             const newPrintBtn = printBtn.cloneNode(true);
+            newPrintBtn.hidden = false;
             printBtn.parentNode.replaceChild(newPrintBtn, printBtn);
             newPrintBtn.addEventListener("click", () => {
                 preparePrintTemplate(metrics, attempts);
@@ -468,9 +460,10 @@
         });
 
         let tableHtml = `
-            <table class="print-table">
+            <table class="print-table print-table--transcript">
                 <thead>
                     <tr>
+                        <th>STT</th>
                         <th>Mã HP</th>
                         <th>Tên học phần</th>
                         <th>TC</th>
@@ -488,25 +481,24 @@
             const semesterGpa = calculateSemesterGpa(group.items);
             tableHtml += `
                 <tr class="print-group-header">
-                    <td colspan="4" style="text-align: left;">${getSemesterLabel(group.semesterTaken)} năm học ${group.academicYear || "-"}</td>
+                    <td colspan="5" style="text-align: left;">${getSemesterLabel(group.semesterTaken)} năm học ${group.academicYear || "-"}</td>
                 </tr>
             `;
             
             group.items
                 .sort((a, b) => {
-                    const termDiff = Number(a.actual_term || 0) - Number(b.actual_term || 0);
-                    if (termDiff !== 0) return termDiff;
-                    const attemptDiff = Number(a.attempt_number || 1) - Number(b.attempt_number || 1);
-                    if (attemptDiff !== 0) return attemptDiff;
-                    return String(a.code || "").localeCompare(String(b.code || ""));
+                    const codeDiff = String(a.code || "").localeCompare(String(b.code || ""), undefined, { numeric: true });
+                    if (codeDiff !== 0) return codeDiff;
+                    return Number(a.attempt_number || 1) - Number(b.attempt_number || 1);
                 })
-                .forEach(attempt => {
+                .forEach((attempt, index) => {
                     const courseInfo = courseMap.get(attempt.code);
                     const credits = courseInfo ? courseInfo.credits : "";
                     const gradeToDisplay = formatGradeDisplay(attempt);
                     
                     tableHtml += `
                         <tr>
+                            <td class="text-center">${index + 1}</td>
                             <td class="text-center">${escapeHtml(attempt.code)}</td>
                             <td>${escapeHtml(attempt.name)}</td>
                             <td class="text-center">${escapeHtml(String(credits))}</td>
@@ -517,12 +509,12 @@
                 
             tableHtml += `
                 <tr class="print-group-footer">
-                    <td colspan="3" style="text-align: left;"><strong>Số tín chỉ đạt trong học kỳ:</strong></td>
-                    <td class="text-center"><strong>${groupMetrics.totalCredits}</strong></td>
+                    <td colspan="3"><strong>Số tín chỉ đạt trong học kỳ:</strong></td>
+                    <td colspan="2" class="text-center"><strong>${groupMetrics.totalCredits}</strong></td>
                 </tr>
                 <tr class="print-group-footer">
-                    <td colspan="3" style="text-align: left;"><strong>ĐVHT TL/ĐTB TL cộng/ĐTB HK:</strong></td>
-                    <td class="text-center"><strong>${cumulativeMetrics.totalCredits} | ${cumulativeMetrics.gpa} | ${semesterGpa}</strong></td>
+                    <td colspan="3"><strong>ĐVHT TL/ĐTB TL cộng/ĐTB HK:</strong></td>
+                    <td colspan="2" class="text-center"><strong>${cumulativeMetrics.totalCredits} | ${cumulativeMetrics.gpa} | ${semesterGpa}</strong></td>
                 </tr>
             `;
         });
@@ -543,8 +535,7 @@
             </div>
         `;
         
-        printSection.innerHTML = `
-            <div class="print-table-wrapper">
+        window.TranscriptPrint.render(printSection, `
                 <div class="print-header">
                     <div class="print-header-left">
                         <div class="print-university">TRƯỜNG ĐẠI HỌC NHA TRANG</div>
@@ -568,8 +559,7 @@
                 </div>
                 
                 ${tableHtml}
-            </div>
-        `;
+        `);
     }
     
     init();

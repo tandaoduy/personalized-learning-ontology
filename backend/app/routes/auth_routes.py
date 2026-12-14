@@ -94,6 +94,9 @@ def login():
             "error": "Tài khoản chưa được gán vai trò hợp lệ.",
         }), 403
 
+    # Đăng nhập không phân biệt hoa/thường, nhưng phân công lớp và hồ sơ so khớp chính xác:
+    # luôn lưu mã gốc của tài khoản, không lưu chuỗi người dùng gõ.
+    username = str(account["username"]).strip()
     session.clear()
     session.permanent = True
     session["role"] = role

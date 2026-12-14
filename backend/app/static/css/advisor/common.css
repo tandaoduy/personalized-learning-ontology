@@ -491,17 +491,6 @@ select.tomselected {
     .filter-row { grid-template-columns: 1fr 1fr; }
     .reports-grid { grid-template-columns: 1fr; }
     .workspace-hero { flex-direction: column; align-items: flex-start; }
-    .profile-student-selector {
-        height: auto;
-        min-height: 108px;
-        display: flex;
-        flex-wrap: wrap;
-    }
-    .profile-student-selector label,
-    .profile-student-selector #standaloneStudentSelect {
-        flex: 0 0 100%;
-        width: 100%;
-    }
 }
 
 @media (max-width: 600px) {
@@ -511,6 +500,9 @@ select.tomselected {
 
 /* Added for print profile */
 @media print {
+    html, body { display: block !important; height: auto !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; background: #fff !important; }
+    #printReportContainer:has(.transcript) { padding: 0; }
+
     /* Hide all elements in body except printSection */
     body > *:not(#printReportContainer) {
         display: none !important;
@@ -576,14 +568,6 @@ select.tomselected {
         margin-bottom: 4px;
     }
     
-    .print-table-wrapper {
-        column-count: 2;
-        column-gap: 20px;
-        column-fill: auto;
-        width: 100%;
-        margin-top: 15px;
-    }
-
     .print-table {
         width: 100%;
         border-collapse: collapse;
@@ -599,23 +583,6 @@ select.tomselected {
         font-weight: bold;
         text-align: center;
         background-color: transparent !important; /* Force no background for printing */
-    }
-    
-    /* Specific print column widths */
-    .print-table th:nth-child(1), .print-table td:nth-child(1) { width: 18%; }
-    .print-table th:nth-child(2), .print-table td:nth-child(2) { width: auto; } /* Tên môn học takes remaining space */
-    .print-table th:nth-child(3), .print-table td:nth-child(3) { width: 10%; text-align: center; }
-    .print-table th:nth-child(4), .print-table td:nth-child(4) { width: 22%; text-align: center; white-space: nowrap; }
-    
-    .print-group-header {
-        background-color: #e5e7eb !important;
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
-        font-weight: bold;
-    }
-    
-    .print-group-footer {
-        font-weight: bold;
     }
     
     .text-center {

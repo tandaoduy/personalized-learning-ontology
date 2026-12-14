@@ -21,13 +21,10 @@
 } %}
 
 {% block content %}
+{% from "_page_head.html" import crumbs, hero, icon %}
 <section class="py-10">
-    <a class="font-bold text-blue-600 hover:text-blue-700" href="{{ url_for('components_page') }}">← Quay lại danh sách component</a>
-    <header class="mb-8 mt-6">
-        <p class="ui-badge ui-badge--primary">{{ component_name }}</p>
-        <h1 class="mt-4 text-5xl font-extrabold tracking-normal text-slate-900">{{ labels.get(component_name, component_name) }}</h1>
-        <p class="mt-4 text-xl text-slate-600">Trang test riêng cho component này.</p>
-    </header>
+    {{ crumbs([("Component Gallery", url_for("components_page"), "grid"), (labels.get(component_name, component_name), none, "")]) }}
+    {{ hero(labels.get(component_name, component_name), "Trang test riêng cho component này.", "blueprint", class="page-hero--spaced") }}
 
     <div class="ui-card ui-card--demo">
         <div class="ui-card__body">

@@ -587,7 +587,7 @@
         if (container) container.innerHTML = "";
         
         if (!attempts.length) {
-            if (container) container.innerHTML = `<tr><td class="learning-empty" colspan="8">Chưa có lịch sử học phần. Bấm "Thêm học phần" để nhập từng lần học.</td></tr>`;
+            if (container) container.innerHTML = `<tr><td class="learning-empty" colspan="9">Chưa có lịch sử học phần. Bấm "Thêm học phần" để nhập từng lần học.</td></tr>`;
             return;
         }
 
@@ -598,22 +598,21 @@
                 : `Hiển thị ${visibleAttempts.length}/${attempts.length} học phần`;
         }
         if (!visibleAttempts.length) {
-            if (container) container.innerHTML = `<tr><td class="learning-empty" colspan="8">Không có học phần nào trong năm học, học kỳ đã chọn.</td></tr>`;
+            if (container) container.innerHTML = `<tr><td class="learning-empty" colspan="9">Không có học phần nào trong năm học, học kỳ đã chọn.</td></tr>`;
             return;
         }
 
         visibleAttempts
             .sort((a, b) => {
-                const termDifference = Number(a.actual_term || 0) - Number(b.actual_term || 0);
-                if (termDifference !== 0) return termDifference;
-                const attemptDifference = Number(a.attempt_number || 1) - Number(b.attempt_number || 1);
-                if (attemptDifference !== 0) return attemptDifference;
-                return String(a.code || "").localeCompare(String(b.code || ""));
+                const codeDifference = String(a.code || "").localeCompare(String(b.code || ""), undefined, { numeric: true });
+                if (codeDifference !== 0) return codeDifference;
+                return Number(a.attempt_number || 1) - Number(b.attempt_number || 1);
             })
-            .forEach((attempt) => {
+            .forEach((attempt, i) => {
                 const originalIndex = attempts.indexOf(attempt);
                 const row = document.createElement("tr");
                 row.innerHTML = `
+                    <td class="col-stt">${i + 1}</td>
                     <td><strong>${escapeHtml(attempt.code)}</strong></td>
                     <td>${escapeHtml(attempt.name)}</td>
                     <td>${escapeHtml(getSemesterLabel(attempt.semester_taken))}</td>

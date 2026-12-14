@@ -25,6 +25,8 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 20px;
 }
+.home-grid--four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.home-grid--four .home-card .ui-card__title { font-size: 1.2rem; }
 @media (max-width: 900px) {
     .home-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -89,14 +91,6 @@
     color: #64748b;
     font-size: 0.9rem;
     line-height: 1.5;
-}
-.page-top-bar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 24px;
-    padding-bottom: 16px;
-    border-bottom: 1px dashed #e2e8f0;
 }
 
 .advisor-workspace {

@@ -4,6 +4,7 @@
     background: #ffffff;
     border: 1px solid #fecaca;
     border-radius: var(--adv-radius);
+    --card-pad: 24px;
     padding: 24px;
     margin-bottom: 28px;
     box-shadow: 0 10px 25px rgba(239, 68, 68, 0.05);

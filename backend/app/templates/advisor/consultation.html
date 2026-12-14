@@ -3,41 +3,18 @@
 {% block title %}Xác Nhận & Điều Chỉnh KHHT - Cố Vấn Học Tập{% endblock %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/advisor/dashboard.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/advisor/dashboard.css', v='home-3') }}">
 {% endblock %}
 
 {% block content %}
+{% from "_page_head.html" import crumbs, hero, icon %}
 <section class="advisor-workspace" data-role="advisor">
-    <div class="page-top-bar" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 20px;">
-        <nav class="ui-breadcrumb" aria-label="Breadcrumb" data-breadcrumb='[{"label": "Chọn sinh viên", "href": "/advisor/students", "icon": "filter"}, {"label": "Hồ sơ & Lịch sử", "href": "/advisor/profile", "icon": "user"}, {"label": "Sinh kế hoạch", "href": "/advisor/scenarios", "icon": "file"}, {"label": "Xác nhận kế hoạch", "icon": "check"}]'>
-            <ol class="ui-breadcrumb__list">
-                <li class="ui-breadcrumb__item">
-                    <a href="/advisor" class="ui-breadcrumb__link">
-                        <svg class="ui-breadcrumb__icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-                        <span>Trang chủ Cố vấn</span>
-                    </a>
-                </li>
-                <li class="ui-breadcrumb__separator" aria-hidden="true">/</li>
-                <li class="ui-breadcrumb__item">
-                    <span class="ui-breadcrumb__current" aria-current="page">
-                        <svg class="ui-breadcrumb__icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                        <span>Xác nhận & Điều chỉnh KHHT</span>
-                    </span>
-                </li>
-            </ol>
-        </nav>
-    </div>
+    {{ crumbs([("Sinh kế hoạch học tập", url_for("advisor_role.scenarios", id=student.student_id), "spark"), ("Xác nhận & Điều chỉnh KHHT", none, "check")]) }}
 
-    <!-- Student selection dropdown -->
-    <div class="filter-panel" style="margin-bottom: 24px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
-        <label for="standaloneConsSelect" style="font-weight: 700;">✅ Chọn sinh viên để chốt kế hoạch:</label>
-        <div style="flex: 1; min-width: 300px;">
-            <select id="standaloneConsSelect" class="form-select" onchange="if(this.value) AdvisorWorkspace.selectStudent(this.value);">
-                <option value="">-- Vui lòng chọn sinh viên từ danh sách --</option>
-            </select>
-        </div>
-        <a href="/advisor/scenarios" class="btn-sm btn-warning" onclick="AdvisorWorkspace.goToScenarios(); return false;" style="text-decoration: none;">Sinh kế hoạch học tập trước</a>
-    </div>
+    {% set who %}Kế hoạch của sinh viên <strong>{{ student.student_id }} - {{ student.name or "Chưa cập nhật tên" }}</strong> · Lớp <strong>{{ student.academic_class or "Chưa xếp lớp" }}</strong>{% endset %}
+    {% call hero("Xác nhận & Điều chỉnh KHHT", who, "stamp") %}
+        <a href="{{ url_for('advisor_role.scenarios', id=student.student_id) }}" class="page-hero__btn page-hero__btn--ghost">Quay lại sinh kế hoạch</a>
+    {% endcall %}
 
     <div class="plan-confirm-box" style="margin-top: 0;">
         <div class="confirm-summary">
@@ -57,16 +34,17 @@
                     </div>
                     <div class="consultation-plan-editor__header-actions">
                         <button type="button" class="btn-sm btn-primary" onclick="AdvisorWorkspace.openAddCourseModal()">Thêm học phần</button>
-                        <a href="/advisor/scenarios" class="btn-sm btn-outline" onclick="AdvisorWorkspace.goToScenarios(); return false;">Sinh lại kế hoạch</a>
+                        <a href="{{ url_for('advisor_role.scenarios', id=student.student_id) }}" class="btn-sm btn-outline">Sinh lại kế hoạch</a>
                     </div>
                 </div>
-                <div id="consultationPlanEmpty" class="consultation-plan-editor__empty">
-                    Chưa có kế hoạch đề xuất cho sinh viên này. Hãy chạy thuật toán gợi ý trước.
+                <div id="consultationPlanEmpty" class="consultation-plan-editor__empty" hidden>
+                    Chưa có kế hoạch đề xuất cho sinh viên này. Hãy quay lại trang Sinh kế hoạch và bấm “Chốt kế hoạch &amp; nhận xét”.
                 </div>
-                <div class="table-responsive" id="consultationPlanTableWrap" style="display: none;">
-                    <table class="advisor-table consultation-plan-table">
+                <div class="table-responsive" id="consultationPlanTableWrap" hidden>
+                    <table class="advisor-table consultation-plan-table" data-pagination="off">
                         <thead>
                             <tr>
+                                <th class="col-stt">STT</th>
                                 <th>Chọn</th>
                                 <th>Mã học phần</th>
                                 <th>Tên học phần</th>
@@ -87,15 +65,10 @@
                 <button type="button" class="btn confirm-action confirm-action--confirm" onclick="AdvisorWorkspace.confirmPlan()">
                     Xác nhận kế hoạch tư vấn
                 </button>
-                <a href="/advisor/reports" class="btn confirm-action confirm-action--report" onclick="AdvisorWorkspace.goToReports(); return false;">
-                    Chuyển sang xuất báo cáo in ấn ➔
-                </a>
             </div>
         </div>
     </div>
 </section>
 
-<script src="{{ url_for('static', filename='js/agent-client.js') }}" defer></script>
-<script src="{{ url_for('static', filename='js/agent-presenter.js', v='retake-1') }}" defer></script>
-<script src="{{ url_for('static', filename='js/advisor/dashboard.js', v='accumulation-1') }}" defer></script>
+<script src="{{ url_for('static', filename='js/advisor/dashboard.js', v='cons-2') }}" defer></script>
 {% endblock %}

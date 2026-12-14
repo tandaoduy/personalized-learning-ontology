@@ -963,7 +963,7 @@
     if (!rows.length) {
       body.innerHTML = `
         <tr>
-          <td colspan="5">
+          <td colspan="6">
             <div class="to-empty-state">
               <i data-lucide="search-x"></i>
               <h3>Không tìm thấy lớp phù hợp</h3>
@@ -976,7 +976,7 @@
       return;
     }
 
-    body.innerHTML = rows.map(item => {
+    body.innerHTML = rows.map((item, i) => {
       const isSelected = state.selectedClasses.has(item.academic_class);
       const isAssigned = !!(item.assignment && item.assignment.advisor_username);
       const cohortMatch = item.academic_class.match(/^(\d{2})/);
@@ -1018,6 +1018,7 @@
 
       return `
         <tr class="${isSelected ? 'is-selected' : ''}" data-class-row="${esc(item.academic_class)}">
+          <td class="col-stt">${i + 1}</td>
           <td>
             <div class="to-class-meta">
               <span class="to-cohort-badge">${esc(cohortNum)}</span>
@@ -1453,10 +1454,11 @@
 
     // 2. Render Table View
     if (tableBody) {
-      tableBody.innerHTML = filtered.map(p => {
+      tableBody.innerHTML = filtered.map((p, i) => {
         const isArchived = Boolean(p.archived);
         return `
           <tr>
+            <td class="col-stt">${i + 1}</td>
             <td>
               <span class="to-prog-card__code-badge">${esc(p.program_id)}</span>
             </td>
@@ -1569,7 +1571,7 @@
       state[kind] = await request(path);
       render(kind);
     } catch (e) {
-      body.innerHTML = `<tr><td colspan="5" class="to-loading">${esc(e.message)}</td></tr>`;
+      body.innerHTML = `<tr><td colspan="8" class="to-loading">${esc(e.message)}</td></tr>`;
     }
   }
 

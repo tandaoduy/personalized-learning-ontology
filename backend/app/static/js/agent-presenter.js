@@ -81,7 +81,7 @@ window.AgentPlanPresenter = (function () {
                 second = `Chương trình xếp ở học kỳ ${recommendedSemester} nên cần ưu tiên hoàn thành sớm.`;
                 badges.push(`Trễ so với học kỳ ${recommendedSemester}`);
             } else {
-                second = `Chương trình xếp ở học kỳ ${recommendedSemester}, bạn đang học trước.`;
+                second = `Chương trình xếp ở học kỳ ${recommendedSemester}, đây là học phần học trước.`;
                 badges.push(`Học trước (học kỳ ${recommendedSemester})`);
             }
         }

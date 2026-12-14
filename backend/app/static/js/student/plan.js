@@ -10,10 +10,14 @@ function escapeHtml(unsafe) {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-    document.body.dataset.activeRole = "student-plan";
-
     const container = document.getElementById("planPageContainer");
     const studentId = container.dataset.studentId;
+    // Cố vấn dùng chung trang này để sinh kế hoạch cho sinh viên; bước xác nhận chuyển sang trang chốt kế hoạch.
+    const isAdvisor = container.dataset.viewer === "advisor";
+    document.body.dataset.activeRole = isAdvisor ? "advisor" : "student-plan";
+    const actor = isAdvisor
+        ? { actorPseudonym: document.body.dataset.cacheUser || "advisor", actorRole: "advisor" }
+        : { actorPseudonym: studentId, actorRole: "student" };
 
     // UI Elements
     const btnGeneratePlan = document.getElementById("btnGeneratePlan");
@@ -325,7 +329,7 @@ document.addEventListener("DOMContentLoaded", () => {
             ${v.total ? `<span class="decision-bar__sep">·</span><span class="plan-option__valid">✓ Hợp lệ ${v.passed}/${v.total}</span>` : ""}
         `;
         if (btnConfirmPlan) {
-            setLabel(btnConfirmPlan, confirmed ? "Đã xác nhận" : "Xác nhận phương án");
+            setLabel(btnConfirmPlan, confirmed ? "Đã xác nhận" : isAdvisor ? "Chốt kế hoạch & nhận xét" : "Xác nhận phương án");
             btnConfirmPlan.classList.toggle("hidden", !useAgentPlanning);
             btnConfirmPlan.disabled = !agentResult || agentResult.status !== "awaiting_feedback";
         }
@@ -530,15 +534,15 @@ document.addEventListener("DOMContentLoaded", () => {
         const min = policy.credit_min, max = policy.credit_max;
 
         if (codes.has('CREDIT_BELOW_MINIMUM') && min != null) {
-            return `Kỳ tới bạn chỉ còn ${eligible.length} học phần đủ điều kiện (tổng ${eligibleCredits} TC), `
+            return `Kỳ tới ${isAdvisor ? 'sinh viên' : 'bạn'} chỉ còn ${eligible.length} học phần đủ điều kiện (tổng ${eligibleCredits} TC), `
                 + `thấp hơn mức tối thiểu ${min} TC mỗi học kỳ, nên chưa có phương án đăng ký hợp lệ. `
-                + `Vui lòng liên hệ cố vấn học tập để được xét.`;
+                + (isAdvisor ? 'Cần xem xét riêng trường hợp này.' : 'Vui lòng liên hệ cố vấn học tập để được xét.');
         }
         if (codes.has('CREDIT_LIMIT_EXCEEDED') && max != null) {
             return `Các phương án đều vượt mức tối đa ${max} TC mỗi học kỳ. Hãy giảm số tín chỉ mục tiêu rồi thử lại.`;
         }
         if (!eligible.length) {
-            return 'Hiện không còn học phần nào đủ điều kiện đăng ký cho kỳ tới. Vui lòng liên hệ cố vấn học tập.';
+            return 'Hiện không còn học phần nào đủ điều kiện đăng ký cho kỳ tới.' + (isAdvisor ? '' : ' Vui lòng liên hệ cố vấn học tập.');
         }
         return agentStatusMessage('no_plan_found');
     }
@@ -569,8 +573,8 @@ document.addEventListener("DOMContentLoaded", () => {
         showState('loading');
         try {
             agentResult = await window.AgentPlanning.replan(agentResult, {
-                actorPseudonym: studentId, actorRole: 'student', selectedPlanId: selected.plan_id,
-                operations, reason: 'Sinh viên điều chỉnh mục tiêu kế hoạch.'
+                ...actor, selectedPlanId: selected.plan_id,
+                operations, reason: `${isAdvisor ? 'Cố vấn' : 'Sinh viên'} điều chỉnh mục tiêu kế hoạch.`
             });
             handleAgentResult(agentResult);
         } catch (err) { showAgentError(err); }
@@ -660,7 +664,7 @@ document.addEventListener("DOMContentLoaded", () => {
         setLabel(btnConfirmFinal, 'Đang kiểm định lại…');
         try {
             agentResult = await window.AgentPlanning.confirm(agentResult, {
-                actorPseudonym: studentId, actorRole: 'student', selectedPlanId: selected.plan_id,
+                ...actor, selectedPlanId: selected.plan_id,
             });
             closeConfirmModal();
             handleAgentResult(agentResult);
@@ -788,6 +792,11 @@ document.addEventListener("DOMContentLoaded", () => {
         const plannedSlots = new Set(planned.map(slotKey));
         const others = rest.filter(c => plannedSlots.has(slotKey(c)));
         const ahead = rest.filter(c => !plannedSlots.has(slotKey(c)) && nextSem && c.recommended_semester > nextSem);
+        // Bảng hiển thị theo mã học phần; thứ tự ưu tiên vẫn dùng cho các phần khác của trang.
+        const byCode = (a, b) => String(a.code || "").localeCompare(String(b.code || ""), undefined, { numeric: true });
+        planned = [...planned].sort(byCode);
+        others.sort(byCode);
+        ahead.sort(byCode);
         const plannedCredits = planned.reduce((sum, c) => sum + (Number(c.credits) || 0), 0);
         const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
         set("courseFilterPlannedCount", planned.length);
@@ -1129,7 +1138,10 @@ document.addEventListener("DOMContentLoaded", () => {
         if (useAgentPlanning) replanCurrentAgentPlan();
         else generatePlan(true);
     });
-    btnConfirmPlan?.addEventListener('click', openConfirmModal);
+    btnConfirmPlan?.addEventListener('click', () => {
+        if (isAdvisor) window.AdvisorWorkspace.startConsultation(studentId, container.dataset.accountName, currentPlans[currentSelectedPlanIndex]);
+        else openConfirmModal();
+    });
 
     btnPrintPlan.addEventListener("click", () => {
         window.print();

@@ -5,18 +5,14 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/training-office.css', v='13') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-relations.css', v='24') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-programs.css', v='19') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-home.css', v='20') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-home.css', v='24') }}">
 {% endblock %}
 {% block content %}
+{% from "_page_head.html" import crumbs, hero, icon %}
 <section class="to-dashboard pce-page" data-program-view-page data-program-id="{{ program.program_id }}">
-  <header class="toh-banner toh-banner--page">
-    <div>
-      <a class="toh-back" href="/training-office/programs"><i data-lucide="arrow-left"></i> Chương trình đào tạo</a>
-      <h1>{{ program.name }}</h1>
-      <p>Mã CTĐT <b>{{ program.program_id }}</b> · {{ 'Đã lưu trữ' if program.archived else 'Đang áp dụng' }}
-        · {{ program.classes_count }} lớp · {{ program.students_count }} sinh viên</p>
-    </div>
-  </header>
+  {{ crumbs([("Chương trình đào tạo", "/training-office/programs", "book"), (program.name, none, "")]) }}
+  {% set summary %}Mã CTĐT <b>{{ program.program_id }}</b> · {{ program.classes_count }} lớp · {{ program.students_count }} sinh viên{% endset %}
+  {{ hero(program.name, summary, "blueprint", pill="Đã lưu trữ" if program.archived else "Đang áp dụng", class="page-hero--spaced") }}
 
   <p class="pce-error" data-pc-error role="alert"></p>
   <div data-pv-body>
@@ -37,6 +33,6 @@
 </section>
 {% endblock %}
 {% block extra_scripts %}
-<script defer src="{{ url_for('static', filename='js/training-office/program-courses.js', v='19') }}"></script>
-<script defer src="{{ url_for('static', filename='js/training-office/program-view-page.js', v='1') }}"></script>
+<script defer src="{{ url_for('static', filename='js/training-office/program-courses.js', v='stt-1') }}"></script>
+<script defer src="{{ url_for('static', filename='js/training-office/program-view-page.js', v='stt-1') }}"></script>
 {% endblock %}

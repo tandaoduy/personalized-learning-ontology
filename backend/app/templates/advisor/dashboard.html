@@ -3,22 +3,12 @@
 {% block title %}Trang Chủ Tư Vấn - Cố Vấn Học Tập{% endblock %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/advisor/dashboard.css', v='fixed-risk-grid-1') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/advisor/dashboard.css', v='home-3') }}">
 {% endblock %}
 
 {% block content %}
 <section class="home-dashboard--advisor" data-role="advisor">
-    <section class="advisor-carousel" aria-label="Thông tin nổi bật">
-        <div class="advisor-carousel__track">
-            <figure class="advisor-carousel__slide is-active"><img src="{{ url_for('static', filename='images/c1.png') }}" alt="Thông tin nổi bật 1"></figure>
-            <figure class="advisor-carousel__slide"><img src="{{ url_for('static', filename='images/c2.png') }}" alt="Thông tin nổi bật 2"></figure>
-        </div>
-        <div class="advisor-carousel__dots" role="tablist" aria-label="Chọn ảnh hiển thị">
-            {% for i in range(2) %}
-            <button class="advisor-carousel__dot{% if i == 0 %} is-active{% endif %}" type="button" aria-label="Hiển thị ảnh {{ i + 1 }}" aria-selected="{{ 'true' if i == 0 else 'false' }}"></button>
-            {% endfor %}
-        </div>
-    </section>
+    {% include "_home_carousel.html" %}
     <!-- SVG Navigation Cards Grid (Giống trang sinh viên) -->
     <div class="home-grid">
         <!-- Card 1: Tìm kiếm & Lọc SV -->
@@ -77,21 +67,7 @@
             </div>
         </a>
 
-        <!-- Card 5: Chốt kế hoạch & Nhận xét -->
-        <a class="ui-card home-card" href="/advisor/consultation">
-            <div class="ui-card__body">
-                <span class="home-card__icon home-card__icon--green" aria-hidden="true">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 64 64" fill="none">
-                        <rect x="14" y="10" width="36" height="46" rx="6" fill="#f0fdf4" stroke="#16a34a" stroke-width="3"/>
-                        <path d="M24 24l5 5 11-11" stroke="#16a34a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
-                        <path d="M22 38h20M22 46h14" stroke="#16a34a" stroke-width="2.5" stroke-linecap="round"/>
-                    </svg>
-                </span>
-                <h2 class="ui-card__title">Xác nhận & Điều chỉnh KHHT</h2>
-            </div>
-        </a>
-
-        <!-- Card 6: Báo cáo & Đánh giá -->
+        <!-- Card 5: Báo cáo & Đánh giá -->
         <a class="ui-card home-card" href="/advisor/reports">
             <div class="ui-card__body">
                 <span class="home-card__icon home-card__icon--slate" aria-hidden="true">
@@ -105,55 +81,9 @@
             </div>
         </a>
     </div>
-
-
-
-    <!-- Nhận diện sinh viên nguy cơ chậm tiến độ (Giống như hồi nãy) -->
-    <section class="at-risk-section" id="atRiskSection" style="margin-top: 40px;">
-        <div class="section-header">
-            <div>
-                <h2>🚨 Danh sách sinh viên chậm tiến độ</h2>
-                <p class="section-subtitle">Chỉ hiển thị sinh viên đã được xác định không còn theo kịp tiến độ chương trình đào tạo.</p>
-            </div>
-            <a href="/advisor/at-risk" class="btn-sm btn-secondary" style="text-decoration: none;">
-                Xem toàn bộ & Bộ lọc nâng cao ➔
-            </a>
-        </div>
-        <div class="at-risk-grid" id="atRiskContainer">
-            {% for _ in range(4) %}
-            <article class="risk-card risk-card--skeleton" aria-hidden="true">
-                <div class="risk-skeleton risk-skeleton--title"></div>
-                <div class="risk-skeleton risk-skeleton--meta"></div>
-                <div class="risk-skeleton risk-skeleton--body"></div>
-                <div class="risk-skeleton risk-skeleton--button"></div>
-            </article>
-            {% endfor %}
-        </div>
-    </section>
 </section>
 
 <script src="{{ url_for('static', filename='js/agent-client.js') }}" defer></script>
-<script src="{{ url_for('static', filename='js/agent-presenter.js', v='retake-1') }}" defer></script>
-<script src="{{ url_for('static', filename='js/advisor/dashboard.js', v='accumulation-1') }}" defer></script>
-<script>
-document.addEventListener('DOMContentLoaded', () => {
-    const carousel = document.querySelector('.advisor-carousel');
-    if (!carousel || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const slides = [...carousel.querySelectorAll('.advisor-carousel__slide')];
-    const dots = [...carousel.querySelectorAll('.advisor-carousel__dot')];
-    let current = 0;
-    let timer;
-    const show = (index) => {
-        current = (index + slides.length) % slides.length;
-        slides.forEach((slide, i) => slide.classList.toggle('is-active', i === current));
-        dots.forEach((dot, i) => { dot.classList.toggle('is-active', i === current); dot.setAttribute('aria-selected', String(i === current)); });
-    };
-    const start = () => { timer = window.setInterval(() => show(current + 1), 5000); };
-    const stop = () => window.clearInterval(timer);
-    dots.forEach((dot, i) => dot.addEventListener('click', () => { show(i); stop(); start(); }));
-    carousel.addEventListener('mouseenter', stop);
-    carousel.addEventListener('mouseleave', start);
-    start();
-});
-</script>
+<script src="{{ url_for('static', filename='js/agent-presenter.js', v='adv-1') }}" defer></script>
+<script src="{{ url_for('static', filename='js/advisor/dashboard.js', v='cons-2') }}" defer></script>
 {% endblock %}

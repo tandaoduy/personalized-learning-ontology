@@ -2,7 +2,6 @@
 Ứng dụng Flask cho hệ thống gợi ý kế hoạch học tập.
 """
 
-from datetime import datetime
 import logging
 import os
 import re
@@ -219,6 +218,12 @@ def create_app():
             denied = advisor_scope_denied(path)
             if denied is not None:
                 return denied
+            # Cố vấn chỉ xem hồ sơ của sinh viên đã có, không được cập nhật.
+            if request.method == "PUT" and path.startswith("/api/students/"):
+                return jsonify({"success": False, "error": "Cố vấn học tập không được cập nhật hồ sơ sinh viên."}), 403
+            edit_page = re.match(r"^/students/([^/]+)/edit$", path)
+            if edit_page:
+                return redirect(url_for("advisor_role.profile", id=edit_page.group(1)))
 
         if not path.startswith("/api/"):
             return None
@@ -286,17 +291,7 @@ def create_app():
     def admin_page():
         if session.get("role") != "admin":
             return redirect(url_for("index"))
-        service = app.admin_account_service
-        students = admin_routes._students()
-        counts = {
-            "students": len(students),
-            "advisors": service.list_staff("advisor")["summary"]["total"],
-            "training_office": service.list_staff("training_office")["summary"]["total"],
-            "classes": len({s["academic_class"] for s in students} - {"Chưa xếp lớp", ""}
-                           | {r["academic_class"] for r in app.training_office_service.class_registry()}),
-            "programs": len([p for p in app.training_office_service.list_programs() if not p["archived"]]),
-        }
-        return render_template("admin/dashboard.html", section="home", counts=counts)
+        return render_template("admin/home.html")
 
     @app.route("/admin/<section>")
     def admin_section_page(section):
@@ -312,20 +307,7 @@ def create_app():
     def training_office_page():
         if session.get("role") != "training_office":
             return redirect(url_for("index"))
-        students = app.student_data_service.get_all_students()
-        classes = ({str(st.academic_class).strip() for st in students}
-                   | {r["academic_class"] for r in app.training_office_service.class_registry()}) - {"Chưa xếp lớp", ""}
-        advised = {str(row.get("academic_class") or "").strip() for row in app.training_office_service.assignments()}
-        home_stats = {
-            "students": len(students),
-            "classes": len(classes),
-            "unassigned_students": sum(1 for st in students if str(st.academic_class).strip() in {"Chưa xếp lớp", ""}),
-            "classes_without_advisor": len(classes - advised),
-        }
-        now = datetime.now()
-        weekdays = ["Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ nhật"]
-        return render_template("training_office/dashboard.html", workspace="home", home_stats=home_stats,
-                               home_date=f"{weekdays[now.weekday()]}, {now.strftime('%d/%m/%Y')}")
+        return render_template("training_office/home.html")
 
     @app.route("/training-office/<workspace>")
     def training_office_workspace(workspace):

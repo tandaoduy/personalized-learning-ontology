@@ -21,11 +21,11 @@
 ] %}
 
 {% block content %}
+{% from "_page_head.html" import crumbs, hero, icon %}
 <section class="py-10">
     <header class="mb-8">
-        <p class="ui-badge ui-badge--primary ui-badge--dot">Component Gallery</p>
-        <h1 class="mt-4 text-5xl font-extrabold tracking-normal text-slate-900">Bộ UI Components dùng chung</h1>
-        <p class="mt-4 text-xl text-slate-600">Chọn từng component để test riêng, không dồn chung trong một màn hình.</p>
+        {{ crumbs([("Component Gallery", none, "grid")]) }}
+        {{ hero("Bộ UI Components dùng chung", "Chọn từng component để test riêng, không dồn chung trong một màn hình.", "blueprint") }}
         {% if missing_component %}
         <div class="mt-4 ui-alert ui-alert--error">
             <div class="ui-alert__message">Không tìm thấy component: {{ missing_component }}</div>

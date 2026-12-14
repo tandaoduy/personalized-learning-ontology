@@ -3,16 +3,15 @@
 {% block title %}{% if edit_student_id %}Chỉnh sửa sinh viên{% else %}Thêm sinh viên{% endif %}{% endblock %}
 
 {% block content %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/add_student.css') }}">
+{% from "_page_head.html" import crumbs, hero, icon %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/add_student.css', v='head-1') }}">
 
 <div class="add-student-page">
-    <div class="add-student-header">
-        <div class="add-student-header-text">
-            <h2>{% if edit_student_id %}Chỉnh sửa sinh viên {{ edit_student_id }}{% else %}Thêm sinh viên{% endif %}</h2>
-            <p>{% if edit_student_id %}Cập nhật hồ sơ sinh viên và danh sách học phần đã học.{% else %}Tạo hồ sơ sinh viên mới và nhập các học phần đã học bằng cửa sổ nổi.{% endif %}</p>
-        </div>
-        <a href="/students" class="btn btn-secondary add-student-back">Quay lại</a>
-    </div>
+    {% set page_title = "Chỉnh sửa sinh viên " ~ edit_student_id if edit_student_id else "Thêm sinh viên" %}
+    {{ crumbs([("Danh sách sinh viên", "/advisor/students" if session.get("role") == "advisor" else "/students", "users"), (page_title, none, "user-plus")]) }}
+    {% call hero(page_title, "Cập nhật hồ sơ sinh viên và danh sách học phần đã học." if edit_student_id else "Tạo hồ sơ sinh viên mới và nhập các học phần đã học.", "form", class="page-hero--spaced") %}
+        <a href="/students" class="page-hero__btn page-hero__btn--ghost">Quay lại</a>
+    {% endcall %}
 
     <section class="add-student-panel">
         <form id="createStudentForm" novalidate data-preserve-draft>

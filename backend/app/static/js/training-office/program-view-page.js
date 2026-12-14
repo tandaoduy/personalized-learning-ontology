@@ -26,7 +26,7 @@
     $('[data-pv-overview-card]').hidden = true;
     const body = (detail.semesters || []).filter((s) => s.courses.length).map((s) => `
       <tr class="pc-t-block"><td colspan="3">${esc(s.title)}</td><td class="pc-t-num">${s.total_credits}</td><td></td></tr>
-      ${s.courses.map((c, i) => `<tr class="pc-t-course"><td class="pc-t-tt">${i + 1}</td><td class="pc-t-code">${esc(c.code)}</td>
+      ${[...s.courses].sort((a, b) => String(a.code).localeCompare(String(b.code), undefined, { numeric: true })).map((c, i) => `<tr class="pc-t-course"><td class="pc-t-tt">${i + 1}</td><td class="pc-t-code">${esc(c.code)}</td>
         <td class="pc-t-name">${esc(c.name)}</td><td class="pc-t-num">${c.credits}</td>
         <td class="pc-t-rel">${esc((c.prerequisites || []).join(', '))}</td></tr>`).join('')}`).join('');
     $('[data-pc-structure]').innerHTML = `<p class="pv-note">CTĐT này chưa nhập khung riêng theo khối kiến thức.

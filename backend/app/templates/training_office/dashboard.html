@@ -4,101 +4,26 @@
 {% block extra_head %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/training-office.css', v='13') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-large.css', v='12') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-assignments.css', v='13') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-assignments.css', v='stt-1') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-relations.css', v='24') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-relations-horizontal.css', v='7') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-programs.css', v='19') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-home.css', v='23') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-home.css', v='24') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-courses.css', v='12') }}">
 {% endblock %}
 {% block content %}
+{% from "_page_head.html" import crumbs, hero, icon %}
 <section class="to-dashboard" data-training-office-dashboard>
-  {% if workspace != 'home' %}
-  <header class="toh-banner toh-banner--page">
-    <div>
-      <a class="toh-back" href="{{ '/admin' if session.get('role') == 'admin' else '/training-office' }}"><i data-lucide="arrow-left"></i> Dashboard</a>
-      <h1>{{ workspace_title }}</h1>
-      <p>{{ workspace_description }}</p>
-    </div>
+  {% set workspace_icon = {"relations": "branch", "programs": "book", "students": "search", "classes": "school", "assignments": "user-check"}.get(workspace, "grid") %}
+  {{ crumbs([(workspace_title, none, workspace_icon)]) }}
+  {% call hero(workspace_title, workspace_description, {"relations": "graph", "programs": "books", "students": "lens", "classes": "seats", "assignments": "link"}[workspace], class="page-hero--spaced") %}
     {% if workspace == 'relations' %}
-    <div class="toh-banner__actions">
       <button type="button" class="toh-btn toh-btn--light" data-dialog-open="course"><i data-lucide="book-plus"></i> Thêm học phần</button>
       <button type="button" class="toh-btn toh-btn--ghost" data-action="refresh-relations" title="Làm mới dữ liệu"><i data-lucide="refresh-cw"></i> Làm mới</button>
-    </div>
     {% endif %}
-  </header>
-  {% endif %}
+  {% endcall %}
 
-  {% if workspace == 'home' %}
-  <section class="toh-banner">
-    <div>
-      <p class="toh-banner__date"><i data-lucide="calendar-days"></i> {{ home_date }}</p>
-      <h1>Xin chào, Phòng Đào tạo</h1>
-      <p>Quản trị chương trình đào tạo, phân công cố vấn và tra cứu sinh viên trong một nơi.</p>
-    </div>
-    <div class="toh-banner__actions">
-      <a class="toh-btn toh-btn--light" href="/training-office/students"><i data-lucide="search"></i> Tra cứu sinh viên</a>
-      <a class="toh-btn toh-btn--ghost" href="/training-office/assignments"><i data-lucide="users-round"></i> Phân công cố vấn</a>
-    </div>
-  </section>
-
-  <section class="toh-stats" aria-label="Tổng quan">
-    <div class="toh-stat">
-      <span class="toh-stat__icon toh-blue"><i data-lucide="graduation-cap"></i></span>
-      <div><strong>{{ home_stats.students }}</strong><small>Sinh viên</small></div>
-    </div>
-    <div class="toh-stat">
-      <span class="toh-stat__icon toh-violet"><i data-lucide="school"></i></span>
-      <div><strong>{{ home_stats.classes }}</strong><small>Lớp hành chính</small></div>
-    </div>
-    <a class="toh-stat {{ 'toh-stat--warn' if home_stats.unassigned_students }}" href="/training-office/students">
-      <span class="toh-stat__icon toh-amber"><i data-lucide="user-x"></i></span>
-      <div><strong>{{ home_stats.unassigned_students }}</strong><small>Sinh viên chưa xếp lớp</small></div>
-    </a>
-    <a class="toh-stat {{ 'toh-stat--warn' if home_stats.classes_without_advisor }}" href="/training-office/assignments">
-      <span class="toh-stat__icon toh-rose"><i data-lucide="user-round-x"></i></span>
-      <div><strong>{{ home_stats.classes_without_advisor }}</strong><small>Lớp chưa có cố vấn</small></div>
-    </a>
-  </section>
-
-  <div class="toh-grid">
-    <nav class="toh-cards" aria-label="Danh mục quản trị">
-      <a class="toh-card" href="/training-office/programs">
-        <span class="toh-card__icon toh-violet"><i data-lucide="book-open-check"></i></span>
-        <h3>Chương trình đào tạo</h3>
-        <p>Tạo mới, cập nhật và lưu trữ chương trình khi có thay đổi.</p>
-        <span class="toh-card__go">Mở <i data-lucide="arrow-right"></i></span>
-      </a>
-      <a class="toh-card" href="/training-office/classes">
-        <span class="toh-card__icon toh-blue"><i data-lucide="school"></i></span>
-        <h3>Gán CTĐT cho lớp</h3>
-        <p>Chọn chương trình cho từng lớp hành chính, áp dụng cho toàn bộ sinh viên của lớp.</p>
-        <span class="toh-card__go">Mở <i data-lucide="arrow-right"></i></span>
-      </a>
-      <a class="toh-card" href="/training-office/relations">
-        <span class="toh-card__icon toh-blue"><i data-lucide="git-branch"></i></span>
-        <h3>Quản lý học phần</h3>
-        <p>Thêm học phần, chỉnh tín chỉ, quan hệ tiên quyết và song hành.</p>
-        <span class="toh-card__go">Mở <i data-lucide="arrow-right"></i></span>
-      </a>
-      <a class="toh-card" href="/training-office/students">
-        <span class="toh-card__icon toh-amber"><i data-lucide="search"></i></span>
-        <h3>Tra cứu sinh viên</h3>
-        <p>Tìm kiếm sinh viên, xem lớp và bảng điểm.</p>
-        <span class="toh-card__go">Mở <i data-lucide="arrow-right"></i></span>
-      </a>
-      <a class="toh-card" href="/training-office/assignments">
-        <span class="toh-card__icon toh-green"><i data-lucide="users-round"></i></span>
-        <h3>Phân công cố vấn</h3>
-        <p>Chỉ định cố vấn học tập phụ trách cho từng lớp.</p>
-        <span class="toh-card__go">Mở <i data-lucide="arrow-right"></i></span>
-      </a>
-    </nav>
-
-  </div>
-  {% else %}
   <div class="to-layout">
-    {% endif %}
 
     {% if workspace == 'relations' %}
     <!-- KHU VỰC QUẢN LÝ QUAN HỆ HỌC PHẦN HIỆN ĐẠI -->
@@ -269,6 +194,7 @@
             <table class="to-programs-table">
               <thead>
                 <tr>
+                  <th class="col-stt">STT</th>
                   <th>Mã CTĐT</th>
                   <th>Tên chương trình</th>
                   <th style="text-align:center;">Lộ trình</th>
@@ -280,7 +206,7 @@
               </thead>
               <tbody data-rows="programs">
                 <tr>
-                  <td colspan="7" class="to-loading">Đang nạp dữ liệu ontology...</td>
+                  <td colspan="8" class="to-loading">Đang nạp dữ liệu ontology...</td>
                 </tr>
               </tbody>
             </table>
@@ -323,6 +249,7 @@
       <div class="toh-tablewrap ui-table-wrap"><div class="ui-table-scroll">
         <table class="ui-table">
           <thead><tr>
+            <th class="col-stt">STT</th>
             {% if can_assign %}<th style="width:44px"><input type="checkbox" data-cs-all aria-label="Chọn tất cả đang hiển thị"></th>{% endif %}
             <th>Mã SV</th><th>Họ tên</th><th>Khóa</th><th>Học kỳ</th><th>Lớp hiện tại</th><th style="width:90px;text-align:center">Xem điểm</th>
           </tr></thead>
@@ -341,7 +268,7 @@
       </div>
       <div class="toh-tablewrap ui-table-wrap"><div class="ui-table-scroll">
         <table class="ui-table">
-          <thead><tr><th>Mã lớp</th><th>Khoa/Trường quản lý</th><th>Số SV</th><th>Chương trình đào tạo</th><th style="width:150px;text-align:center">Thao tác</th></tr></thead>
+          <thead><tr><th class="col-stt">STT</th><th>Mã lớp</th><th>Khoa/Trường quản lý</th><th>Số SV</th><th>Chương trình đào tạo</th><th style="width:150px;text-align:center">Thao tác</th></tr></thead>
           <tbody data-cp-rows></tbody>
         </table>
       </div></div>
@@ -417,6 +344,7 @@
           <table class="to-classes-table">
             <thead>
               <tr>
+                <th class="col-stt">STT</th>
                 <th>Lớp hành chính</th>
                 <th style="text-align:center;">Số lượng sinh viên</th>
                 <th style="text-align:center;">Cố vấn phụ trách</th>
@@ -428,7 +356,7 @@
             </thead>
             <tbody data-rows="assignments">
               <tr>
-                <td colspan="5" class="to-loading">Đang nạp danh sách lớp...</td>
+                <td colspan="6" class="to-loading">Đang nạp danh sách lớp...</td>
               </tr>
             </tbody>
           </table>
@@ -455,9 +383,7 @@
     </div>
     {% endif %}
 
-    {% if workspace != 'home' %}
   </div>
-  {% endif %}
 </section>
 
 <!-- DIALOG THÊM QUAN HỆ HỌC PHẦN (MODERN MODAL) -->
@@ -802,8 +728,8 @@
 <script defer src="{{ url_for('static', filename='js/training-office/apply-program.js', v='3') }}"></script>
 <script defer src="{{ url_for('static', filename='js/training-office/program-info-form.js', v='7') }}"></script>
 {% endif %}
-<script defer src="{{ url_for('static', filename='js/training-office/dashboard.js', v='52') }}"></script>
-{% if workspace == 'classes' %}<script defer src="{{ url_for('static', filename='js/training-office/class-programs.js', v='2') }}"></script>{% endif %}
-{% if workspace == 'students' %}<script defer src="{{ url_for('static', filename='js/training-office/class-students.js', v='4') }}"></script>{% endif %}
+<script defer src="{{ url_for('static', filename='js/training-office/dashboard.js', v='stt-1') }}"></script>
+{% if workspace == 'classes' %}<script defer src="{{ url_for('static', filename='js/training-office/class-programs.js', v='stt-1') }}"></script>{% endif %}
+{% if workspace == 'students' %}<script defer src="{{ url_for('static', filename='js/training-office/class-students.js', v='stt-1') }}"></script>{% endif %}
 {% endblock %}
  

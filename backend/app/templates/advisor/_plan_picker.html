@@ -1,0 +1,22 @@
+{# Thanh chọn sinh viên, nằm dưới phần giới thiệu Agent ở trang Sinh kế hoạch của cố vấn. #}
+    <div class="plan-picker__card">
+        <div class="plan-picker__who">
+            <span class="plan-picker__avatar" aria-hidden="true">{{ student.name.split()[-1][:2] | upper if student and student.name else "SV" }}</span>
+            <div>
+                {% if student %}
+                <h2>{{ student.name or "Chưa cập nhật tên" }}</h2>
+                <p>{{ student.student_id }} · {{ student.academic_class or "Chưa xếp lớp" }} · <a href="{{ url_for('advisor_role.profile', id=student.student_id) }}">Xem hồ sơ</a></p>
+                {% else %}
+                <h2>Chọn sinh viên</h2>
+                <p>Chọn sinh viên bạn phụ trách để bắt đầu sinh kế hoạch.</p>
+                {% endif %}
+            </div>
+        </div>
+        <div class="plan-picker__field">
+            <label for="standaloneScenSelect">{{ "Đổi sinh viên" if student else "Tìm theo mã hoặc họ tên" }}</label>
+            <select id="standaloneScenSelect" class="form-select" data-current="{{ student.student_id if student else '' }}"
+                    onchange="if (this.value && this.value !== this.dataset.current) window.location.href = '/advisor/scenarios?id=' + encodeURIComponent(this.value);">
+                <option value="">-- Chọn sinh viên từ danh sách --</option>
+            </select>
+        </div>
+    </div>

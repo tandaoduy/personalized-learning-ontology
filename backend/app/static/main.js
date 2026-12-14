@@ -300,7 +300,7 @@ function displayRecommendationResults(data) {
     if (tableBody) {
         tableBody.innerHTML = '';
 
-        courses.forEach((course, index) => {
+        [...courses].sort((a, b) => String(a.code || '').localeCompare(String(b.code || ''), undefined, { numeric: true })).forEach((course, index) => {
             const row = document.createElement('tr');
             // Dữ liệu trả về: code, name, credits, heuristic_score, reasons (array)
             const reasonsText = (course.reasons && Array.isArray(course.reasons))
@@ -459,7 +459,7 @@ function displayResultInsights(result) {
         const remaining = result?.elective_quota_remaining || {};
         const finalized = result?.finalized_elective_counts || {};
 
-        const rows = ['general', 'physical', 'foundation', 'specialization'].map(key => {
+        const rows = ['general', 'physical', 'foundation', 'specialization'].map((key, i) => {
             const label = {
                 general: 'Đại cương',
                 physical: 'Thể chất',
@@ -469,6 +469,7 @@ function displayResultInsights(result) {
 
             return `
                 <tr>
+                    <td class="col-stt">${i + 1}</td>
                     <td>${label}</td>
                     <td>${completed[key] ?? 0}</td>
                     <td>${quotas[key] ?? 0}</td>
@@ -482,6 +483,7 @@ function displayResultInsights(result) {
             <table class="quota-table">
                 <thead>
                     <tr>
+                        <th class="col-stt">STT</th>
                         <th>Danh mục</th>
                         <th>Đã hoàn</th>
                         <th>Mục tiêu</th>
@@ -506,7 +508,7 @@ function displayEligibleCourses(courses) {
         return;
     }
 
-    const list = Array.isArray(courses) ? courses : [];
+    const list = (Array.isArray(courses) ? [...courses] : []).sort((a, b) => String(a.code || '').localeCompare(String(b.code || ''), undefined, { numeric: true }));
     countEl.textContent = String(list.length);
     tbody.innerHTML = '';
 

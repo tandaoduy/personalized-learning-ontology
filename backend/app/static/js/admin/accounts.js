@@ -153,12 +153,12 @@
     }
     function render() {
       const rows = visible();
-      $('[data-ac-rows]').innerHTML = rows.map((s) => {
+      $('[data-ac-rows]').innerHTML = rows.map((s, i) => {
         const info = s.has_account ? iconBtn('info', s.student_id, 'eye', 'Xem thông tin', 'toh-iconbtn--primary') : '';
         const action = s.has_account ? lockBtn(s.status === 'disabled', s.student_id) : iconBtn('create', s.student_id, 'user-plus', 'Tạo tài khoản', 'toh-iconbtn--primary');
-        return `<tr ${s.has_account ? `data-row-open="${esc(s.student_id)}"` : ''}><td>${esc(s.student_id)}</td><td>${esc(s.name)}</td><td>${esc(s.academic_class)}</td>
+        return `<tr ${s.has_account ? `data-row-open="${esc(s.student_id)}"` : ''}><td class="col-stt">${i + 1}</td><td>${esc(s.student_id)}</td><td>${esc(s.name)}</td><td>${esc(s.academic_class)}</td>
           <td>${badge(statusOf(s))}</td><td class="ui-table__actions"><span class="toh-actions">${info}${action}</span></td></tr>`;
-      }).join('') || '<tr><td colspan="5" class="ui-table__empty">Không có sinh viên phù hợp.</td></tr>';
+      }).join('') || '<tr><td colspan="6" class="ui-table__empty">Không có sinh viên phù hợp.</td></tr>';
       $('[data-ac-summary]').textContent = `Hiển thị ${rows.length} / ${state.students.length} · ${state.students.filter((s) => !s.has_account).length} chưa có tài khoản`;
       icons();
     }
@@ -273,11 +273,11 @@
     function render() {
       const query = $('[data-sf-search]').value.trim().toLowerCase();
       const rows = state.accounts.filter((a) => !query || a.username.toLowerCase().includes(query) || String(a.name).toLowerCase().includes(query));
-      $('[data-sf-rows]').innerHTML = rows.map((a) => `<tr data-row-open="${esc(a.username)}"><td>${esc(a.username)}</td><td>${esc(a.name)}</td>
+      $('[data-sf-rows]').innerHTML = rows.map((a, i) => `<tr data-row-open="${esc(a.username)}"><td class="col-stt">${i + 1}</td><td>${esc(a.username)}</td><td>${esc(a.name)}</td>
         ${hasUnit ? `<td>${a.unit ? `<span class="toh-unit toh-unit--${a.unit.color % 8}">${esc(a.unit.name)}</span>` : '—'}</td>` : ''}
         <td>${badge(a.status === 'disabled' ? 'disabled' : 'active')}</td>
         <td class="ui-table__actions"><span class="toh-actions">${iconBtn('info', a.username, 'eye', 'Xem thông tin', 'toh-iconbtn--primary')}${lockBtn(a.status === 'disabled', a.username)}</span></td></tr>`).join('')
-        || `<tr><td colspan="${hasUnit ? 5 : 4}" class="ui-table__empty">Chưa có tài khoản nào.</td></tr>`;
+        || `<tr><td colspan="${hasUnit ? 6 : 5}" class="ui-table__empty">Chưa có tài khoản nào.</td></tr>`;
       $('[data-sf-summary]').textContent = `Hiển thị ${rows.length} / ${state.accounts.length}`;
       icons();
     }
@@ -354,7 +354,7 @@
       const query = $('[data-cl-search]').value.trim().toLowerCase();
       const rows = state.classes.filter((c) => !query || [c.academic_class, c.cohort ? 'K' + c.cohort : '', c.unit?.path, c.program?.program_id, c.program?.name]
         .some((v) => String(v ?? '').toLowerCase().includes(query)));
-      $('[data-cl-rows]').innerHTML = rows.map((c) => `<tr><td>${esc(c.academic_class)}${c.locked ? ' <span class="ui-badge ui-badge--danger ui-badge--dot">Đã khóa</span>' : ''}</td>
+      $('[data-cl-rows]').innerHTML = rows.map((c, i) => `<tr><td class="col-stt">${i + 1}</td><td>${esc(c.academic_class)}${c.locked ? ' <span class="ui-badge ui-badge--danger ui-badge--dot">Đã khóa</span>' : ''}</td>
         <td>${c.cohort ? 'K' + c.cohort : '—'}</td>
         <td>${c.unit ? unitBadge(c.unit) : '<span class="ui-badge ui-badge--warning">Chưa có đơn vị</span>'}</td>
         <td>${c.program ? esc(c.program.program_id + (c.program.name ? ' - ' + c.program.name : '')) : '<span class="ui-badge ui-badge--neutral">Chưa gán</span>'}</td>
@@ -362,7 +362,7 @@
         <td class="ui-table__actions"><span class="toh-actions">${iconBtn('edit', c.academic_class, 'pencil', c.registered ? 'Sửa lớp' : 'Gán khoa/trường', 'toh-iconbtn--primary')}${c.registered ? (c.locked
           ? iconBtn('unlock', c.academic_class, 'lock-open', 'Mở khóa lớp', 'toh-iconbtn--ok') : iconBtn('lock', c.academic_class, 'lock', 'Khóa lớp', 'toh-iconbtn--danger'))
           + iconBtn('delete', c.academic_class, 'trash-2', 'Xóa lớp', 'toh-iconbtn--danger') : ''}</span></td></tr>`).join('')
-        || '<tr><td colspan="6" class="ui-table__empty">Chưa có lớp nào.</td></tr>';
+        || '<tr><td colspan="7" class="ui-table__empty">Chưa có lớp nào.</td></tr>';
       $('[data-cl-summary]').textContent = `Hiển thị ${rows.length} / ${state.classes.length} lớp`;
       icons();
     }

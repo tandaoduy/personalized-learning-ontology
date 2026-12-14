@@ -7,8 +7,9 @@ from flask import Blueprint, redirect, render_template, session, url_for, curren
 bp = Blueprint("student_role", __name__, url_prefix="/student")
 
 
-@bp.route("")
-def index():
+@bp.route("/dashboard")
+def legacy_dashboard():
+    """Đường dẫn trang chủ cũ, giữ lại cho bookmark."""
     return redirect(url_for("student_role.dashboard"))
 
 @bp.route("/history")
@@ -43,7 +44,7 @@ def history():
         course_catalog=course_catalog
     )
 
-@bp.route("/dashboard")
+@bp.route("")
 def dashboard():
     """Student workspace for profile updates and learning-plan generation."""
     if session.get("role") != "student":
@@ -146,6 +147,20 @@ def _credit_defaults(student):
     }
 
 
+def plan_context(student):
+    """Thông tin học kỳ và tín chỉ mặc định cho khu vực sinh kế hoạch (trang sinh viên và trang cố vấn)."""
+    if not student:
+        return {"term": None, "credit_plan": None}
+    return {
+        "term": {
+            "current": _academic_term(student.year_admitted, student.current_semester),
+            "next": _academic_term(student.year_admitted, student.next_semester()),
+            "credits": student.total_credits_accumulated,
+        },
+        "credit_plan": _credit_defaults(student),
+    }
+
+
 @bp.route("/plan")
 def plan():
     """Student recommendation and roadmap page."""
@@ -154,19 +169,9 @@ def plan():
         
     student_id = session.get("username", "")
     student = current_app.student_data_service.get_student(student_id)
-    term = None
-    credit_plan = None
-    if student:
-        term = {
-            "current": _academic_term(student.year_admitted, student.current_semester),
-            "next": _academic_term(student.year_admitted, student.next_semester()),
-            "credits": student.total_credits_accumulated,
-        }
-        credit_plan = _credit_defaults(student)
     return render_template(
         "student/plan.html",
         username=student_id,
         display_name=session.get("display_name", ""),
-        term=term,
-        credit_plan=credit_plan,
+        **plan_context(student),
     )

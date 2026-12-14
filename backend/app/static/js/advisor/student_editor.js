@@ -216,11 +216,9 @@
         const titleEl = document.getElementById("editorPageTitle");
         const subEl = document.getElementById("editorPageSub");
         const idInput = document.getElementById("studentId");
-        const bcEl = document.getElementById("breadcrumbCurrentText");
 
         if (!isEditMode) {
             if (titleEl) titleEl.textContent = "Thêm hồ sơ sinh viên mới";
-            if (bcEl) bcEl.textContent = "Thêm hồ sơ sinh viên mới";
             if (subEl) subEl.textContent = "Tạo mới thông tin chung và nhập danh sách học phần cho sinh viên.";
             if (idInput) {
                 idInput.value = "";
@@ -239,7 +237,6 @@
         }
 
         if (titleEl) titleEl.textContent = "Cập nhật hồ sơ sinh viên";
-        if (bcEl) bcEl.textContent = "Cập nhật hồ sơ sinh viên";
         if (subEl) subEl.textContent = "Quản lý thông tin và lịch sử học tập của sinh viên.";
         if (idInput) {
             idInput.value = targetId;
@@ -581,23 +578,22 @@
         container.innerHTML = "";
         
         if (!attempts.length) {
-            container.innerHTML = `<tr><td class="learning-empty" colspan="8">Chưa có lịch sử học phần. Bấm "Thêm học phần" để nhập từng lần học.</td></tr>`;
+            container.innerHTML = `<tr><td class="learning-empty" colspan="9">Chưa có lịch sử học phần. Bấm "Thêm học phần" để nhập từng lần học.</td></tr>`;
             return;
         }
 
         attempts
             .slice()
             .sort((a, b) => {
-                const termDifference = Number(a.actual_term || 0) - Number(b.actual_term || 0);
-                if (termDifference !== 0) return termDifference;
-                const attemptDifference = Number(a.attempt_number || 1) - Number(b.attempt_number || 1);
-                if (attemptDifference !== 0) return attemptDifference;
-                return String(a.code || "").localeCompare(String(b.code || ""));
+                const codeDifference = String(a.code || "").localeCompare(String(b.code || ""), undefined, { numeric: true });
+                if (codeDifference !== 0) return codeDifference;
+                return Number(a.attempt_number || 1) - Number(b.attempt_number || 1);
             })
-            .forEach((attempt) => {
+            .forEach((attempt, i) => {
                 const originalIndex = attempts.indexOf(attempt);
                 const row = document.createElement("tr");
                 row.innerHTML = `
+                    <td class="col-stt">${i + 1}</td>
                     <td><strong>${escapeHtml(attempt.code)}</strong></td>
                     <td>${escapeHtml(attempt.name)}</td>
                     <td>${escapeHtml(getSemesterLabel(attempt.semester_taken))}</td>

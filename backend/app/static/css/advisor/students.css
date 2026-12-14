@@ -32,35 +32,6 @@
     box-shadow: 0 4px 16px rgba(0,0,0,0.03);
 }
 
-/* Thanh chọn sinh viên giữ nguyên kích thước khi danh sách được nạp. */
-.profile-student-selector {
-    box-sizing: border-box;
-    height: 108px;
-    display: grid;
-    grid-template-columns: minmax(260px, 1fr) minmax(300px, 596px) max-content max-content;
-    align-items: center;
-    gap: 20px;
-    margin-bottom: 24px;
-    overflow: visible;
-}
-
-.profile-student-selector label {
-    font-weight: 700;
-    white-space: nowrap;
-    min-width: 0;
-}
-
-.profile-student-selector #standaloneStudentSelect,
-.profile-student-selector .ts-wrapper {
-    width: 100%;
-    min-width: 0;
-    position: relative !important;
-}
-
-.profile-student-selector .btn-sm {
-    white-space: nowrap;
-}
-
 .filter-row {
     display: grid;
     grid-template-columns: 2.2fr 1.1fr 1.3fr 1.8fr;
@@ -110,6 +81,31 @@
 }
 
 
+
+/* Trang Danh sách sinh viên: dùng khung .pf của profile.css */
+.sv-search { position: relative; flex: 1 1 300px; max-width: 400px; margin-left: auto; color: var(--adv-muted); }
+.sv-search svg { position: absolute; top: 50%; left: 14px; transform: translateY(-50%); pointer-events: none; }
+.sv-search input { width: 100%; height: 46px; padding: 0 14px 0 42px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; color: var(--adv-dark); font-size: 15px; }
+.sv-search input:focus { outline: none; border-color: var(--adv-primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, .14); }
+.sv-status { width: fit-content; max-width: 100%; }
+.sv-table { overflow-x: auto; }
+.sv-table .advisor-table { min-width: 1040px; }
+.sv-table .advisor-table td { white-space: nowrap; }
+.sv-table .advisor-table td:nth-child(5) { white-space: normal; }
+.sv-table .advisor-table :is(th, td):last-child { padding-right: 24px; text-align: center; }
+.sv-table .advisor-table td[colspan] strong { display: block; margin-bottom: 10px; color: #334155; font-size: 15px; }
+.sv-name { color: var(--adv-dark); font-weight: 600; text-decoration: none; }
+.sv-name:hover { color: var(--adv-primary); text-decoration: underline; }
+.sv-actions { display: inline-flex; gap: 8px; }
+.sv-action { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid #bfdbfe; border-radius: 10px; background: #eff6ff; color: #1d4ed8; transition: background-color .15s, color .15s; }
+.sv-action:hover { background: #2563eb; color: #fff; }
+.sv-action--plan { border-color: #a7f3d0; background: #ecfdf5; color: #047857; }
+.sv-action--plan:hover { background: #059669; color: #fff; }
+.sv-action--danger { border-color: #fecaca; background: #fef2f2; color: #dc2626; }
+.sv-action--danger:hover { background: #dc2626; color: #fff; }
+@media (max-width: 900px) {
+    .sv-search { flex-basis: 100%; max-width: none; }
+}
 
 /* Stable table frame while student data is loading */
 #studentsTableBody .student-row-skeleton {

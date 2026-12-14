@@ -5,11 +5,19 @@
 {% block main_class %}mx-auto w-full px-4 py-6 sm:px-6 lg:px-8{% endblock %}
 
 {% block content %}
+{% from "_page_head.html" import crumbs, hero, icon %}
 <section class="student-history-page" id="historyPageContainer"
          data-student-id="{{ session.get('username', '') }}"
          data-account-name="{{ session.get('display_name', '') }}">
          
 
+    {{ crumbs([("Kết quả học tập", none, "chart")]) }}
+    {% call hero("Kết quả học tập", "Bảng điểm theo từng học kỳ.", "growth", class="page-hero--attached", desc_attrs='id="historyIdentity"') %}
+        <button class="page-hero__btn page-hero__btn--ghost" id="printTranscriptBtn" type="button" hidden>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></svg>
+            In bảng điểm
+        </button>
+    {% endcall %}
     <div id="studentSummaryCard"></div>
     
     <div id="courseAttemptsContainer"></div>
@@ -22,6 +30,9 @@
     {{ student_data | tojson | safe if student_data else 'null' }}
 </script>
 
-<link rel="stylesheet" href="{{ url_for('static', filename='css/student/history.css', v='4') }}">
-<script src="{{ url_for('static', filename='js/student/history.js', v='7') }}"></script>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/student/history.css', v='head-1') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/semester-results.css', v='sem-1') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/print-transcript.css', v='print-2') }}">
+<script src="{{ url_for('static', filename='js/print-transcript.js', v='print-2') }}"></script>
+<script src="{{ url_for('static', filename='js/student/history.js', v='head-1') }}"></script>
 {% endblock %}

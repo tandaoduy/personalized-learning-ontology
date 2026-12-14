@@ -3,11 +3,12 @@
 {% block title %}Quản Lý Sinh Viên - Gợi Ý Kế Hoạch Học Tập{% endblock %}
 
 {% block content %}
+{% from "_page_head.html" import crumbs, hero, icon %}
 <div class="students-container" id="mainStudentsContent" style="opacity: 0; transition: opacity 0.3s ease-in;">
-    <h2>Quản Lý Kế Hoạch Học Tập Sinh Viên</h2>
-    <div class="students-actions">
-        <a href="/students/new" onclick="saveState(true)" class="btn btn-primary">Thêm sinh viên</a>
-    </div>
+    {{ crumbs([("Quản lý kế hoạch học tập", none, "users")]) }}
+    {% call hero("Quản lý kế hoạch học tập sinh viên", "Chọn hoặc tìm sinh viên để xem thông tin và gợi ý kế hoạch học tập.", "lens", class="page-hero--spaced") %}
+        <a href="/students/new" onclick="saveState(true)" class="page-hero__btn">Thêm sinh viên</a>
+    {% endcall %}
 
     <!-- Chọn hoặc tìm sinh viên -->
     <section class="student-selection" style="min-height: 250px;">
@@ -225,7 +226,7 @@
 
 </div>
 
-<script src="{{ url_for('static', filename='js/students.js') }}"></script>
+<script src="{{ url_for('static', filename='js/students.js', v='stt-1') }}"></script>
 
     <link rel="stylesheet" href="{{ url_for('static', filename='css/students.css') }}">
 {% endblock %}

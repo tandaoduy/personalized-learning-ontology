@@ -29,10 +29,10 @@
     const query = $('[data-cp-search]').value.trim().toLowerCase();
     const rows = state.classes.filter((c) => !query || [c.academic_class, c.unit?.path, c.program?.program_id, c.program?.name]
       .some((v) => String(v ?? '').toLowerCase().includes(query)));
-    $('[data-cp-rows]').innerHTML = rows.map((c) => `<tr><td>${esc(c.academic_class)}</td><td>${unitBadge(c.unit)}</td><td>${c.student_count}</td>
+    $('[data-cp-rows]').innerHTML = rows.map((c, i) => `<tr><td class="col-stt">${i + 1}</td><td>${esc(c.academic_class)}</td><td>${unitBadge(c.unit)}</td><td>${c.student_count}</td>
       <td>${c.program ? esc(programLabel(c.program)) : '<span class="ui-badge ui-badge--neutral">Chưa gán</span>'}</td>
       <td class="ui-table__actions"><button type="button" class="toh-tbtn ${c.program ? 'toh-tbtn--swap' : 'toh-tbtn--assign'}" data-set="${esc(c.academic_class)}">${c.program ? 'Đổi CTĐT' : 'Gán CTĐT'}</button></td></tr>`).join('')
-      || '<tr><td colspan="5" class="ui-table__empty">Chưa có lớp nào.</td></tr>';
+      || '<tr><td colspan="6" class="ui-table__empty">Chưa có lớp nào.</td></tr>';
     $('[data-cp-summary]').textContent = `Hiển thị ${rows.length} / ${state.classes.length} lớp`;
     icons();
   }

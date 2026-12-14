@@ -552,27 +552,26 @@
   color: #334155;
 }
 
-.to-classes-table thead th:first-child,
-.to-classes-table tbody td:first-child {
-  padding-left: 24px !important;
+.to-classes-table thead th:nth-child(2),
+.to-classes-table tbody td:nth-child(2) {
   text-align: left !important;
 }
 
-/* Cột 2: Số lượng sinh viên - Căn giữa tiêu đề và badge */
-.to-classes-table thead th:nth-child(2),
-.to-classes-table tbody td:nth-child(2) {
-  text-align: center !important;
-}
-
-/* Cột 3: Cố vấn phụ trách - Căn giữa tiêu đề và badge/thẻ */
+/* Cột 3: Số lượng sinh viên - Căn giữa tiêu đề và badge */
 .to-classes-table thead th:nth-child(3),
 .to-classes-table tbody td:nth-child(3) {
   text-align: center !important;
 }
 
-/* Cột 4: Thao tác - Căn giữa tiêu đề và nút */
+/* Cột 4: Cố vấn phụ trách - Căn giữa tiêu đề và badge/thẻ */
 .to-classes-table thead th:nth-child(4),
 .to-classes-table tbody td:nth-child(4) {
+  text-align: center !important;
+}
+
+/* Cột 5: Thao tác - Căn giữa tiêu đề và nút */
+.to-classes-table thead th:nth-child(5),
+.to-classes-table tbody td:nth-child(5) {
   text-align: center !important;
 }
 

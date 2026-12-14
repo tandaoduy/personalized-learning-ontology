@@ -3,19 +3,7 @@
     margin: 0 auto;
 }
 
-.course-history-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    margin-bottom: 18px;
-    margin-top: 18px;
-}
 
-.course-history-header h2 {
-    margin: 0;
-    color: var(--primary-color);
-}
 
 .ch-profile-card {
     background: white;
@@ -365,9 +353,6 @@
 }
 
 @media (max-width: 768px) {
-    .course-history-header {
-        align-items: flex-start;
-    }
 
     .ch-profile-card {
         border-left-width: 3px;

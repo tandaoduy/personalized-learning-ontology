@@ -258,3 +258,97 @@ def test_class_program_name_is_vietnamese_only(tmp_path):
     assert service.class_program_name("70.CLC-1") == "Công nghệ thông tin đặc biệt"
     assert service.class_program_name("70.IT-1") == "Công nghệ thông tin (Công nghệ phần mềm, Hệ thống thông tin)"
     assert service.class_program_name("70.NONE-1") is None
+
+
+def test_advisor_scope_ignores_case_typed_at_login(monkeypatch, tmp_path):
+    """Gõ "cv_test" khi tài khoản là "CV_TEST" vẫn phải thấy lớp được phân công."""
+    from backend.app.routes import auth_routes
+    from werkzeug.security import generate_password_hash
+    path = tmp_path / "accounts.json"
+    path.write_text(json.dumps({"accounts": [{"username": "CV_TEST", "password_hash": generate_password_hash("Abcdefg1"),
+                                              "role": "advisor", "status": "approved"}]}), encoding="utf-8")
+    monkeypatch.setattr(auth_routes, "ACCOUNTS_PATH", path)
+    mine = next(s for s in app.student_data_service.get_all_students() if s.academic_class)
+    monkeypatch.setattr(app.training_office_service, "assignments",
+                        lambda: [{"advisor_username": "CV_TEST", "academic_class": mine.academic_class}])
+    client = app.test_client()
+    login = client.post("/api/auth/login", json={"username": "cv_test", "password": "Abcdefg1"})
+    assert login.status_code == 200 and login.get_json()["data"]["username"] == "CV_TEST"
+    rows = client.get("/api/students").get_json()["data"]
+    assert rows and {row["academic_class"] for row in rows} == {mine.academic_class}
+
+
+def test_advisor_cannot_update_student_profile(monkeypatch):
+    """Cố vấn chỉ xem hồ sơ; cả API lẫn trang sửa đều bị chặn kể cả với sinh viên lớp mình."""
+    mine = next(s for s in app.student_data_service.get_all_students() if s.academic_class)
+    monkeypatch.setattr(app.training_office_service, "assignments",
+                        lambda: [{"advisor_username": "CV_TEST", "academic_class": mine.academic_class}])
+    monkeypatch.setattr(app.student_data_service, "update_student", lambda *a, **k: pytest.fail("không được ghi hồ sơ"))
+    client = app.test_client()
+    with client.session_transaction() as sess:
+        sess["role"], sess["username"] = "advisor", "CV_TEST"
+    assert client.put(f"/api/students/{mine.student_id}", json={"name": "X"}).status_code == 403
+    for url in (f"/advisor/student-editor?id={mine.student_id}", f"/students/{mine.student_id}/edit"):
+        resp = client.get(url)
+        assert resp.status_code == 302 and resp.headers["Location"].endswith(f"/advisor/profile?id={mine.student_id}")
+    assert "Cập nhật hồ sơ" not in client.get("/advisor/profile").get_data(as_text=True)
+
+
+def test_advisor_plan_page_shares_student_workspace(monkeypatch):
+    """Trang sinh kế hoạch của cố vấn dùng chung khu vực với sinh viên và chỉ mở cho sinh viên lớp mình."""
+    students = [s for s in app.student_data_service.get_all_students() if s.academic_class]
+    mine = students[0]
+    other = next((s for s in students if s.academic_class != mine.academic_class), None)
+    monkeypatch.setattr(app.training_office_service, "assignments",
+                        lambda: [{"advisor_username": "CV_TEST", "academic_class": mine.academic_class}])
+    client = app.test_client()
+    with client.session_transaction() as sess:
+        sess["role"], sess["username"] = "advisor", "CV_TEST"
+    page = client.get(f"/advisor/scenarios?id={mine.student_id}").get_data(as_text=True)
+    assert f'data-student-id="{mine.student_id}"' in page and 'data-viewer="advisor"' in page
+    assert 'id="btnGeneratePlan"' in page and "js/student/plan.js" in page
+    empty = client.get("/advisor/scenarios").get_data(as_text=True)
+    assert "Chờ chọn sinh viên" in empty and 'id="btnGeneratePlan"' not in empty
+    # Trang chốt kế hoạch chỉ đi từ trang Sinh kế hoạch, không có lối vào ở trang chủ.
+    assert client.get("/advisor/consultation").location.endswith("/advisor/scenarios")
+    assert 'id="consultationPlanBody"' in client.get(f"/advisor/consultation?id={mine.student_id}").get_data(as_text=True)
+    assert "/advisor/consultation" not in client.get("/advisor").get_data(as_text=True)
+    if other:
+        assert client.get(f"/advisor/scenarios?id={other.student_id}").status_code == 302
+
+
+def test_every_page_has_breadcrumb_and_banner():
+    """Mọi trang trừ trang chủ đều có breadcrumb; trang chức năng có thêm banner đầu trang."""
+    program = app.training_office_service.list_programs()[0]["program_id"]
+    pages = {
+        "student": ["/student", "/student/profile", "/student/history", "/student/plan", "/account", "/students"],
+        "advisor": ["/advisor", "/advisor/students", "/advisor/at-risk", "/advisor/profile", "/advisor/student-editor",
+                    "/advisor/scenarios", "/advisor/reports"],
+        "training_office": ["/training-office", *(f"/training-office/{w}" for w in
+                            ("relations", "programs", "students", "classes", "assignments")),
+                            f"/training-office/programs/{program}", f"/training-office/programs/{program}/view"],
+        "admin": ["/admin", *(f"/admin/{s}" for s in ("students", "advisors", "training-office", "classes"))],
+    }
+    for role, paths in pages.items():
+        client = app.test_client()
+        with client.session_transaction() as sess:
+            sess["role"], sess["username"] = role, "TEST"
+        for path in paths:
+            response = client.get(path)
+            html = response.get_data(as_text=True)
+            assert response.status_code == 200, path
+            is_home = path in {"/student", "/advisor", "/training-office", "/admin"}
+            assert html.count('aria-label="Breadcrumb"') == (0 if is_home else 1), path
+            if path not in {"/student", "/advisor", "/training-office", "/admin"}:  # các trang chủ này đã có ảnh băng rôn
+                assert 'class="page-hero' in html or 'class="agent-hero' in html, path
+
+
+def test_home_urls_do_not_expose_dashboard():
+    """Trang chủ dùng /student và /advisor; đường dẫn cũ chuyển hướng sang đường dẫn mới."""
+    for role, home in (("student", "/student"), ("advisor", "/advisor")):
+        client = app.test_client()
+        with client.session_transaction() as sess:
+            sess["role"], sess["username"] = role, "TEST"
+        assert client.get("/").headers["Location"].endswith(home)
+        assert client.get(f"{home}/dashboard").headers["Location"].endswith(home)
+        assert client.get(home).status_code == 200

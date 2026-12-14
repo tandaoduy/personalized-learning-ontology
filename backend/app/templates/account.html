@@ -3,11 +3,10 @@
 {% block title %}Hồ sơ cá nhân{% endblock %}
 
 {% block content %}
+{% from "_page_head.html" import crumbs, hero, icon %}
 <section class="account-page">
-    <div class="account-page__hero">
-        <h1>Hồ sơ cá nhân</h1>
-        <p>Cập nhật thông tin hiển thị và đổi mật khẩu đăng nhập của bạn.</p>
-    </div>
+    {{ crumbs([("Hồ sơ cá nhân", none, "user")]) }}
+    {{ hero("Hồ sơ cá nhân", "Cập nhật thông tin hiển thị và đổi mật khẩu đăng nhập của bạn.", "key") }}
 
     <div class="account-page__grid">
         <aside class="account-page__summary ui-card">
