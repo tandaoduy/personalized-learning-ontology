@@ -220447,11 +220447,11 @@
         "major": "Công Nghệ Thông Tin",
         "specialization": "Chưa chọn chuyên ngành",
         "study_goal": "đúng hạn",
-        "total_credits_accumulated": 71,
-        "gpa_accumulated": 8.03,
+        "total_credits_accumulated": 89,
+        "gpa_accumulated": 7.92,
         "academic_class": "65.CNTT-CLC",
-        "current_semester": 4,
-        "next_semester": 5,
+        "current_semester": 5,
+        "next_semester": 6,
         "passed_courses": {
             "85065": "Giáo dục thể chất (Chạy)",
             "85066": "Giáo dục thể chất (Bơi lội)",
@@ -220470,11 +220470,13 @@
             "MAT322": "Xác suất - Thống kê",
             "MAT327": "Toán 1",
             "MAT328": "Toán 2",
+            "NEC311": "Lập trình Python",
             "NEC329": "Mạng máy tính",
             "NEC331": "Lập trình Java",
             "POL307": "Triết học Mác-Lênin",
             "POL308": "Chủ nghĩa xã hội khoa học",
             "POL309": "Kinh tế Chính trị Mác - Lênin",
+            "POL333": "Tư tưởng Hồ Chí Minh",
             "QPAD011": "Giáo dục Quốc phòng - An ninh 1 (Đường lối quốc phòng của Đảng Cộng sản Việt Nam)",
             "QPAD02": "Giáo dục Quốc phòng - An ninh 2 (Công tác quốc phòng và an ninh)",
             "QPAD033": "Giáo dục Quốc phòng - An ninh 3 (Quân sự chung)",
@@ -220486,6 +220488,10 @@
             "SOT332": "Toán rời rạc",
             "SOT335": "Thiết kế giao diện Web",
             "SOT349": "Công nghệ phần mềm",
+            "SOT352": "Quản lý dự án phần mềm",
+            "SOT378": "Phát triển ứng dụng Web 1",
+            "SOT379": "Lập trình thiết bị di động",
+            "SOT380": "Kiến trúc và thiết kế phần mềm",
             "SOT381": "Tin học đại cương A (LT+TH)",
             "SSH313": "Pháp luật đại cương"
         },
@@ -220610,6 +220616,13 @@
                 "grade_specified": true
             },
             {
+                "course_code": "NEC311",
+                "course_name": "Lập trình Python",
+                "grade": 7.4,
+                "status": "Đạt",
+                "grade_specified": true
+            },
+            {
                 "course_code": "NEC329",
                 "course_name": "Mạng máy tính",
                 "grade": 7.0,
@@ -220641,6 +220654,13 @@
                 "course_code": "POL309",
                 "course_name": "Kinh tế Chính trị Mác - Lênin",
                 "grade": 7.0,
+                "status": "Đạt",
+                "grade_specified": true
+            },
+            {
+                "course_code": "POL333",
+                "course_name": "Tư tưởng Hồ Chí Minh",
+                "grade": 6.5,
                 "status": "Đạt",
                 "grade_specified": true
             },
@@ -220718,6 +220738,34 @@
                 "course_code": "SOT349",
                 "course_name": "Công nghệ phần mềm",
                 "grade": 7.0,
+                "status": "Đạt",
+                "grade_specified": true
+            },
+            {
+                "course_code": "SOT352",
+                "course_name": "Quản lý dự án phần mềm",
+                "grade": 7.3,
+                "status": "Đạt",
+                "grade_specified": true
+            },
+            {
+                "course_code": "SOT378",
+                "course_name": "Phát triển ứng dụng Web 1",
+                "grade": 8.3,
+                "status": "Đạt",
+                "grade_specified": true
+            },
+            {
+                "course_code": "SOT379",
+                "course_name": "Lập trình thiết bị di động",
+                "grade": 8.3,
+                "status": "Đạt",
+                "grade_specified": true
+            },
+            {
+                "course_code": "SOT380",
+                "course_name": "Kiến trúc và thiết kế phần mềm",
+                "grade": 6.4,
                 "status": "Đạt",
                 "grade_specified": true
             },
@@ -221131,6 +221179,72 @@
                 "semester_taken": 2,
                 "actual_term": 5,
                 "academic_year": "2024-2025",
+                "attempt_number": 1,
+                "grade_specified": true
+            },
+            {
+                "course_code": "NEC311",
+                "course_name": "Lập trình Python",
+                "grade": 7.4,
+                "status": "Đạt",
+                "semester_taken": 1,
+                "actual_term": 7,
+                "academic_year": "2025-2026",
+                "attempt_number": 1,
+                "grade_specified": true
+            },
+            {
+                "course_code": "POL333",
+                "course_name": "Tư tưởng Hồ Chí Minh",
+                "grade": 6.5,
+                "status": "Đạt",
+                "semester_taken": 1,
+                "actual_term": 7,
+                "academic_year": "2025-2026",
+                "attempt_number": 1,
+                "grade_specified": true
+            },
+            {
+                "course_code": "SOT352",
+                "course_name": "Quản lý dự án phần mềm",
+                "grade": 7.3,
+                "status": "Đạt",
+                "semester_taken": 1,
+                "actual_term": 7,
+                "academic_year": "2025-2026",
+                "attempt_number": 1,
+                "grade_specified": true
+            },
+            {
+                "course_code": "SOT378",
+                "course_name": "Phát triển ứng dụng Web 1",
+                "grade": 8.3,
+                "status": "Đạt",
+                "semester_taken": 1,
+                "actual_term": 7,
+                "academic_year": "2025-2026",
+                "attempt_number": 1,
+                "grade_specified": true
+            },
+            {
+                "course_code": "SOT379",
+                "course_name": "Lập trình thiết bị di động",
+                "grade": 8.3,
+                "status": "Đạt",
+                "semester_taken": 1,
+                "actual_term": 7,
+                "academic_year": "2025-2026",
+                "attempt_number": 1,
+                "grade_specified": true
+            },
+            {
+                "course_code": "SOT380",
+                "course_name": "Kiến trúc và thiết kế phần mềm",
+                "grade": 6.4,
+                "status": "Đạt",
+                "semester_taken": 1,
+                "actual_term": 7,
+                "academic_year": "2025-2026",
                 "attempt_number": 1,
                 "grade_specified": true
             }

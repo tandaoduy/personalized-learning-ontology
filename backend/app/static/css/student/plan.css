@@ -1174,6 +1174,9 @@ main,
 .course-table .course-row--planned td { background: #f7fdf9; }
 .course-table .course-row--planned td:first-child { box-shadow: inset 3px 0 0 #22c55e; }
 .course-table .course-row--other td, .course-table .course-row--ahead td { color: #475569; }
+.course-table .course-row--empty td, .course-table .course-row--empty td:first-child { padding: 36px 16px; text-align: center; background: #fff; box-shadow: none; color: #64748b; }
+.course-table .course-row--empty strong { display: block; margin-bottom: 4px; font-size: 15px; color: #334155; }
+.course-table .course-row--empty span { font-size: 13.5px; }
 .course-table .course-row-sep td { padding: 10px 12px; background: #f8fafc; font-size: 12px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: #64748b; }
 .course-table[data-filter="planned"] .course-row--ahead,
 .course-table[data-filter="other"] .course-row--ahead,

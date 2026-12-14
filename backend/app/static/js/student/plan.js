@@ -809,6 +809,13 @@ document.addEventListener("DOMContentLoaded", () => {
         ahead.forEach((c, i) => add(c, i + 1, "ahead"));
         if (!planned.length && !others.length && !ahead.length) {
             tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted">Không có học phần nào đủ điều kiện đăng ký trong lúc này.</td></tr>`;
+        } else {
+            // Tab rỗng vẫn cần một dòng thông báo; bộ lọc CSS ẩn/hiện dòng này theo loại như các dòng khác.
+            const addEmpty = (kind, title, hint) => tbody.insertAdjacentHTML("beforeend",
+                `<tr class="course-row course-row--${kind} course-row--empty"><td colspan="6"><strong>${title}</strong><span>${hint}</span></td></tr>`);
+            if (!planned.length) addEmpty("planned", "Chưa có học phần nào được gợi ý", "Phương án đang chọn không có học phần nào.");
+            if (!others.length) addEmpty("other", "Không có học phần nào để thay thế", "Không còn học phần đủ điều kiện nào cùng nhóm và cùng học kỳ khuyến nghị với các học phần được gợi ý.");
+            if (!ahead.length) addEmpty("ahead", "Không có học phần học vượt", "Không còn học phần đủ điều kiện nào khác thuộc học kỳ khuyến nghị sau học kỳ tới.");
         }
         if (table && !table.dataset.filter) table.dataset.filter = "planned";
     }
