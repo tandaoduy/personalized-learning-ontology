@@ -11,7 +11,7 @@ class PlanRiskMixin:
     """Internal extraction boundary, not an independent Agent capability."""
 
     def _assign_course_difficulty(self, name: str, is_physical: bool) -> Tuple[str, float]:
-        """Gán điểm độ khó và loại môn dựa trên tên môn học."""
+        """Gán điểm độ khó và loại học phần dựa trên tên học phần."""
         name_lower = name.lower()
         if is_physical or "thể chất" in name_lower:
             return "PHYSICAL", 1.0
@@ -149,7 +149,7 @@ class PlanRiskMixin:
 
         if len(programming_courses) >= 3:
             prog_names = [c.name for c in programming_courses]
-            warnings.append(f"Có {len(programming_courses)} môn lập trình trong cùng học kỳ, cần nhiều thời gian thực hành: {', '.join(prog_names)}.")
+            warnings.append(f"Có {len(programming_courses)} học phần lập trình trong cùng học kỳ, cần nhiều thời gian thực hành: {', '.join(prog_names)}.")
 
         failed_courses = set(self._normalize_course_code(c) for c in student.failed_courses)
         failed_courses = {EQUIVALENT_COURSES.get(c, c) for c in failed_courses}
@@ -160,7 +160,7 @@ class PlanRiskMixin:
         ]
 
         if repeated_courses:
-            warnings.append("Có môn từng học chưa đạt, cần phân bổ thời gian ôn tập: " + ", ".join(repeated_courses) + ".")
+            warnings.append("Có học phần từng học chưa đạt, cần phân bổ thời gian ôn tập: " + ", ".join(repeated_courses) + ".")
 
         for course in courses:
             dependents = self.dependents_map.get(course.code, [])
@@ -168,8 +168,8 @@ class PlanRiskMixin:
             if dependent_count >= 4:
                 dep_names = [self.course_data.get(dc, {}).get('name', dc) for dc in dependents]
                 warnings.append(
-                    f"{course.name} là môn nền tảng quan trọng, "
-                    f"ảnh hưởng đến {dependent_count} môn phía sau: {', '.join(dep_names)}."
+                    f"{course.name} là học phần nền tảng quan trọng, "
+                    f"ảnh hưởng đến {dependent_count} học phần phía sau: {', '.join(dep_names)}."
                 )
 
         return warnings
@@ -189,7 +189,7 @@ class PlanRiskMixin:
             if self.course_data.get(c.code, {}).get("course_type") in ["THEORY", "GENERAL"]
         ]
         if len(theory_courses) >= 2:
-            strengths.append("Có môn lý thuyết/đại cương đan xen, giúp cân bằng khối lượng học.")
+            strengths.append("Có học phần lý thuyết/đại cương đan xen, giúp cân bằng khối lượng học.")
 
         return strengths
 

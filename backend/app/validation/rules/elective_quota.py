@@ -2,10 +2,10 @@ from .common import conclusion
 
 
 def _evaluate_program_group(plan, code, fact, student, knowledge):
-    """Nhóm tự chọn của CTĐT: không chọn thêm môn khi nhóm đã đủ tín chỉ.
+    """Nhóm tự chọn của CTĐT: không chọn thêm học phần khi nhóm đã đủ tín chỉ.
 
-    Một kế hoạch hợp lệ khi bỏ bất kỳ môn nào của nhóm khỏi kế hoạch thì nhóm vẫn còn thiếu,
-    tức: đã_tích_lũy + tổng_chọn - môn_lớn_nhất < X (cho phép môn cuối vượt X vì tín chỉ không chia nhỏ).
+    Một kế hoạch hợp lệ khi bỏ bất kỳ học phần nào của nhóm khỏi kế hoạch thì nhóm vẫn còn thiếu,
+    tức: đã_tích_lũy + tổng_chọn - học phần_lớn_nhất < X (cho phép học phần cuối vượt X vì tín chỉ không chia nhỏ).
     """
     group = next((g for g in knowledge.elective_groups if code in g.courses), None)
     inputs = {"program_id": knowledge.program_id, "snapshot_id": knowledge.snapshot_id, "rules_ref": knowledge.rules_ref}

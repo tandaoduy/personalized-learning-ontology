@@ -4,8 +4,8 @@
  * Mỗi khối có học phần bắt buộc và (nếu có) học phần tự chọn với X phải tích lũy.
  * Khối II.2 có phần chung của ngành và phần riêng từng chuyên ngành (mỗi phần có X riêng).
  * Bắt buộc/tự chọn là của CTĐT này. Tổng ở đây chỉ là xem trước: máy chủ tính lại và lưu vào ontology.
- * Quy tắc: mỗi mã môn chỉ xuất hiện đúng 1 lần trong một CTĐT.
- * Tiên quyết/song hành cũng là của (CTĐT, môn): theo danh mục (mặc định), không có, hoặc danh sách riêng.
+ * Quy tắc: mỗi mã học phần chỉ xuất hiện đúng 1 lần trong một CTĐT.
+ * Tiên quyết/song hành cũng là của (CTĐT, học phần): theo danh mục (mặc định), không có, hoặc danh sách riêng.
  */
 (() => {
   'use strict';
@@ -96,7 +96,7 @@
     return { common, total, specTotals };
   }
 
-  // Số học kỳ = 2 × thời gian đào tạo của CTĐT (nếu có); môn đang ở học kỳ lớn hơn vẫn hiện để sửa.
+  // Số học kỳ = 2 × thời gian đào tạo của CTĐT (nếu có); học phần đang ở học kỳ lớn hơn vẫn hiện để sửa.
   const semOptions = (sel) => Array.from({ length: Math.max(editor.maxSemesters, sel || 0) }, (_, i) => i + 1)
     .map((n) => `<option value="${n}" ${n === sel ? 'selected' : ''}>HK ${n}</option>`).join('');
   const blockOptions = (sel) => editor.blocks.map((b) => `<option value="${b.block}" ${b.block === sel ? 'selected' : ''}>${b.block} ${esc(b.name)}</option>`).join('');
@@ -105,7 +105,7 @@
 
   // ---------- Hiển thị theo mẫu văn bản CTĐT ----------
   // Bảng học phần: TT | Mã HP | Tên | Số TC | HP tiên quyết | HP song hành | 1..N (học kỳ) | ⚙
-  // Tiên quyết/song hành ghi bằng số TT của môn trong bảng (môn ngoài CTĐT ghi mã).
+  // Tiên quyết/song hành ghi bằng số TT của học phần trong bảng (học phần ngoài CTĐT ghi mã).
   // Ô không có giá trị ghi 0 (không dùng dấu "-").
   const pct = (v, total) => (total > 0 && v > 0 ? (Math.round((v / total) * 10000) / 100).toFixed(2) : '0').replace('.', ',');
   const dash = (v) => (v > 0 ? fmt(v) : '0');
@@ -155,7 +155,7 @@
       <th>Kiến thức bắt buộc</th><th>Tỷ lệ %</th><th>Kiến thức tự chọn</th><th>Tỷ lệ %</th></tr></thead><tbody>${body}</tbody></table>`;
   }
 
-  /** Thứ tự hiển thị (khối → phần chung/chuyên ngành → bắt buộc/tự chọn → học kỳ) và số TT của từng môn. */
+  /** Thứ tự hiển thị (khối → phần chung/chuyên ngành → bắt buộc/tự chọn → học kỳ) và số TT của từng học phần. */
   function orderedSections(secs) {
     const order = [];
     editor.blocks.forEach((b) => {
@@ -171,7 +171,7 @@
 
   function relationCell(row, rel, tt) {
     const codes = effectiveRelation(row, rel);
-    // Số TT tăng dần trước, mã môn ngoài CTĐT (không có TT) xếp sau theo mã.
+    // Số TT tăng dần trước, mã học phần ngoài CTĐT (không có TT) xếp sau theo mã.
     const nums = codes.filter((c) => tt.has(c)).map((c) => tt.get(c)).sort((a, b) => a - b);
     const others = codes.filter((c) => !tt.has(c)).sort();
     const text = [...nums, ...others].join(', ');
@@ -186,7 +186,7 @@
     return sums;
   }
 
-  /** Tự chọn: mỗi học kỳ ghi tín chỉ của MỘT môn (sinh viên chọn một trong các môn xếp ở kỳ đó), không cộng dồn các môn. */
+  /** Tự chọn: mỗi học kỳ ghi tín chỉ của MỘT học phần (sinh viên chọn một trong các học phần xếp ở kỳ đó), không cộng dồn các học phần. */
   function electiveSemesterCredits(rows, n) {
     const best = Array(n).fill(0);
     rows.forEach((r) => { if (r.semester <= n) best[r.semester - 1] = Math.max(best[r.semester - 1], credits(r.code)); });
@@ -220,7 +220,7 @@
     </label>`;
   }
 
-  /* Ô ⚙ sửa trên bản nháp: chỉ áp vào khung (môn mới đổi khối/học kỳ) khi bấm Xác nhận. */
+  /* Ô ⚙ sửa trên bản nháp: chỉ áp vào khung (học phần mới đổi khối/học kỳ) khi bấm Xác nhận. */
   const cloneRow = (row) => ({ ...row, prerequisite: { ...row.prerequisite, codes: [...row.prerequisite.codes] },
     corequisite: { ...row.corequisite, codes: [...row.corequisite.codes] } });
   const DRAFT_FIELDS = ['block', 'spec', 'kind', 'semester', 'prerequisite', 'corequisite'];
@@ -318,7 +318,7 @@
     secs.forEach((s) => electiveSemesterCredits(s.elective.filter(counted), n).forEach((v, i) => { eleSums[i] += v; }));
     let body = `<tr class="pc-t-total"><td colspan="3" rowspan="2">TỔNG SỐ TC</td><td rowspan="2" class="pc-t-num">${fmt(t.total)}</td>
         <td colspan="2" class="pc-muted">Bắt buộc</td>${reqSums.map((v) => `<td class="pc-t-sem">${v > 0 ? fmt(v) : '0'}</td>`).join('')}${tailCell()}</tr>
-      <tr class="pc-t-total"><td colspan="2" class="pc-muted" title="Tín chỉ tự chọn sinh viên học ở học kỳ này (một môn trong các môn tự chọn xếp ở kỳ đó)">Tự chọn*</td>
+      <tr class="pc-t-total"><td colspan="2" class="pc-muted" title="Tín chỉ tự chọn sinh viên học ở học kỳ này (một học phần trong các học phần tự chọn xếp ở kỳ đó)">Tự chọn*</td>
         ${eleSums.map((v) => `<td class="pc-t-sem">${v > 0 ? fmt(v) + '*' : '0'}</td>`).join('')}${tailCell()}</tr>`;
     Object.entries(PARTS).forEach(([part, title]) => {
       const blocks = editor.blocks.filter((b) => b.part === part);
@@ -337,8 +337,8 @@
     return `<div class="pc-t-wrap"><table class="pc-t" data-pagination="off">
       <thead><tr><th>TT</th><th>Mã HP</th><th>Tên học phần</th><th>Số TC</th><th>HP tiên quyết</th><th>HP song hành</th>${head}${editor.readonly ? '' : '<th></th>'}</tr></thead>
       <tbody>${body}</tbody></table></div>
-      <small class="pc-muted">${editor.readonly ? '' : 'Bấm ⚙ để đổi khối, loại, học kỳ, tiên quyết/song hành hoặc bỏ môn.'}
-        Số ở cột tiên quyết/song hành là TT của môn trong bảng; dấu * là quy định riêng của CTĐT này.</small>`;
+      <small class="pc-muted">${editor.readonly ? '' : 'Bấm ⚙ để đổi khối, loại, học kỳ, tiên quyết/song hành hoặc bỏ học phần.'}
+        Số ở cột tiên quyết/song hành là TT của học phần trong bảng; dấu * là quy định riêng của CTĐT này.</small>`;
   }
 
   function render() {
@@ -375,7 +375,7 @@
     if (!bySem.size) return '<p class="pc-muted">Chưa có học phần.</p>';
     const rows = [...bySem.entries()].sort((a, b) => a[0] - b[0]).map(([n, s]) => `<tr>
       <td><b>HK ${n}</b></td><td>${fmt(s.req)}</td><td>${fmt(s.ele)}</td><td>${s.count}${s.other ? ` <small class="pc-muted">+${s.other}</small>` : ''}</td></tr>`).join('');
-    return `<table class="pc-sem-table" data-pagination="off"><thead><tr><th>Học kỳ</th><th>Bắt buộc</th><th>TC tự chọn đưa ra</th><th>Môn</th></tr></thead>
+    return `<table class="pc-sem-table" data-pagination="off"><thead><tr><th>Học kỳ</th><th>Bắt buộc</th><th>TC tự chọn đưa ra</th><th>Học phần</th></tr></thead>
       <tbody>${rows}</tbody></table>
       <small class="pc-muted">+n: học phần khối I.4 hoặc riêng chuyên ngành, không tính vào tổng học kỳ.</small>`;
   }
@@ -466,7 +466,7 @@
     if (!course) return setError(`Không tìm thấy học phần ${code} trong danh mục.`);
     if (course.archived) return setError(`Học phần ${code} đã lưu trữ.`);
     const existing = editor.rows.find((r) => r.code === code);
-    if (existing) return setError(`Học phần ${code} đã có trong CTĐT này (khối ${existing.block}, học kỳ ${existing.semester}). Mỗi môn chỉ xuất hiện 1 lần trong một CTĐT.`);
+    if (existing) return setError(`Học phần ${code} đã có trong CTĐT này (khối ${existing.block}, học kỳ ${existing.semester}). Mỗi học phần chỉ xuất hiện 1 lần trong một CTĐT.`);
     editor.rows.push({ code, semester, block, spec, kind: kindValue === 'auto' ? defaultKind(code) : kindValue,
       prerequisite: { mode: 'catalog', codes: [] }, corequisite: { mode: 'catalog', codes: [] } });
     setError('');
@@ -612,7 +612,7 @@
     return `khối ${block} ${blockName(block)}` + (spec.length ? ` – CN ${specName(spec.join('_'))}` : '');
   };
   const ERRORS = {
-    DUPLICATE_PROGRAM_COURSE: (c) => `Học phần ${c} bị lặp: mỗi môn chỉ xuất hiện 1 lần trong một CTĐT.`,
+    DUPLICATE_PROGRAM_COURSE: (c) => `Học phần ${c} bị lặp: mỗi học phần chỉ xuất hiện 1 lần trong một CTĐT.`,
     INVALID_SEMESTER: (c) => `Học kỳ của học phần ${c} không hợp lệ (1–${editor.maxSemesters}, theo thời gian đào tạo của CTĐT).`,
     INVALID_BLOCK: (c) => `Học phần ${c} chưa được xếp vào khối kiến thức hợp lệ.`,
     SPECIALIZATION_ONLY_IN_II2: (c) => `${c}: chỉ khối II.2 Ngành mới có phần riêng theo chuyên ngành.`,

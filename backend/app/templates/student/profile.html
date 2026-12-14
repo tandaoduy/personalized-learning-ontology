@@ -100,8 +100,8 @@
                 <table>
                     <thead>
                         <tr>
-                            <th>Mã môn</th>
-                            <th>Tên môn</th>
+                            <th>Mã học phần</th>
+                            <th>Tên học phần</th>
                             <th>Học kỳ</th>
                             <th>Năm học</th>
                             <th>Lần học</th>
@@ -125,8 +125,8 @@
             <button class="course-attempt-modal__close" id="closeCourseAttemptModal" type="button" aria-label="Đóng">×</button>
 
             <header>
-                <h2>Thêm môn học</h2>
-                <p>Chọn môn học và nhập thông tin của một lần học.</p>
+                <h2>Thêm học phần</h2>
+                <p>Chọn học phần và nhập thông tin của một lần học.</p>
             </header>
 
             <div class="course-attempt-modal__body">
@@ -137,16 +137,16 @@
                         <small></small>
                     </label>
                     <label class="learning-field learning-field--full">
-                        <span>Tìm môn học</span>
-                        <input id="modalCourseSearch" type="search" placeholder="Nhập mã môn hoặc tên môn">
+                        <span>Tìm học phần</span>
+                        <input id="modalCourseSearch" type="search" placeholder="Nhập mã học phần hoặc tên học phần">
                     </label>
                     <label class="learning-field learning-field--wide">
-                        <span>Môn học</span>
+                        <span>Học phần</span>
                         <select id="modalCourseCode" required></select>
                         <small></small>
                     </label>
                     <label class="learning-field">
-                        <span>Điểm môn học</span>
+                        <span>Điểm học phần</span>
                         <input id="modalGrade" type="text" inputmode="decimal" placeholder="VD: 7.5">
                         <small></small>
                     </label>
@@ -155,19 +155,19 @@
                 </div>
 
                 <fieldset class="course-status-options">
-                    <legend>Trạng thái môn học</legend>
+                    <legend>Trạng thái học phần</legend>
                     <label><input type="radio" name="modalStatus" value="auto" checked> Tự động (Đạt/Chưa đạt)</label>
                     <label><input type="radio" name="modalStatus" value="Đạt"> Điểm đạt</label>
                     <label><input type="radio" name="modalStatus" value="Không tính điểm"> Không tính điểm</label>
                     <label><input type="radio" name="modalStatus" value="Miễn"> Miễn</label>
                 </fieldset>
 
-                <div class="course-attempt-preview" id="courseAttemptPreview">Chưa chọn môn học</div>
+                <div class="course-attempt-preview" id="courseAttemptPreview">Chưa chọn học phần</div>
             </div>
 
             <footer class="course-attempt-modal__actions">
                 <small class="course-attempt-modal__hint" id="courseAttemptKeyboardHint" aria-live="polite"
-                       data-default-text="↑↓ chọn môn · Enter: sang ô điểm / thêm & nhập tiếp · Esc: đóng">↑↓ chọn môn · Enter: sang ô điểm / thêm &amp; nhập tiếp · Esc: đóng</small>
+                       data-default-text="↑↓ chọn học phần · Enter: sang ô điểm / thêm & nhập tiếp · Esc: đóng">↑↓ chọn học phần · Enter: sang ô điểm / thêm &amp; nhập tiếp · Esc: đóng</small>
                 <button class="ui-btn ui-btn--secondary" id="cancelCourseAttempt" type="button">Đóng</button>
                 <button class="ui-btn" type="submit">Thêm vào danh sách</button>
             </footer>

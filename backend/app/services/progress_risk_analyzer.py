@@ -49,7 +49,7 @@ class ProgressRiskAnalyzer:
             return False
 
     def _course_applies(self, info: Mapping[str, Any], specialization: str) -> bool:
-        """Môn thuộc CTĐT nếu là môn chung/nền tảng/bắt buộc ngành hoặc đúng CN."""
+        """Học phần thuộc CTĐT nếu là học phần chung/nền tảng/bắt buộc ngành hoặc đúng CN."""
         if info.get("is_physical_education_course"):
             return False
         if not info.get("is_it_program", True):
@@ -77,7 +77,7 @@ class ProgressRiskAnalyzer:
         return ""
 
     def _resolved_elective_failures(self, failed_codes: Set[str], passed_codes: Set[str], engine, specialization: str) -> Set[str]:
-        """Bỏ qua môn tự chọn đã được thay thế bằng môn đạt trong cùng nhóm quota."""
+        """Bỏ qua học phần tự chọn đã được thay thế bằng học phần đạt trong cùng nhóm quota."""
         course_data = getattr(engine, "course_data", {}) or {}
         quotas = getattr(engine, "elective_quotas", {}) or {}
         passed_by_group: Dict[str, Set[str]] = defaultdict(set)
@@ -94,8 +94,8 @@ class ProgressRiskAnalyzer:
             if not group:
                 continue
             required_count = int(quotas.get(group, 1) or 1)
-            # Học lại đạt đã nằm trong passed_codes; hoặc một môn khác đủ quota
-            # trong cùng nhóm đều làm môn rớt này không còn ảnh hưởng tiến độ.
+            # Học lại đạt đã nằm trong passed_codes; hoặc một học phần khác đủ quota
+            # trong cùng nhóm đều làm học phần rớt này không còn ảnh hưởng tiến độ.
             if len(passed_by_group.get(group, set())) < required_count:
                 unresolved.add(code)
         return unresolved
@@ -195,7 +195,7 @@ class ProgressRiskAnalyzer:
             str(self._value(a, "course_code", "")).strip().upper()
             for a in attempts if self._is_failed(a)
         } | {str(c).strip().upper() for c in (self._value(student, "failed_courses", []) or [])}
-        # Nếu đã có lần học đạt sau đó thì môn không còn là học phần nợ.
+        # Nếu đã có lần học đạt sau đó thì học phần không còn là học phần nợ.
         all_failed -= passed
         failed = all_failed & set(courses)
         unresolved_electives = self._resolved_elective_failures(
@@ -231,14 +231,14 @@ class ProgressRiskAnalyzer:
 
         if not can_complete:
             status, level = "BEHIND_SCHEDULE", "HIGH"
-            message = "Khối lượng học phần còn lại hoặc chuỗi môn tiên quyết không còn phù hợp với tiến độ CTĐT."
-        # Chênh tín chỉ chỉ là tín hiệu phụ: không gắn cờ sinh viên chưa rớt môn
+            message = "Khối lượng học phần còn lại hoặc chuỗi học phần tiên quyết không còn phù hợp với tiến độ CTĐT."
+        # Chênh tín chỉ chỉ là tín hiệu phụ: không gắn cờ sinh viên chưa rớt học phần
         # nếu họ vẫn còn khả năng hoàn thành đúng hạn.
         # Giai đoạn HK1-HK2 còn đủ thời gian học lại/thay thế tự chọn. Chỉ
-        # cảnh báo sớm khi môn nợ đã chặn môn bắt buộc phía sau.
+        # cảnh báo sớm khi học phần nợ đã chặn học phần bắt buộc phía sau.
         elif blocked or (not early_stage and len(risk_failures) >= 2):
             status, level = "AT_RISK", "MEDIUM"
-            message = "Có dấu hiệu thiếu tiến độ; cần ưu tiên học phần bắt buộc và gỡ các môn tiên quyết bị vướng."
+            message = "Có dấu hiệu thiếu tiến độ; cần ưu tiên học phần bắt buộc và gỡ các học phần tiên quyết bị vướng."
         elif len(risk_failures) > 0:
             status, level = "ON_TRACK", "LOW"
             message = "Có học phần cần học lại nhưng hiện chưa ảnh hưởng đến tiến độ tốt nghiệp."

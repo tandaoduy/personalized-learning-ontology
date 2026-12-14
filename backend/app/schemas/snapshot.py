@@ -87,7 +87,7 @@ class KnowledgeSnapshot(SchemaModel):
     prior_study_requirements: tuple[PriorStudyRequirement, ...] = ()
     elective_quotas: tuple[ElectiveQuota, ...] = ()
     # Khi sinh viên theo CTĐT có khung riêng, nhóm tự chọn (theo tín chỉ) của CTĐT thay cho
-    # hạn ngạch chung theo số môn.
+    # hạn ngạch chung theo số học phần.
     program_id: Identifier | None = None
     elective_groups: tuple[ElectiveGroupPolicy, ...] = ()
     # Kỳ mở (1 = lẻ, 2 = chẵn) theo khung CTĐT của sinh viên và, với học phần đang học lại, theo kỳ mở/học kỳ

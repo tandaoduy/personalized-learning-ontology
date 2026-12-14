@@ -178,7 +178,7 @@ class TrainingOfficeService:
         """Tín chỉ của học phần trong khung CTĐT.
 
         Ontology ghi 0 TC cho GDTC, GDQP-AN và Nhập môn ngành (không tính GPA/tích lũy);
-        trong khung CTĐT các môn này vẫn mang số tín chỉ vốn có của chúng.
+        trong khung CTĐT các học phần này vẫn mang số tín chỉ vốn có của chúng.
         """
         credit = float(graph.value(course, BASE.credit) or 0)
         if credit > 0:
@@ -773,7 +773,7 @@ class TrainingOfficeService:
     # ---- Khung CTĐT riêng theo khối kiến thức ----
     # I. Giáo dục tổng quát (I.1–I.4) và II. Giáo dục chuyên nghiệp (II.1–II.3). Mỗi khối gồm phần bắt buộc
     # và (có thể) một nhóm tự chọn "tích lũy đủ X"; riêng II.2 có phần chung của ngành và phần riêng của
-    # từng chuyên ngành. Bắt buộc/tự chọn là thuộc tính của (CTĐT, môn): cùng một môn có thể bắt buộc ở
+    # từng chuyên ngành. Bắt buộc/tự chọn là thuộc tính của (CTĐT, học phần): cùng một học phần có thể bắt buộc ở
     # CTĐT này và tự chọn ở CTĐT khác.
     MAX_PROGRAM_SEMESTERS = 12
     COURSE_KINDS = ("required", "elective")
@@ -1032,7 +1032,7 @@ class TrainingOfficeService:
             if not isinstance(raw, dict): raise ValueError("INVALID_PROGRAM_COURSES")
             code = str(raw.get("course_code") or raw.get("code") or "").strip().upper()
             if not code: raise ValueError("INVALID_PROGRAM_COURSES")
-            # Một mã môn chỉ xuất hiện đúng một lần trong một CTĐT (được phép có ở nhiều CTĐT khác nhau).
+            # Một mã học phần chỉ xuất hiện đúng một lần trong một CTĐT (được phép có ở nhiều CTĐT khác nhau).
             if code in seen: raise ValueError(f"DUPLICATE_PROGRAM_COURSE:{code}")
             seen.add(code)
             semester_text = str(raw.get("semester") if raw.get("semester") is not None else "").strip()
@@ -1126,8 +1126,8 @@ class TrainingOfficeService:
                        for p in graph.objects(course, self.CATALOG_RELATION[relation])} - {""})
 
     def _relation_override(self, graph: Graph, code: str, raw: dict, relation: str) -> tuple[str, list[str]]:
-        """Tiên quyết/song hành của (CTĐT, môn): 'catalog' dùng quan hệ chung của học phần, 'none' bỏ hẳn,
-        'custom' dùng danh sách riêng. Cùng một môn có thể cần tiên quyết ở CTĐT A nhưng không cần ở CTĐT B."""
+        """Tiên quyết/song hành của (CTĐT, học phần): 'catalog' dùng quan hệ chung của học phần, 'none' bỏ hẳn,
+        'custom' dùng danh sách riêng. Cùng một học phần có thể cần tiên quyết ở CTĐT A nhưng không cần ở CTĐT B."""
         upper = relation.upper()
         mode = str(raw.get(f"{relation}_mode") or "catalog").strip().lower()
         if mode not in self.RELATION_MODES: raise ValueError(f"INVALID_{upper}_MODE:{code}")
@@ -1170,7 +1170,7 @@ class TrainingOfficeService:
                 seen.add(current); stack.extend(prereqs(current))
 
     def _program_course_rules(self, graph: Graph, program) -> dict[str, dict]:
-        """Tiên quyết/song hành riêng của CTĐT, theo mã học phần (chỉ các môn có ghi đè)."""
+        """Tiên quyết/song hành riêng của CTĐT, theo mã học phần (chỉ các học phần có ghi đè)."""
         rules = {}
         for node in graph.objects(program, BASE.hasProgramCourse):
             course = graph.value(node, BASE.ofCourse)
@@ -1232,7 +1232,7 @@ class TrainingOfficeService:
     def _write_program_curriculum(self, graph: Graph, program, rows: list[dict], sections: list[dict]) -> dict:
         """Thay toàn bộ khung của CTĐT bằng `rows`/`sections` và ghi các tổng tín chỉ vào ontology."""
         self._ensure_curriculum_vocabulary(graph)
-        # Môn ontology ghi 0 TC nhưng có tín chỉ trong khung CTĐT: ghi programCredit (credit giữ nguyên 0)
+        # Học phần ontology ghi 0 TC nhưng có tín chỉ trong khung CTĐT: ghi programCredit (credit giữ nguyên 0)
         # để các truy vấn kiểm tra khung tính lại tổng giống máy chủ.
         for r in rows:
             if r["credits"] != float(graph.value(r["node"], BASE.credit) or 0):

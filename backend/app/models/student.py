@@ -8,13 +8,13 @@ from typing import Dict, List, Optional
 
 @dataclass
 class CourseAttempt:
-    """Lần đăng ký học một môn cụ thể của sinh viên (học lại hoặc cải thiện điểm)."""
+    """Lần đăng ký học một học phần cụ thể của sinh viên (học lại hoặc cải thiện điểm)."""
 
     course_code: str
     course_name: str
     grade: float
     status: str  # "Đạt", "Chưa đạt", "Miễn", "Không tính điểm"
-    semester_taken: int  # Học kỳ sinh viên học môn này (0 = không rõ)
+    semester_taken: int  # Học kỳ sinh viên học học phần này (0 = không rõ)
     attempt_number: int  # Lần học thứ mấy (1, 2, 3, ...)
     grade_specified: bool = True  # False nếu điểm không được nhập cụ thể
     actual_term: int = 0  # Học kỳ thực tế trong năm học: 1, 2 hoặc 3 (học kỳ hè)
@@ -86,7 +86,7 @@ class StudentProfile:
 
 @dataclass
 class CourseRecord:
-    """Ghi nhận kết quả học một môn."""
+    """Ghi nhận kết quả học một học phần."""
 
     code: str
     name: str

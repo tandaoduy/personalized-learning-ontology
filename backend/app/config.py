@@ -41,12 +41,12 @@ class Config:
     WEIGHT_LINK = 20
     WEIGHT_DELAY = 50
     
-    # Hạn ngạch môn tự chọn (mặc định - có thể tùy chỉnh theo mục tiêu học)
+    # Hạn ngạch học phần tự chọn (mặc định - có thể tùy chỉnh theo mục tiêu học)
     ELECTIVE_QUOTAS = {
-        'general': 1,           # Môn đại cương tự chọn
-        'physical': 2,          # Môn thể chất tự chọn
-        'foundation': 1,        # Môn cơ sở ngành tự chọn
-        'specialization': 3,    # Môn chuyên ngành tự chọn
+        'general': 1,           # Học phần đại cương tự chọn
+        'physical': 2,          # Học phần thể chất tự chọn
+        'foundation': 1,        # Học phần cơ sở ngành tự chọn
+        'specialization': 3,    # Học phần chuyên ngành tự chọn
     }
     
     # Mục tiêu học tập

@@ -290,7 +290,7 @@ def save_student_feedback():
 
 @bp.route("/courses/<course_code>/prerequisite-chain", methods=["GET"])
 def get_course_prerequisite_chain(course_code):
-    """Lấy chuỗi tiên quyết và phân tích trạng thái môn học."""
+    """Lấy chuỗi tiên quyết và phân tích trạng thái học phần."""
     student_id = request.args.get("student_id", "").strip()
 
     try:
@@ -326,7 +326,7 @@ def get_course_prerequisite_chain(course_code):
         target_info = engine.course_data.get(course_code, {})
         
         # Generate some simple guidance based on critical course
-        guidance = "Chuỗi môn tiên quyết đã hoàn thành hoặc không có."
+        guidance = "Chuỗi học phần tiên quyết đã hoàn thành hoặc không có."
         critical = analysis_result.get("critical_course")
         path = analysis_result.get("path", [])
         if critical:
@@ -335,7 +335,7 @@ def get_course_prerequisite_chain(course_code):
             critical_index = next((i for i, c in enumerate(path) if c["course_code"] == critical), -1)
             
             if critical_index != -1 and critical_index < len(path) - 1:
-                guidance = f"Cần hoàn thành {critical} - {crit_name} trước để có thể mở khóa các môn học tiếp theo trong chuỗi."
+                guidance = f"Cần hoàn thành {critical} - {crit_name} trước để có thể mở khóa các học phần tiếp theo trong chuỗi."
             else:
                 guidance = f"Cần hoàn thành {critical} - {crit_name}."
 

@@ -267,7 +267,7 @@
             <span class="tc-item__name">${esc(course.name || 'Chưa đặt tên')}</span>
             <span class="tc-item__meta">
               ${pCount > 0 ? `<span><i data-lucide="arrow-left"></i>${pCount} tiên quyết</span>` : ''}
-              ${uCount > 0 ? `<span><i data-lucide="arrow-right"></i>Mở ${uCount} môn</span>` : ''}
+              ${uCount > 0 ? `<span><i data-lucide="arrow-right"></i>Mở ${uCount} học phần</span>` : ''}
               ${cCount > 0 ? `<span><i data-lucide="repeat"></i>Song hành</span>` : ''}
               ${course.archived ? '<span class="tc-item__arch">Đã lưu trữ</span>' : ''}
             </span>
@@ -286,7 +286,7 @@
     if (!container) return;
 
     if (!state.editingPrereqs.length) {
-      container.innerHTML = '<span class="to-tag-chips-empty">Chưa có môn tiên quyết nào (Học phần cơ sở / độc lập).</span>';
+      container.innerHTML = '<span class="to-tag-chips-empty">Chưa có học phần tiên quyết nào (Học phần cơ sở / độc lập).</span>';
       return;
     }
 
@@ -392,7 +392,7 @@
             <i data-lucide="check-circle-2"></i>
             <div>
               <strong>Học phần cơ sở / độc lập</strong>
-              <div style="font-size:0.75rem;margin-top:2px;">Sinh viên có thể đăng ký ngay từ kỳ 1 mà không phụ thuộc môn trước.</div>
+              <div style="font-size:0.75rem;margin-top:2px;">Sinh viên có thể đăng ký ngay từ kỳ 1 mà không phụ thuộc học phần trước.</div>
             </div>
           </div>
         </div>
@@ -416,10 +416,10 @@
     if (requiredBy.length > 0) {
       unlockHtml = `
         <div class="to-pipeline-stage">
-          <span class="to-pipeline-stage__label"><i data-lucide="arrow-right-circle" style="color:#059669;"></i> Mở khóa các môn (${requiredBy.length})</span>
+          <span class="to-pipeline-stage__label"><i data-lucide="arrow-right-circle" style="color:#059669;"></i> Mở khóa các học phần (${requiredBy.length})</span>
           <div class="to-pipeline-stage__nodes">
             ${requiredBy.map(u => `
-              <button type="button" class="to-flow-node to-flow-node--unlock" data-jump-to="${esc(u)}" style="cursor:pointer;" title="Nhấp để xem môn ${esc(u)}">
+              <button type="button" class="to-flow-node to-flow-node--unlock" data-jump-to="${esc(u)}" style="cursor:pointer;" title="Nhấp để xem học phần ${esc(u)}">
                 <span class="to-flow-node__code">${esc(u)}</span>
                 <span style="font-size:0.72rem;color:#065f46;">${esc(getCourseName(u))}</span>
                 <i data-lucide="arrow-up-right" style="width:12px;height:12px;margin-left:auto;"></i>
@@ -436,7 +436,7 @@
             <i data-lucide="info" style="color:#64748b;"></i>
             <div>
               <strong>Học phần chuyên đề / cuối chuỗi</strong>
-              <div style="font-size:0.75rem;margin-top:2px;">Chưa làm điều kiện tiên quyết cho môn học nào tiếp theo.</div>
+              <div style="font-size:0.75rem;margin-top:2px;">Chưa làm điều kiện tiên quyết cho học phần nào tiếp theo.</div>
             </div>
           </div>
         </div>
@@ -525,7 +525,7 @@
           <div class="to-course-header-banner__tags">
             <span class="to-course-code-pill">
               <span>${esc(course.code)}</span>
-              <button type="button" class="to-course-code-copy-btn" data-copy-course-code="${esc(course.code)}" title="Sao chép mã môn">
+              <button type="button" class="to-course-code-copy-btn" data-copy-course-code="${esc(course.code)}" title="Sao chép mã học phần">
                 <i data-lucide="copy"></i>
               </button>
             </span>
@@ -620,7 +620,7 @@
                 </div>
                 <div>
                   <h4>Học phần Tiên quyết</h4>
-                  <p>Phải hoàn thành và đạt trước khi đăng ký môn này.</p>
+                  <p>Phải hoàn thành và đạt trước khi đăng ký học phần này.</p>
                 </div>
               </div>
             </div>
@@ -819,13 +819,13 @@
     }
   }
 
-  // 9. Nạp danh sách môn học vào modal Thêm quan hệ
+  // 9. Nạp danh sách học phần vào modal Thêm quan hệ
   function populateRelationModalCourses() {
     const sourceSelect = $('[data-relation-select="source"]');
     const targetSelect = $('[data-relation-select="target"]');
     if (!sourceSelect || !targetSelect || !state.courses.length) return;
 
-    const options = '<option value="">-- Chọn môn học --</option>' +
+    const options = '<option value="">-- Chọn học phần --</option>' +
       state.courses.map(c => `<option value="${esc(c.code)}">${esc(c.code)} — ${esc(c.name)} (${c.credits} TC)</option>`).join('');
 
     sourceSelect.innerHTML = options;
@@ -1395,7 +1395,7 @@
                 </div>
                 <div class="to-prog-metric">
                   <span class="to-prog-metric__value">${p.course_count || 107}</span>
-                  <span class="to-prog-metric__label">Môn học</span>
+                  <span class="to-prog-metric__label">Học phần</span>
                 </div>
                 <div class="to-prog-metric">
                   <span class="to-prog-metric__value">${p.total_credits || 256}</span>
@@ -1468,7 +1468,7 @@
               <span class="to-badge to-badge--blue">${p.semesters_count || 8} Học kỳ</span>
             </td>
             <td style="text-align:center;">
-              <strong style="color:#1e293b;">${p.course_count || 107} môn</strong>
+              <strong style="color:#1e293b;">${p.course_count || 107} học phần</strong>
               <div style="font-size:0.75rem;color:#64748b;">${p.total_credits || 256} tín chỉ</div>
             </td>
             <td style="text-align:center;">
@@ -1681,7 +1681,7 @@
       catch (err) { message(err.message, 'error'); }
     });
 
-    // Chuyển sang môn học khác từ chip hoặc đồ thị
+    // Chuyển sang học phần khác từ chip hoặc đồ thị
     document.addEventListener('click', async (e) => {
       const jumpBtn = e.target.closest('[data-jump-to]');
       if (!jumpBtn) return;
@@ -1691,7 +1691,7 @@
       }
     });
 
-    // Sao chép mã môn học
+    // Sao chép mã học phần
     document.addEventListener('click', (e) => {
       const copyBtn = e.target.closest('[data-copy-course-code]');
       if (!copyBtn) return;
@@ -1765,7 +1765,7 @@
       }
     });
 
-    // Thêm môn tiên quyết
+    // Thêm học phần tiên quyết
     document.addEventListener('click', (e) => {
       const addBtn = e.target.closest('[data-action="add-prereq"]');
       if (!addBtn) return;
@@ -1787,7 +1787,7 @@
       }
     });
 
-    // Xóa môn tiên quyết
+    // Xóa học phần tiên quyết
     document.addEventListener('click', (e) => {
       const removeBtn = e.target.closest('[data-remove-prereq]');
       if (!removeBtn) return;
@@ -1800,7 +1800,7 @@
       }, { isRemoval: true, code, courseName: getCourseName(code) });
     });
 
-    // Thêm môn song hành
+    // Thêm học phần song hành
     document.addEventListener('click', (e) => {
       const addBtn = e.target.closest('[data-action="add-coreq"]');
       if (!addBtn) return;
@@ -1822,7 +1822,7 @@
       }
     });
 
-    // Xóa môn song hành
+    // Xóa học phần song hành
     document.addEventListener('click', (e) => {
       const removeBtn = e.target.closest('[data-remove-coreq]');
       if (!removeBtn) return;

@@ -8,7 +8,7 @@ from typing import Dict, List, Optional
 
 @dataclass
 class RecommendedCourse:
-    """Một môn học được đề xuất"""
+    """Một học phần được đề xuất"""
     
     code: str
     name: str
@@ -30,7 +30,7 @@ class RecommendedCourse:
 
 @dataclass
 class ExcludedCourse:
-    """Một môn học bị loại khỏi luồng gợi ý cùng lý do rule-by-rule."""
+    """Một học phần bị loại khỏi luồng gợi ý cùng lý do rule-by-rule."""
 
     code: str
     name: str
@@ -55,7 +55,7 @@ class RecommendationResult:
     next_semester: int
     study_goal: str
     
-    # Danh sách các môn
+    # Danh sách các học phần
     eligible_courses: List[RecommendedCourse] = field(default_factory=list)
     recommended_courses: List[RecommendedCourse] = field(default_factory=list)
     excluded_courses: List[ExcludedCourse] = field(default_factory=list)
@@ -66,7 +66,7 @@ class RecommendationResult:
     total_recommended_count: int = 0
     total_recommended_credits: int = 0
     
-    # Hạn ngạch môn tự chọn
+    # Hạn ngạch học phần tự chọn
     elective_target_quotas: Dict[str, int] = field(default_factory=dict)
     elective_completed_counts: Dict[str, int] = field(default_factory=dict)
     elective_quota_remaining: Dict[str, int] = field(default_factory=dict)

@@ -275,7 +275,7 @@
                         </span>
                         <span class="metric__label">Học phần</span>
                     </div>
-                    <div class="metric__value"><span id="summaryCount">0</span><small>môn</small></div>
+                    <div class="metric__value"><span id="summaryCount">0</span><small>học phần</small></div>
                     <ul class="metric__facts" id="metricCourseFacts"></ul>
                 </article>
 
@@ -313,7 +313,7 @@
             </div>
         </div>
 
-        <!-- Khối 2: Một bảng duy nhất — môn trong phương án + môn đủ điều kiện còn lại -->
+        <!-- Khối 2: Một bảng duy nhất — học phần trong phương án + học phần đủ điều kiện còn lại -->
         <div class="plan-section">
             <div class="course-table-head">
                 <div>
@@ -323,6 +323,7 @@
                 <div class="course-filter no-print" role="radiogroup" aria-label="Lọc danh sách học phần">
                     <button type="button" role="radio" class="course-filter__btn is-active" data-course-filter="planned" aria-checked="true">Học phần được gợi ý <span id="courseFilterPlannedCount">0</span></button>
                     <button type="button" role="radio" class="course-filter__btn" data-course-filter="other" aria-checked="false">Có thể thay <span id="courseFilterOtherCount">0</span></button>
+                    <button type="button" role="radio" class="course-filter__btn" data-course-filter="ahead" aria-checked="false">Học vượt <span id="courseFilterAheadCount">0</span></button>
                 </div>
             </div>
             <div class="table-responsive">
@@ -330,8 +331,8 @@
                     <thead>
                         <tr>
                             <th width="5%" style="text-align: center; vertical-align: middle; white-space: nowrap;">STT</th>
-                            <th width="12%" style="text-align: center; vertical-align: middle;">Mã môn học</th>
-                            <th width="26%" style="vertical-align: middle;">Tên môn học</th>
+                            <th width="12%" style="text-align: center; vertical-align: middle;">Mã học phần</th>
+                            <th width="26%" style="vertical-align: middle;">Tên học phần</th>
                             <th width="7%" style="text-align: center; vertical-align: middle;">Tín chỉ</th>
                             <th width="12%" style="white-space: nowrap; text-align: center; vertical-align: middle;">Học kì khuyến nghị</th>
                             <th width="38%" style="vertical-align: middle; text-align: center;">Lý do</th>
@@ -349,35 +350,35 @@
             <!-- Rendered by JS -->
         </div>
 
-        <!-- Khối 3: Giải thích cơ chế gợi ý & Lý do chọn môn -->
+        <!-- Khối 3: Giải thích cơ chế gợi ý & Lý do chọn học phần -->
         <div class="plan-section no-print">
-            <h3 class="section-title mb-4 text-blue">Giải thích cơ chế gợi ý & Lý do chọn môn</h3>
+            <h3 class="section-title mb-4 text-blue">Giải thích cơ chế gợi ý & Lý do chọn học phần</h3>
             <div class="explanation-grid" id="explanationGrid">
                 <!-- Rendered by JS -->
             </div>
         </div>
 
-        <!-- Khối 5: Danh sách môn bị loại -->
+        <!-- Khối 5: Danh sách học phần bị loại -->
         <div class="plan-section bg-gray-light no-print" id="excludedCoursesSection" style="display: none;">
-            <h3 class="section-title mb-2" style="color: #dc2626;">Tóm tắt các môn bị loại</h3>
+            <h3 class="section-title mb-2" style="color: #dc2626;">Tóm tắt các học phần bị loại</h3>
             <div style="background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 2px rgba(0,0,0,0.05);">
                 <div>
-                    <p class="section-desc mb-1" style="font-size: 13px; color: #6b7280;">Các môn không đủ điều kiện xếp vào kế hoạch học tập theo cấu trúc chương trình đào tạo.</p>
-                    <p class="section-desc text-dark mb-0" style="font-weight: 500;">Tổng số: <strong id="excludedCoursesCount" style="color: #dc2626; font-size: 16px;">0</strong> môn bị loại</p>
+                    <p class="section-desc mb-1" style="font-size: 13px; color: #6b7280;">Các học phần không đủ điều kiện xếp vào kế hoạch học tập theo cấu trúc chương trình đào tạo.</p>
+                    <p class="section-desc text-dark mb-0" style="font-weight: 500;">Tổng số: <strong id="excludedCoursesCount" style="color: #dc2626; font-size: 16px;">0</strong> học phần bị loại</p>
                 </div>
                 <button type="button" class="btn" id="toggleExcludedCoursesBtn" onclick="toggleExcludedCoursesDetail()" style="padding: 6px 14px; font-size: 13px; font-weight: 500; border-radius: 6px; border: 1px solid #d1d5db; background: #f3f4f6; color: #374151; white-space: nowrap;">Xem chi tiết</button>
             </div>
             
             <div class="chip-container mb-4" id="excludedSummaryGrid" style="display: flex; gap: 8px; flex-wrap: wrap; padding: 4px 0;"></div>
             
-            <p class="section-desc text-muted" id="excludedDetailHint" style="display: none; font-size: 13px; margin-bottom: 12px;">Chi tiết bên dưới chỉ hiển thị các trường hợp cần lưu ý kiểm tra học vụ (ẩn các môn đã học, ngoài phạm vi,...).</p>
+            <p class="section-desc text-muted" id="excludedDetailHint" style="display: none; font-size: 13px; margin-bottom: 12px;">Chi tiết bên dưới chỉ hiển thị các trường hợp cần lưu ý kiểm tra học vụ (ẩn các học phần đã học, ngoài phạm vi,...).</p>
             <div class="table-responsive" id="excludedCoursesDetail" style="display: none;">
                 <table class="data-table table-white" data-pagination="off">
                     <thead>
                         <tr>
                             <th width="5%" style="text-align: center; vertical-align: middle; white-space: nowrap;">STT</th>
-                            <th width="15%" style="text-align: center; vertical-align: middle;">Mã môn học</th>
-                            <th width="40%" style="vertical-align: middle;">Tên môn học</th>
+                            <th width="15%" style="text-align: center; vertical-align: middle;">Mã học phần</th>
+                            <th width="40%" style="vertical-align: middle;">Tên học phần</th>
                             <th width="40%" style="vertical-align: middle; text-align: center;">Lý do bị loại</th>
                         </tr>
                     </thead>
@@ -406,7 +407,7 @@
                     <h3>Phương án 1</h3>
                     <ul>
                         <li>Tín chỉ: <strong id="opt1Credits">--</strong></li>
-                        <li>Trọng tâm: Môn bắt buộc & Tiên quyết</li>
+                        <li>Trọng tâm: Học phần bắt buộc & Tiên quyết</li>
                         <li>Độ khó dự kiến: <strong>Trung bình</strong></li>
                     </ul>
                     <button class="btn btn-outline btn-sm w-100 mt-2">Đang chọn</button>
@@ -416,7 +417,7 @@
                     <h3>Phương án 2 (Mô phỏng)</h3>
                     <ul>
                         <li>Tín chỉ: <strong>+3</strong> so với PA1</li>
-                        <li>Trọng tâm: Đẩy nhanh tiến độ (Thêm môn tự chọn)</li>
+                        <li>Trọng tâm: Đẩy nhanh tiến độ (Thêm học phần tự chọn)</li>
                         <li>Độ khó dự kiến: <strong>Cao</strong></li>
                     </ul>
                     <button class="btn btn-primary btn-sm w-100 mt-2">Áp dụng phương án này</button>

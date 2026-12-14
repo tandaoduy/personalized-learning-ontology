@@ -9,7 +9,7 @@
     <div class="add-student-header">
         <div class="add-student-header-text">
             <h2>{% if edit_student_id %}Chỉnh sửa sinh viên {{ edit_student_id }}{% else %}Thêm sinh viên{% endif %}</h2>
-            <p>{% if edit_student_id %}Cập nhật hồ sơ sinh viên và danh sách môn học đã học.{% else %}Tạo hồ sơ sinh viên mới và nhập các môn đã học bằng cửa sổ nổi.{% endif %}</p>
+            <p>{% if edit_student_id %}Cập nhật hồ sơ sinh viên và danh sách học phần đã học.{% else %}Tạo hồ sơ sinh viên mới và nhập các học phần đã học bằng cửa sổ nổi.{% endif %}</p>
         </div>
         <a href="/students" class="btn btn-secondary add-student-back">Quay lại</a>
     </div>
@@ -67,10 +67,10 @@
             <div class="course-section">
                 <div class="course-section-header">
                     <div>
-                        <h3>Danh sách môn đã học</h3>
-                        <p>Điểm môn từ 5 trở lên được tính là đạt và sẽ cộng vào tín chỉ tích lũy.</p>
+                        <h3>Danh sách học phần đã học</h3>
+                        <p>Điểm học phần từ 5 trở lên được tính là đạt và sẽ cộng vào tín chỉ tích lũy.</p>
                     </div>
-                    <button type="button" class="btn btn-primary" id="openCourseModalBtn">Thêm môn học</button>
+                    <button type="button" class="btn btn-primary" id="openCourseModalBtn">Thêm học phần</button>
                 </div>
 
                 <div class="summary-cards">
@@ -83,27 +83,27 @@
                         <strong id="gpaValue" style="color: #2e7d32;">0.00</strong>
                     </div>
                     <div class="summary-card">
-                        <span>Số môn đã nhập</span>
+                        <span>Số học phần đã nhập</span>
                         <strong id="totalCoursesValue">0</strong>
                     </div>
                     <div class="summary-card">
-                        <span>Môn đạt / chưa đạt</span>
+                        <span>Học phần đạt / chưa đạt</span>
                         <strong id="courseStatusValue">0 / 0</strong>
                     </div>
                 </div>
 
-                <div class="empty-courses" id="emptyCourseState">Chưa có môn học nào được thêm.</div>
+                <div class="empty-courses" id="emptyCourseState">Chưa có học phần nào được thêm.</div>
 
                 <div class="table-wrap" id="studentCoursesTableWrap" style="display: none;">
                     <table class="courses-table">
                         <thead>
                             <tr>
                                 <th>STT</th>
-                                <th>Mã môn</th>
-                                <th>Tên môn</th>
+                                <th>Mã học phần</th>
+                                <th>Tên học phần</th>
                                 <th>Tín chỉ</th>
                                 <th>Lần</th>
-                                <th>Điểm môn học</th>
+                                <th>Điểm học phần</th>
                                 <th>Trạng thái</th>
                                 <th>Thao tác</th>
                             </tr>
@@ -128,28 +128,28 @@
     <div class="course-modal">
         <button type="button" class="course-modal-close" id="closeCourseModalBtn" title="Đóng">×</button>
         <div class="course-modal-header">
-            <h3>Thêm môn học</h3>
-            <p>Chọn môn học và nhập điểm môn học.</p>
+            <h3>Thêm học phần</h3>
+            <p>Chọn học phần và nhập điểm học phần.</p>
         </div>
 
         <div class="form-group">
-            <label for="courseSearch">Tìm môn học</label>
-            <input id="courseSearch" type="text" placeholder="Nhập mã môn hoặc tên môn">
+            <label for="courseSearch">Tìm học phần</label>
+            <input id="courseSearch" type="text" placeholder="Nhập mã học phần hoặc tên học phần">
         </div>
 
         <div class="course-modal-grid">
             <div class="form-group">
-                <label for="courseSelect">Môn học</label>
+                <label for="courseSelect">Học phần</label>
                 <select id="courseSelect"></select>
             </div>
             <div class="form-group">
-                <label for="courseGrade">Điểm môn học</label>
+                <label for="courseGrade">Điểm học phần</label>
                 <input id="courseGrade" type="text" inputmode="decimal" placeholder="VD: 7.5">
             </div>
         </div>
 
         <div class="form-group course-status-group">
-            <label>Trạng thái môn học</label>
+            <label>Trạng thái học phần</label>
             <div class="course-status-options">
                 <label class="radio-label">
                     <input type="radio" name="courseStatus" value="auto" checked>
@@ -170,7 +170,7 @@
             </div>
         </div>
 
-        <div class="course-info" id="selectedCourseInfo">Chọn môn học để xem thông tin tín chỉ.</div>
+        <div class="course-info" id="selectedCourseInfo">Chọn học phần để xem thông tin tín chỉ.</div>
 
         <div class="course-modal-actions">
             <button type="button" class="btn btn-secondary" id="cancelCourseBtn">Đóng</button>
@@ -183,8 +183,8 @@
     <div class="grade-change-modal">
         <button type="button" class="course-modal-close" id="closeGradeChangeModalBtn" title="Đóng">×</button>
         <div class="grade-change-modal-header">
-            <h3>Môn học đã tồn tại</h3>
-            <p>Môn học này đã có trong danh sách. Bạn muốn làm gì?</p>
+            <h3>Học phần đã tồn tại</h3>
+            <p>Học phần này đã có trong danh sách. Bạn muốn làm gì?</p>
         </div>
         <div class="grade-change-comparison" id="gradeChangeComparison"></div>
         <div class="grade-change-modal-actions">

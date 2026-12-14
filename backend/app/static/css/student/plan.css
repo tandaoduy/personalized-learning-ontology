@@ -1173,14 +1173,19 @@ main,
 .course-tag--planned { background: #dcfce7; color: #15803d; }
 .course-table .course-row--planned td { background: #f7fdf9; }
 .course-table .course-row--planned td:first-child { box-shadow: inset 3px 0 0 #22c55e; }
-.course-table .course-row--other td { color: #475569; }
+.course-table .course-row--other td, .course-table .course-row--ahead td { color: #475569; }
 .course-table .course-row-sep td { padding: 10px 12px; background: #f8fafc; font-size: 12px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: #64748b; }
+.course-table[data-filter="planned"] .course-row--ahead,
+.course-table[data-filter="other"] .course-row--ahead,
+.course-table[data-filter="ahead"] .course-row--other,
+.course-table[data-filter="ahead"] .course-row--planned,
 .course-table[data-filter="planned"] .course-row--other,
 .course-table[data-filter="planned"] .course-row-sep,
 .course-table[data-filter="other"] .course-row--planned,
+.course-table[data-filter="ahead"] .course-row-sep { display: none; }
 .course-table[data-filter="other"] .course-row-sep { display: none; }
 @media print {
-    .course-table .course-row--other, .course-table .course-row-sep, .course-tag { display: none !important; }
+    .course-table .course-row--other, .course-table .course-row--ahead, .course-table .course-row-sep, .course-tag { display: none !important; }
 }
 
 /* Plan option cards: what makes each plan different */

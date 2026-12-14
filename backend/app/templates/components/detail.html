@@ -58,7 +58,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (componentName === "alert") {
         root.className = "flex min-h-[420px] flex-wrap items-start gap-4";
-        append(UIComponents.createButton({ label: "Success alert", onClick: () => UIComponents.showAlert("Đã cập nhật điểm môn SOT320 thành công!", { type: "success" }) }));
+        append(UIComponents.createButton({ label: "Success alert", onClick: () => UIComponents.showAlert("Đã cập nhật điểm học phần SOT320 thành công!", { type: "success" }) }));
         append(UIComponents.createButton({ label: "Error alert", variant: "danger", onClick: () => UIComponents.showAlert("Mật khẩu không đúng.", { type: "error" }) }));
         append(UIComponents.createButton({ label: "Warning alert", variant: "secondary", onClick: () => UIComponents.showAlert("Học phần chưa mở trong học kỳ hiện tại.", { type: "warning" }) }));
         return;
@@ -156,7 +156,7 @@ document.addEventListener("DOMContentLoaded", () => {
             options: [
                 { value: "on_time", label: "Đúng hạn", description: "Ưu tiên học theo tiến độ khuyến nghị." },
 
-                { value: "advance", label: "Học vượt", description: "Ưu tiên môn có thể học sớm." }
+                { value: "advance", label: "Học vượt", description: "Ưu tiên học phần có thể học sớm." }
             ]
         }));
         return;
@@ -196,7 +196,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (componentName === "table") {
         append(UIComponents.createTable({
             columns: [
-                { key: "code", label: "Mã môn" },
+                { key: "code", label: "Mã học phần" },
                 { key: "name", label: "Tên học phần" },
                 { key: "status", label: "Trạng thái" }
             ],
@@ -212,7 +212,7 @@ document.addEventListener("DOMContentLoaded", () => {
         append(UIComponents.createTabs({
             tabs: [
                 { label: "Tổng quan", content: "Thông tin tổng quan về kế hoạch học tập." },
-                { label: "Cảnh báo", content: "Danh sách cảnh báo tiên quyết, học kỳ mở môn và quota." },
+                { label: "Cảnh báo", content: "Danh sách cảnh báo tiên quyết, học kỳ mở học phần và quota." },
                 { label: "Ghi chú", content: "Ghi chú tư vấn hoặc phản hồi người dùng." }
             ]
         }));

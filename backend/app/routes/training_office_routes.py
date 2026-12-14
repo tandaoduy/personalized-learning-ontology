@@ -135,7 +135,7 @@ def create_program():
 
 @bp.put("/programs/<program_id>/courses")
 def set_program_courses(program_id):
-    """Nhập (thay thế) danh sách môn + học kỳ khuyến nghị; hệ thống tự tính và lưu tổng tín chỉ."""
+    """Nhập (thay thế) danh sách học phần + học kỳ khuyến nghị; hệ thống tự tính và lưu tổng tín chỉ."""
     if session.get("role") not in ALLOWED_ROLES: return _deny()
     try:
         body = request.get_json(silent=True) or {}

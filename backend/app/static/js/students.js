@@ -218,7 +218,7 @@
             });
     }
 
-    // Tải danh sách môn đủ điều kiện học (gọi API recommendations)
+    // Tải danh sách học phần đủ điều kiện học (gọi API recommendations)
     async function fetchEligibleCourses(studentId) {
         const eligibleSpinner = document.getElementById('eligibleLoadingSpinner');
         const eligibleSection = document.getElementById('eligibleCoursesSection');
@@ -256,11 +256,11 @@
                 hideError();
                 saveState();
             } else {
-                showError(data.error || 'Lỗi tải danh sách môn đủ điều kiện', 'error');
+                showError(data.error || 'Lỗi tải danh sách học phần đủ điều kiện', 'error');
             }
         } catch (error) {
             if (eligibleSpinner) eligibleSpinner.style.display = 'none';
-            showError('Lỗi tải danh sách môn đủ điều kiện: ' + error, 'error');
+            showError('Lỗi tải danh sách học phần đủ điều kiện: ' + error, 'error');
             console.error('Lỗi:', error);
         }
     }
@@ -288,16 +288,16 @@
             if (el) el.textContent = value;
         }
 
-        // Hiển thị môn đã học
+        // Hiển thị học phần đã học
         const passedList = student.passed_courses || [];
-        document.getElementById('passedCoursesCount').textContent = `${passedList.length} môn`;
+        document.getElementById('passedCoursesCount').textContent = `${passedList.length} học phần`;
         document.getElementById('passedCoursesList').innerHTML = passedList.slice(0, 15)
             .map(c => `<span class="course-badge">${c}</span>`)
             .join('') + (passedList.length > 15 ? ' <span class="more">...</span>' : '');
 
-        // Hiển thị môn chưa đạt
+        // Hiển thị học phần chưa đạt
         const failedList = student.failed_courses || [];
-        document.getElementById('failedCoursesCount').textContent = `${failedList.length} môn`;
+        document.getElementById('failedCoursesCount').textContent = `${failedList.length} học phần`;
         document.getElementById('failedCoursesList').innerHTML = failedList
             .map(c => `<span class="course-badge failed">${c}</span>`)
             .join('');
@@ -307,7 +307,7 @@
         document.getElementById('recommendationActionSection').style.display = 'block';
         document.getElementById('resultsSection').style.display = 'none';
         
-        // Ẩn danh sách môn đủ điều kiện của sinh viên trước đó (nếu có)
+        // Ẩn danh sách học phần đủ điều kiện của sinh viên trước đó (nếu có)
         const eligibleSection = document.getElementById('eligibleCoursesSection');
         if (eligibleSection) eligibleSection.style.display = 'none';
         
@@ -407,7 +407,7 @@
         displayResultWarnings(result);
         displayResultInsights(result);
 
-        // Bảng danh sách môn được gợi ý
+        // Bảng danh sách học phần được gợi ý
         const coursesList = document.getElementById('recommendedCoursesList');
         coursesList.innerHTML = '';
 
@@ -441,7 +441,7 @@
         const dashboard = document.getElementById('reasonsDashboardContent');
         if (dashboard && result && Array.isArray(result.recommended_courses)) {
             if (result.recommended_courses.length === 0) {
-                dashboard.innerHTML = '<div class="no-courses-warning">Không có môn học đề xuất nào.</div>';
+                dashboard.innerHTML = '<div class="no-courses-warning">Không có học phần đề xuất nào.</div>';
             } else {
                 dashboard.innerHTML = result.recommended_courses.map(course => {
                     const recSem = course.recommended_semester;
@@ -455,7 +455,7 @@
 
                     if (course.is_retake) {
                         statusBadge = '<span class="badge badge-danger">Học lại</span>';
-                        extraReasons.push('học lại (môn chưa đạt)');
+                        extraReasons.push('học lại (học phần chưa đạt)');
                     } else if (isSpecElective && !isRequired) {
                         statusBadge = '<span class="badge badge-primary">Tự chọn chuyên ngành</span>';
                     } else if (recSem && recSem < 99) {
@@ -470,7 +470,7 @@
                             extraReasons.push('đúng học kỳ khuyến nghị');
                         }
                     } else {
-                        statusBadge = '<span class="badge badge-secondary">Tự do / Môn chung</span>';
+                        statusBadge = '<span class="badge badge-secondary">Tự do / Học phần chung</span>';
                     }
 
                     // Hợp nhất lý do nguyên bản từ backend và lý do chi tiết học vượt/học lại/học trễ
@@ -671,7 +671,7 @@
 
         const ruleMeta = {
             prerequisite: { label: 'Thiếu tiên quyết', className: 'attention' },
-            open_semester: { label: 'Sai kỳ mở môn', className: 'attention' },
+            open_semester: { label: 'Sai kỳ mở học phần', className: 'attention' },
             recommended_semester: { label: 'Chưa đến kỳ khuyến nghị', className: 'normal' },
             specialization: { label: 'Chuyên ngành chưa xét/không khớp', className: 'muted' },
             major: { label: 'Không thuộc ngành học', className: 'attention' },
@@ -680,7 +680,7 @@
             national_defense: { label: 'Giáo dục quốc phòng', className: 'normal' },
             elective_quota: { label: 'Nhóm học phần tự chọn đã hoàn thành', className: 'normal' },
             max_credits: { label: 'Vượt giới hạn tín chỉ', className: 'attention' },
-            corequisite: { label: 'Thiếu môn song hành', className: 'attention' },
+            corequisite: { label: 'Thiếu học phần song hành', className: 'attention' },
             forced_semester: { label: 'Sai ràng buộc học kỳ', className: 'attention' },
             course_credit_limit: { label: 'Tín chỉ học phần quá lớn', className: 'attention' },
         };
@@ -730,7 +730,7 @@
 
         const ruleMeta = {
             prerequisite: 'Thiếu tiên quyết',
-            open_semester: 'Sai kỳ mở môn',
+            open_semester: 'Sai kỳ mở học phần',
             recommended_semester: 'Chưa đến kỳ khuyến nghị',
             specialization: 'Chuyên ngành chưa xét/không khớp',
             major: 'Không thuộc ngành học',
@@ -739,7 +739,7 @@
             national_defense: 'Giáo dục quốc phòng',
             elective_quota: 'Nhóm học phần tự chọn đã hoàn thành',
             max_credits: 'Vượt giới hạn tín chỉ',
-            corequisite: 'Thiếu môn song hành',
+            corequisite: 'Thiếu học phần song hành',
             forced_semester: 'Sai ràng buộc học kỳ',
             course_credit_limit: 'Tín chỉ học phần quá lớn',
         };

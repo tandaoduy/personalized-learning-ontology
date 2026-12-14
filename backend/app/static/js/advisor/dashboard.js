@@ -410,7 +410,7 @@ window.AdvisorWorkspace = (function() {
                 });
             }
         } catch (err) {
-            console.error("Lỗi nạp danh mục môn học:", err);
+            console.error("Lỗi nạp danh mục học phần:", err);
         }
     }
 
@@ -562,7 +562,7 @@ window.AdvisorWorkspace = (function() {
             const badgeColor = isBehind ? '#991b1b' : '#854d0e';
             const badgeBorder = isBehind ? '#fca5a5' : '#fde047';
             const icon = isBehind ? '🚨' : '⚠️';
-            const message = s.progress_message || `Nợ học phần: ${failed} môn`;
+            const message = s.progress_message || `Nợ học phần: ${failed} học phần`;
             return `
                 <div class="risk-card">
                     <div class="risk-card__top">
@@ -1198,7 +1198,7 @@ window.AdvisorWorkspace = (function() {
         const recBody = document.getElementById('recTableBody');
         if (recBody) {
             if (recList.length === 0) {
-                recBody.innerHTML = `<tr><td colspan="7" class="text-center text-red">Thuật toán không tìm thấy môn học nào phù hợp với điều kiện và giới hạn tín chỉ hiện tại.</td></tr>`;
+                recBody.innerHTML = `<tr><td colspan="7" class="text-center text-red">Thuật toán không tìm thấy học phần nào phù hợp với điều kiện và giới hạn tín chỉ hiện tại.</td></tr>`;
             } else {
                 recBody.innerHTML = recList.map(c => {
                     const isMandatory = c.total_priority_score >= 10000 || c.course_type === 'Bắt buộc';
@@ -1212,7 +1212,7 @@ window.AdvisorWorkspace = (function() {
                             <td>${c.course_name || c.course_code}</td>
                             <td><strong>${c.credits || 0}</strong> TC</td>
                             <td>${groupBadge}</td>
-                            <td class="text-sm">${c.reason || "Đủ điều kiện tiên quyết & đúng kỳ mở môn"}</td>
+                            <td class="text-sm">${c.reason || "Đủ điều kiện tiên quyết & đúng kỳ mở học phần"}</td>
                             <td class="text-center">
                                 <button type="button" class="btn-sm btn-outline" onclick="AdvisorWorkspace.openPrereqModal('${c.course_code}')">
                                     🔍 Xem chuỗi
@@ -1257,7 +1257,7 @@ window.AdvisorWorkspace = (function() {
 
         const ruleMeta = {
             prerequisite: 'Thiếu tiên quyết',
-            open_semester: 'Sai kỳ mở môn',
+            open_semester: 'Sai kỳ mở học phần',
             recommended_semester: 'Chưa đến kỳ khuyến nghị',
             specialization: 'Chuyên ngành chưa xét/không khớp',
             major: 'Không thuộc ngành học',
@@ -1266,10 +1266,10 @@ window.AdvisorWorkspace = (function() {
             national_defense: 'Giáo dục quốc phòng',
             elective_quota: 'Nhóm học phần tự chọn đã hoàn thành',
             max_credits: 'Vượt giới hạn tín chỉ',
-            corequisite: 'Thiếu môn song hành',
+            corequisite: 'Thiếu học phần song hành',
             forced_semester: 'Sai ràng buộc học kỳ',
             course_credit_limit: 'Tín chỉ học phần quá lớn',
-            graduation_debt: 'Còn nợ môn, chưa xét môn tốt nghiệp',
+            graduation_debt: 'Còn nợ học phần, chưa xét học phần tốt nghiệp',
             not_in_program: 'Không thuộc CTĐT của sinh viên',
         };
 
@@ -1348,7 +1348,7 @@ window.AdvisorWorkspace = (function() {
 
         const ruleMeta = {
             prerequisite: { label: 'Thiếu tiên quyết', className: 'red' },
-            open_semester: { label: 'Sai kỳ mở môn', className: 'purple' },
+            open_semester: { label: 'Sai kỳ mở học phần', className: 'purple' },
             recommended_semester: { label: 'Chưa đến kỳ khuyến nghị', className: 'green' },
             specialization: { label: 'Chuyên ngành chưa xét/không khớp', className: 'blue' },
             major: { label: 'Không thuộc ngành học', className: 'pink' },
@@ -1357,10 +1357,10 @@ window.AdvisorWorkspace = (function() {
             national_defense: { label: 'Giáo dục quốc phòng', className: 'teal' },
             elective_quota: { label: 'Nhóm tự chọn đã hoàn thành', className: 'cyan' },
             max_credits: { label: 'Vượt giới hạn tín chỉ', className: 'indigo' },
-            corequisite: { label: 'Thiếu môn song hành', className: 'amber' },
+            corequisite: { label: 'Thiếu học phần song hành', className: 'amber' },
             forced_semester: { label: 'Sai ràng buộc học kỳ', className: 'orange' },
             course_credit_limit: { label: 'Tín chỉ quá lớn', className: 'rose' },
-            graduation_debt: { label: 'Còn nợ môn, chưa xét môn tốt nghiệp', className: 'orange' },
+            graduation_debt: { label: 'Còn nợ học phần, chưa xét học phần tốt nghiệp', className: 'orange' },
             not_in_program: { label: 'Không thuộc CTĐT của sinh viên', className: 'pink' },
         };
 
@@ -1452,7 +1452,7 @@ window.AdvisorWorkspace = (function() {
         let html = `<div style="margin-bottom:24px;"><h4 style="margin:0 0 12px;color:#111827;font-size:16px;">Mục tiêu: <span style="color:#2563eb;">${escapeAdvisorHtml(targetName)} (${escapeAdvisorHtml(targetCode)})</span></h4><div style="font-size:14px;padding:12px 16px;background:#eff6ff;color:#1d4ed8;border-radius:6px;border-left:4px solid #3b82f6;"><strong>💡 Chỉ dẫn:</strong> ${escapeAdvisorHtml(data.guidance || 'Hoàn thành các học phần theo thứ tự của chuỗi.')}</div></div><div style="position:relative;margin-left:14px;padding-left:24px;border-left:2px solid #e5e7eb;">`;
 
         if (chain.length === 0) {
-            container.innerHTML = html + `<div style="color:#6b7280;font-size:14px;">Học phần này không có môn tiên quyết hoặc sinh viên đã hoàn thành toàn bộ chuỗi.</div></div>`;
+            container.innerHTML = html + `<div style="color:#6b7280;font-size:14px;">Học phần này không có học phần tiên quyết hoặc sinh viên đã hoàn thành toàn bộ chuỗi.</div></div>`;
             return;
         }
 
@@ -1519,7 +1519,7 @@ window.AdvisorWorkspace = (function() {
             }
             const agentCourseCodes = new Set((selected.recommended_courses || []).map(course => course.course_code));
             if (selectedCourses.size !== agentCourseCodes.size || [...selectedCourses].some(code => !agentCourseCodes.has(code))) {
-                alert('Danh sách môn đã được sửa. Hãy điều chỉnh và sinh lại phương án trước khi xác nhận Agent.');
+                alert('Danh sách học phần đã được sửa. Hãy điều chỉnh và sinh lại phương án trước khi xác nhận Agent.');
                 return;
             }
             try {
@@ -1753,7 +1753,7 @@ window.AdvisorWorkspace = (function() {
     }
 
     // Điểm TB học kỳ (khác điểm TB tích lũy): tính mọi lần học có điểm số trong kỳ,
-    // kể cả môn chưa đạt; vẫn loại môn Miễn/Không tính điểm/Điểm đạt (không có điểm số)
+    // kể cả học phần chưa đạt; vẫn loại học phần Miễn/Không tính điểm/Điểm đạt (không có điểm số)
     // và các học phần được đánh dấu không tính tích lũy.
     function calculateSemesterGpa(attempts) {
         let totalGradePoints = 0;
@@ -1818,7 +1818,7 @@ window.AdvisorWorkspace = (function() {
                 <thead>
                     <tr>
                         <th>Mã MH</th>
-                        <th>Tên môn học</th>
+                        <th>Tên học phần</th>
                         <th>TC</th>
                         <th>Kết quả</th>
                     </tr>
@@ -1930,7 +1930,7 @@ window.AdvisorWorkspace = (function() {
         }
 
         if (!list || list.length === 0) {
-            alert("Chưa có danh sách môn học đề xuất cho sinh viên này. Vui lòng sang 'Gợi ý Kế hoạch' chạy thuật toán trước khi in!");
+            alert("Chưa có danh sách học phần đề xuất cho sinh viên này. Vui lòng sang 'Gợi ý Kế hoạch' chạy thuật toán trước khi in!");
             return;
         }
 
@@ -1976,14 +1976,14 @@ window.AdvisorWorkspace = (function() {
             </div>
 
             <div style="margin: 16px 0 8px; display: flex; justify-content: space-between; align-items: center;">
-                <h3 style="margin: 0; font-size: 16px;">DANH SÁCH MÔN HỌC ĐỀ XUẤT CHO HỌC KỲ TỚI</h3>
-                <span style="font-size: 14px;">Tổng môn: <strong>${list.length}</strong> • Tổng tín chỉ: <strong style="font-size: 16px;">${totalCredits} TC</strong></span>
+                <h3 style="margin: 0; font-size: 16px;">DANH SÁCH HỌC PHẦN ĐỀ XUẤT CHO HỌC KỲ TỚI</h3>
+                <span style="font-size: 14px;">Tổng học phần: <strong>${list.length}</strong> • Tổng tín chỉ: <strong style="font-size: 16px;">${totalCredits} TC</strong></span>
             </div>
             <table class="print-table" style="width: 100%; border-collapse: collapse; font-size: 13px;" border="1">
                 <thead>
                     <tr style="background: #f0f0f0;">
                         <th width="40" style="text-align: center; padding: 8px;">STT</th>
-                        <th width="90" style="padding: 8px;">Mã môn</th>
+                        <th width="90" style="padding: 8px;">Mã học phần</th>
                         <th style="padding: 8px;">Tên học phần</th>
                         <th width="50" style="text-align: center; padding: 8px;">TC</th>
                         <th width="80" style="padding: 8px;">Nhóm</th>
@@ -2069,7 +2069,7 @@ window.AdvisorWorkspace = (function() {
                 <thead>
                     <tr style="background: #f0f0f0;">
                         <th width="40">STT</th>
-                        <th width="100">Mã môn</th>
+                        <th width="100">Mã học phần</th>
                         <th>Tên học phần</th>
                         <th width="70">Tín chỉ</th>
                         <th>Ghi chú / Lý do</th>

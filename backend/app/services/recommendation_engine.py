@@ -77,7 +77,7 @@ class RecommendationEngine(OntologyMixin, EligibilityMixin, CandidateGenerationM
             max_credits: Số tín chỉ tối đa mỗi học kỳ.
             min_credits: Số tín chỉ tối thiểu mỗi học kỳ.
             heuristic_weights: Trọng số cho công thức tính điểm.
-            elective_quotas: Hạn ngạch mục tiêu cho từng nhóm môn tự chọn.
+            elective_quotas: Hạn ngạch mục tiêu cho từng nhóm học phần tự chọn.
         """
         self.ontology_path = ontology_path
         self.beam_width = beam_width
@@ -146,7 +146,7 @@ class RecommendationEngine(OntologyMixin, EligibilityMixin, CandidateGenerationM
         # Chuẩn hóa dữ liệu sinh viên
         passed_courses, failed_courses = self._normalize_student_data(student)
 
-        # Phân loại tự chọn trước khi lọc để môn thuộc nhóm tự chọn đã đủ quota
+        # Phân loại tự chọn trước khi lọc để học phần thuộc nhóm tự chọn đã đủ quota
         # không bị rơi sang các lý do phụ như sai kỳ mở hoặc chưa đến kỳ khuyến nghị.
         for code, info in self.course_data.items():
             info['elective_category'] = self._categorize_elective(code, info)
@@ -157,13 +157,13 @@ class RecommendationEngine(OntologyMixin, EligibilityMixin, CandidateGenerationM
             for k in ELECTIVE_QUOTA_KEYS
         }
 
-        # Lấy danh sách môn hợp lệ (giữ lại các điều kiện)
+        # Lấy danh sách học phần hợp lệ (giữ lại các điều kiện)
         valid_courses, excluded_courses = self._get_valid_courses(
             student, passed_courses, failed_courses,
             current_sem, next_sem, sem_type, study_goal, remaining_elective_counts, priority_mode
         )
 
-        # Lọc danh sách môn hợp lệ theo hạn ngạch
+        # Lọc danh sách học phần hợp lệ theo hạn ngạch
         eligible_courses, quota_excluded_courses = self._filter_by_elective_quota(valid_courses, remaining_elective_counts)
         excluded_courses.extend(quota_excluded_courses)
         prerequisite_warnings, specialization_warning = self._build_context_warnings(
@@ -172,7 +172,7 @@ class RecommendationEngine(OntologyMixin, EligibilityMixin, CandidateGenerationM
             valid_courses,
         )
 
-        # Chọn ngẫu nhiên môn tự chọn (nếu cần)
+        # Chọn ngẫu nhiên học phần tự chọn (nếu cần)
         beam_candidates = self._random_select_electives(
             eligible_courses, remaining_elective_counts, study_goal, rng, seed_offset
         )
@@ -196,7 +196,7 @@ class RecommendationEngine(OntologyMixin, EligibilityMixin, CandidateGenerationM
         # Tính toán kết quả
         total_recommended_credits = sum(c.credits for c in recommended_courses)
 
-        # Số lượng môn tự chọn đã chốt
+        # Số lượng học phần tự chọn đã chốt
         finalized_elective_counts = {k: 0 for k in ELECTIVE_QUOTA_KEYS}
         for course in recommended_courses:
             code = course.code
@@ -233,7 +233,7 @@ class RecommendationEngine(OntologyMixin, EligibilityMixin, CandidateGenerationM
             result.warnings.extend(prerequisite_warnings)
 
         result.beam_search_details = (
-            f"số_môn_ontology={len(self.course_data)}, hợp_lệ={len(eligible_courses)}, "
+            f"số_học phần_ontology={len(self.course_data)}, hợp_lệ={len(eligible_courses)}, "
             f"bị_loại={len(excluded_courses)}, ứng_viên_chùm={len(beam_candidates)}, đề_xuất={len(recommended_courses)}, "
             f"thời_gian_xử_lý_ms={round((time.perf_counter() - started_at) * 1000, 2)}"
         )
@@ -283,7 +283,7 @@ class RecommendationEngine(OntologyMixin, EligibilityMixin, CandidateGenerationM
             if code in passed_courses or code in valid_codes:
                 continue
 
-            # Lọc theo chuyên ngành để tránh cảnh báo môn không thuộc chuyên ngành của sinh viên
+            # Lọc theo chuyên ngành để tránh cảnh báo học phần không thuộc chuyên ngành của sinh viên
             spec_ok = True
             specs = info.get('specializations', [])
             if has_selected_specialization:
@@ -291,7 +291,7 @@ class RecommendationEngine(OntologyMixin, EligibilityMixin, CandidateGenerationM
                 if specs and normalized_spec not in normalized_specs:
                     spec_ok = False
             else:
-                # Nếu chưa chọn chuyên ngành thì không xét bất kỳ môn chuyên ngành nào
+                # Nếu chưa chọn chuyên ngành thì không xét bất kỳ học phần chuyên ngành nào
                 if specs:
                     spec_ok = False
 
@@ -313,7 +313,7 @@ class RecommendationEngine(OntologyMixin, EligibilityMixin, CandidateGenerationM
 
     @staticmethod
     def _normalize_course_code(value: str) -> str:
-        """Chuẩn hóa mã môn"""
+        """Chuẩn hóa mã học phần"""
         return value.strip().upper()
 
     @staticmethod

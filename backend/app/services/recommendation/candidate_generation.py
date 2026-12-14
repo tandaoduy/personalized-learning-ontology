@@ -140,7 +140,7 @@ class CandidateGenerationMixin:
                         remember_excluded(
                             course,
                             "corequisite",
-                            "thiếu học phần song hành trong tập môn đủ điều kiện",
+                            "thiếu học phần song hành trong tập học phần đủ điều kiện",
                         )
                         continue
 
@@ -163,7 +163,7 @@ class CandidateGenerationMixin:
                     for bc in bundle_codes:
                         entry = program_courses.get(bc)
                         if entry is not None:
-                            # Nhóm tự chọn của CTĐT (X tín chỉ hoặc X học phần): chỉ thêm môn khi nhóm còn thiếu.
+                            # Nhóm tự chọn của CTĐT (X tín chỉ hoặc X học phần): chỉ thêm học phần khi nhóm còn thiếu.
                             gid = entry["group"]
                             if gid:
                                 key = "group:" + gid

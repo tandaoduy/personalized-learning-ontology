@@ -411,7 +411,7 @@ def create_app():
 
     @app.route("/students/<student_id>/course-history")
     def student_course_history_page(student_id):
-        """Trang chi tiết lịch sử môn học của sinh viên."""
+        """Trang chi tiết lịch sử học phần của sinh viên."""
         student = app.student_data_service.get_student(student_id)
         if not student:
             return render_template(
@@ -466,7 +466,7 @@ def create_app():
             failed_rows = build_rows(student.failed_courses or [], "Chưa đạt")
             all_rows = (passed_rows or []) + (failed_rows or [])
 
-        # Sắp xếp theo mã môn, rồi theo lần học
+        # Sắp xếp theo mã học phần, rồi theo lần học
         all_rows.sort(key=lambda x: (x["code"], x.get("attempt_number", 1)))
         total_rows = len(all_rows)
 

@@ -5,7 +5,7 @@ window.AgentPlanPresenter = (function () {
     function indexBy(items, key) { return new Map((items || []).map(item => [item[key], item])); }
 
     // Courses the Agent's course space marked eligible/conditional for the target term.
-    function eligibleCourses(result, catalog, plannedCodes) {
+    function eligibleCourses(result, catalog, plannedCodes, groupOf) {
         return (result?.course_space?.decisions || [])
             .filter(d => d.status === 'eligible' || d.status === 'conditional')
             .map(d => {
@@ -28,6 +28,7 @@ window.AgentPlanPresenter = (function () {
                     credits: info.credits ?? '-', recommended_semester: info.recommended_semester ?? null,
                     reasons, reason_text: reasonText, eligibility_status: d.status,
                     ...priorityOf(d),
+                    group_key: groupOf(d.course_code, d.priority_tier),
                 };
             });
     }
@@ -89,6 +90,19 @@ window.AgentPlanPresenter = (function () {
         return { reasons: badges, reason_text: text };
     }
 
+    // Nhóm học phần dùng để xét thay thế: nhóm tự chọn của CTĐT; còn lại theo loại bắt buộc/ưu tiên.
+    function makeGroupOf(result, decisionByCode) {
+        const byCode = new Map();
+        (result?.knowledge_context?.knowledge_snapshot?.elective_groups || []).forEach(g => {
+            Object.keys(g.course_credits || {}).forEach(code => { if (!byCode.has(code)) byCode.set(code, g.group_id); });
+        });
+        return (code, tier) => {
+            if (byCode.has(code)) return `group:${byCode.get(code)}`;
+            const t = tier || decisionByCode.get(code)?.priority_tier || "other";
+            return t.startsWith("mandatory") ? "mandatory" : `tier:${t}`;
+        };
+    }
+
     function adapt(result) {
         const candidates = indexBy(result?.candidates, 'plan_id');
         const catalog = indexBy(result?.knowledge_context?.catalog, 'course_code');
@@ -101,6 +115,7 @@ window.AgentPlanPresenter = (function () {
         const riskByHash = indexBy(result?.risk?.results, 'plan_hash');
         const retakeCodes = new Set((result?.risk?.results || []).flatMap(r => r.inputs?.retake_codes || []));
         const decisionByCode = indexBy(result?.course_space?.decisions, 'course_code');
+        const groupOf = makeGroupOf(result, decisionByCode);
         const passedCodes = new Set((result?.student_snapshot?.completed_courses || []));
         const failedAttempts = new Map();
         (result?.student_snapshot?.attempts || []).forEach(a => {
@@ -131,7 +146,7 @@ window.AgentPlanPresenter = (function () {
                     min: result?.knowledge_context?.policy_manifest?.credit_min ?? null,
                     max: result?.knowledge_context?.policy_manifest?.credit_max ?? null,
                 },
-                eligible_courses: eligibleCourses(result, catalog, new Set((candidate.courses || []).map(c => c.course_code))),
+                eligible_courses: eligibleCourses(result, catalog, new Set((candidate.courses || []).map(c => c.course_code)), groupOf),
                 recommended_courses: (candidate.courses || []).map(course => ({
                     code: course.course_code, course_code: course.course_code,
                     recommended_semester: catalog.get(course.course_code)?.recommended_semester ?? null,
@@ -140,6 +155,7 @@ window.AgentPlanPresenter = (function () {
                     ...courseReason(course.course_code, claims, catalog.get(course.course_code)?.recommended_semester,
                         nextSemester, retakeCodes, failedAttempts),
                     ...priorityOf(decisionByCode.get(course.course_code)),
+                    group_key: groupOf(course.course_code),
                 })),
                 agent_claims: claims, summary_metrics: { plan_name: label[selection.strategy] || selection.strategy },
             };

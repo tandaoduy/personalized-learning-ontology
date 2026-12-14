@@ -67,7 +67,7 @@ class EligibilityMixin:
         passed_courses = set(self._normalize_course_code(c) for c in student.passed_courses)
         failed_courses = set(self._normalize_course_code(c) for c in student.failed_courses)
 
-        # Chuyển mã phụ sang mã chính (môn tương đương)
+        # Chuyển mã phụ sang mã chính (học phần tương đương)
         passed_courses = {EQUIVALENT_COURSES.get(c, c) for c in passed_courses}
         failed_courses = {EQUIVALENT_COURSES.get(c, c) for c in failed_courses}
 
@@ -90,7 +90,7 @@ class EligibilityMixin:
                           study_goal: str,
                           remaining_elective_counts: Optional[Dict[str, int]] = None,
                           priority_mode: str = "standard") -> Tuple[List[RecommendedCourse], List[ExcludedCourse]]:
-        """Lọc môn hợp lệ theo 8 điều kiện"""
+        """Lọc học phần hợp lệ theo 8 điều kiện"""
         valid_courses = []
         excluded_courses = []
         internship_codes = {'INT6900', 'SOT348'}
@@ -101,7 +101,7 @@ class EligibilityMixin:
         student_major = student.major.strip() if getattr(student, 'major', None) else ""
         normalized_student_major = self._normalize_text(student_major) if student_major else ""
 
-        # Khởi tạo lại từ bản cấu hình hiện hành trước khi lọc môn.
+        # Khởi tạo lại từ bản cấu hình hiện hành trước khi lọc học phần.
         valid_courses = []
         excluded_courses = []
         internship_codes = {'INT6900', 'SOT348'}
@@ -112,7 +112,7 @@ class EligibilityMixin:
         student_major = student.major.strip() if getattr(student, 'major', None) else ""
         normalized_student_major = self._normalize_text(student_major) if student_major else ""
 
-        # Khung CTĐT riêng của sinh viên (nếu có): quyết định môn nào thuộc chương trình,
+        # Khung CTĐT riêng của sinh viên (nếu có): quyết định học phần nào thuộc chương trình,
         # bắt buộc/tự chọn, học kỳ khuyến nghị và nhóm tự chọn theo tín chỉ.
         program = self._program_for_profile(student) if hasattr(self, "_program_for_profile") else None
         program_courses = program["courses"] if program else {}
@@ -132,14 +132,14 @@ class EligibilityMixin:
             ))
 
         for code, info in self.course_data.items():
-            # 0. Bỏ qua môn gây nhiễu (cơ khí/ô tô/hàng hải gắn nhầm vào CNTT trong RDF)
-            #    Các môn này vẫn hợp lệ khi sinh viên nhập hồ sơ, chỉ không gợi ý.
+            # 0. Bỏ qua học phần gây nhiễu (cơ khí/ô tô/hàng hải gắn nhầm vào CNTT trong RDF)
+            #    Các học phần này vẫn hợp lệ khi sinh viên nhập hồ sơ, chỉ không gợi ý.
             if code in NOISE_COURSES:
                 exclude_course(
                     code,
                     info,
                     ["noise_course"],
-                    ["môn nhiễu/không thuộc phạm vi gợi ý của chương trình CNTT"],
+                    ["học phần nhiễu/không thuộc phạm vi gợi ý của chương trình CNTT"],
                 )
                 continue
 
@@ -191,7 +191,7 @@ class EligibilityMixin:
                 continue
 
             # 2. Chuyên ngành: nếu chưa chọn chuyên ngành thì gom toàn bộ học phần chuyên ngành,
-            # không để các môn này rơi sang nhóm sai kỳ mở/chưa đến kỳ khuyến nghị.
+            # không để các học phần này rơi sang nhóm sai kỳ mở/chưa đến kỳ khuyến nghị.
             spec_ok = True
             specs = info.get('specializations', [])
 
@@ -237,7 +237,7 @@ class EligibilityMixin:
                 continue
 
             # 2. Chuyên ngành: nếu chưa chọn chuyên ngành thì gom toàn bộ học phần chuyên ngành,
-            # không để các môn này rơi sang nhóm sai kỳ mở/chưa đến kỳ khuyến nghị.
+            # không để các học phần này rơi sang nhóm sai kỳ mở/chưa đến kỳ khuyến nghị.
             spec_ok = True
             specs = info.get('specializations', [])
 
@@ -260,7 +260,7 @@ class EligibilityMixin:
                 exclude_course(code, info, ["specialization"], [reason])
                 continue
 
-            # 3. Ngành học: loại môn không thuộc chương trình đào tạo của ngành trước khi xét các luật học kỳ.
+            # 3. Ngành học: loại học phần không thuộc chương trình đào tạo của ngành trước khi xét các luật học kỳ.
             major_ok = True
             majors = info.get('majors', [])
 
@@ -283,7 +283,7 @@ class EligibilityMixin:
                 )
                 continue
 
-            # Nếu môn bị chặn bởi một học phần tự chọn thuộc nhóm đã hoàn thành,
+            # Nếu học phần bị chặn bởi một học phần tự chọn thuộc nhóm đã hoàn thành,
             # hiển thị theo lý do hạn ngạch tự chọn thay vì "thiếu tiên quyết".
             # Nhờ vậy CVHT/SV không hiểu nhầm rằng cần học lại một nhóm tự chọn đã đủ.
             completed_elective_prereqs = []
@@ -376,8 +376,8 @@ class EligibilityMixin:
             open_sem_info = self._effective_open_semester_type(code, program, code in failed_courses)
             is_general_or_foundation = info.get('is_foundation_course') or info.get('is_general_education_course')
 
-            # Chỉ môn giáo dục đại cương/thể chất được xem là mở mọi kỳ.
-            # Môn cơ sở (Foundation) vẫn phải tuân thủ học kỳ mở trong CTĐT,
+            # Chỉ học phần giáo dục đại cương/thể chất được xem là mở mọi kỳ.
+            # Học phần cơ sở (Foundation) vẫn phải tuân thủ học kỳ mở trong CTĐT,
             # kể cả ở kịch bản "Trả nợ & Mở chuỗi".
             is_open_every_semester = (
                 info.get('is_general_education_course')
@@ -385,7 +385,7 @@ class EligibilityMixin:
             )
             if is_open_every_semester and not program and open_sem_info not in (1, 2):
                 # Ontology khai báo rõ kỳ mở (1/2) thì theo ontology, như StandardValidator.semester_offering
-                # (vd. BUA319, MKT372 chỉ mở kỳ lẻ); còn lại môn đại cương/thể chất mở mọi kỳ.
+                # (vd. BUA319, MKT372 chỉ mở kỳ lẻ); còn lại học phần đại cương/thể chất mở mọi kỳ.
                 sem_ok = True
             else:
                 sem_ok = (open_sem_info in (3, 12) or open_sem_info == sem_type)
@@ -402,8 +402,8 @@ class EligibilityMixin:
             # 7. Kỳ khuyến nghị
             recommended_ok = True if study_goal == 'học vượt' else (rec_sem_info <= next_sem)
             is_retake = code in failed_courses
-            # Môn rớt (kể cả môn không là tiên quyết của môn nào, vd. POL307) luôn được xét học lại; mức ưu tiên
-            # "retake" ở bước chấm điểm cân bằng môn nợ với môn đúng tiến độ.
+            # Học phần rớt (kể cả học phần không là tiên quyết của học phần nào, vd. POL307) luôn được xét học lại; mức ưu tiên
+            # "retake" ở bước chấm điểm cân bằng học phần nợ với học phần đúng tiến độ.
             if not recommended_ok and not is_retake:
                 exclude_course(
                     code,
@@ -438,7 +438,7 @@ class EligibilityMixin:
             link_weight = self.heuristic_weights['link']
             delay_weight = self.heuristic_weights['delay']
             if priority_mode == "priority_retake":
-                # Kịch bản 2: ưu tiên môn nợ và môn mở khóa chuỗi phía sau.
+                # Kịch bản 2: ưu tiên học phần nợ và học phần mở khóa chuỗi phía sau.
                 debt_weight *= 3
                 link_weight *= 2
                 delay_weight *= 2
@@ -456,7 +456,7 @@ class EligibilityMixin:
             is_due_group_elective = bool(entry is not None and entry.get("group") and rec_sem_info <= next_sem)
             tier_score = 0
             if is_retake:
-                # Môn rớt luôn ưu tiên cao nhất: khi tổng tín chỉ vượt trần, giữ môn học lại trước.
+                # Học phần rớt luôn ưu tiên cao nhất: khi tổng tín chỉ vượt trần, giữ học phần lại trước.
                 tier_score = 60000
                 tier_name = "retake"
             elif priority_mode == "priority_retake" and is_mandatory and link_score > 0:
@@ -486,11 +486,11 @@ class EligibilityMixin:
             reasons = []
             rec_gap = abs(next_sem - rec_sem_info) if rec_sem_info < 999 else 999
             if is_retake:
-                reasons.append('môn học lại')
+                reasons.append('học phần lại')
             if is_mandatory:
-                reasons.append('môn bắt buộc')
+                reasons.append('học phần bắt buộc')
             elif is_elective:
-                reasons.append('môn tự chọn')
+                reasons.append('học phần tự chọn')
             if is_strict_sem:
                 reasons.append('mở đúng học kỳ hiện tại')
             if rec_gap == 0:
@@ -528,7 +528,7 @@ class EligibilityMixin:
         return valid_courses, excluded_courses
 
     def _count_completed_electives(self, passed_courses: Set[str]) -> Dict[str, int]:
-        """Đếm môn tự chọn đã hoàn thành"""
+        """Đếm học phần tự chọn đã hoàn thành"""
         counts = {k: 0 for k in ELECTIVE_QUOTA_KEYS}
         for code in passed_courses:
             info = self.course_data.get(code, {})
@@ -540,7 +540,7 @@ class EligibilityMixin:
     def _filter_by_elective_quota(self,
                                   courses: List[RecommendedCourse],
                                   remaining_quotas: Dict[str, int]) -> Tuple[List[RecommendedCourse], List[ExcludedCourse]]:
-        """Lọc môn theo hạn ngạch còn thiếu"""
+        """Lọc học phần theo hạn ngạch còn thiếu"""
         filtered = []
         excluded = []
         for course in courses:

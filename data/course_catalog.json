@@ -515,6 +515,31 @@
     "excluded_from_accumulation": false
   },
   {
+    "code": "INS333",
+    "name": "TTập Doanh nghiệp",
+    "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "BUSINESS INTERNSHIP",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
+  },
+  {
     "code": "INS335",
     "name": "Thống kê máy tính",
     "credits": 3.0,

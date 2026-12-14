@@ -82,13 +82,13 @@
         <div id="algoResults" style="display: none; margin-top: 24px;">
             <div class="results-toolbar">
                 <div class="results-stats">
-                    <span class="res-badge">Đề xuất: <strong id="resCourseCount">0</strong> môn</span>
+                    <span class="res-badge">Đề xuất: <strong id="resCourseCount">0</strong> học phần</span>
                     <span class="res-badge">Tổng tín chỉ: <strong id="resCreditCount">0</strong> TC</span>
                     <span class="res-badge bg-light-blue">Kịch bản: <strong id="resScenarioName">Tối ưu chuẩn</strong></span>
                 </div>
                 <div class="results-actions">
                     <button type="button" class="btn-sm btn-outline" onclick="AdvisorWorkspace.toggleExcludedPanel()">
-                        Xem môn bị loại / lý do (<span id="resExcludedCount">0</span>)
+                        Xem học phần bị loại / lý do (<span id="resExcludedCount">0</span>)
                     </button>
                     <button type="button" class="btn-sm btn-outline" onclick="AdvisorWorkspace.printStudentPlan()" style="margin-left: 8px;" title="In Kế hoạch học tập đề xuất hiện tại">
                         In KHHT
@@ -103,9 +103,9 @@
             <div id="excludedPanel" class="excluded-panel" style="display: none; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; margin-bottom: 20px;">
                 <div style="background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 14px 18px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 2px rgba(0,0,0,0.05);">
                     <div>
-                        <h4 style="margin: 0 0 4px 0; color: #dc2626; font-size: 1.1rem;">📋 Tóm tắt các môn bị loại</h4>
-                        <p class="text-sm text-gray" style="margin: 0 0 4px 0;">Các môn không đủ điều kiện xếp vào kế hoạch đề xuất theo cấu trúc chương trình đào tạo.</p>
-                        <p class="text-dark" style="font-weight: 600; margin: 0; color: #111827;">Tổng số: <strong id="excludedCoursesCount" style="color: #dc2626; font-size: 16px;">0</strong> môn bị loại</p>
+                        <h4 style="margin: 0 0 4px 0; color: #dc2626; font-size: 1.1rem;">📋 Tóm tắt các học phần bị loại</h4>
+                        <p class="text-sm text-gray" style="margin: 0 0 4px 0;">Các học phần không đủ điều kiện xếp vào kế hoạch đề xuất theo cấu trúc chương trình đào tạo.</p>
+                        <p class="text-dark" style="font-weight: 600; margin: 0; color: #111827;">Tổng số: <strong id="excludedCoursesCount" style="color: #dc2626; font-size: 16px;">0</strong> học phần bị loại</p>
                     </div>
                     <div style="display: flex; gap: 10px; align-items: center;">
                         <button type="button" class="btn-sm btn-outline" onclick="AdvisorWorkspace.toggleExcludedPanel()" style="padding: 6px 14px; font-size: 13px; font-weight: 600; border-radius: 6px; border: 1px solid #2563eb; background: #eff6ff; color: #1e40af; cursor: pointer;">Quay lại bảng đề xuất</button>
@@ -121,8 +121,8 @@
                         <thead>
                             <tr>
                                 <th width="5%" style="text-align: center; vertical-align: middle;">STT</th>
-                                <th width="15%" style="text-align: center; vertical-align: middle;">Mã môn học</th>
-                                <th width="40%" style="vertical-align: middle;">Tên môn học</th>
+                                <th width="15%" style="text-align: center; vertical-align: middle;">Mã học phần</th>
+                                <th width="40%" style="vertical-align: middle;">Tên học phần</th>
                                 <th width="40%" style="vertical-align: middle;">Lý do bị loại</th>
                             </tr>
                         </thead>
@@ -144,7 +144,7 @@
                         <thead>
                             <tr>
                                 <th width="50" class="text-center">Chọn</th>
-                                <th>Mã môn</th>
+                                <th>Mã học phần</th>
                                 <th>Tên học phần</th>
                                 <th>Tín chỉ</th>
                                 <th>Nhóm</th>
@@ -168,7 +168,7 @@
     <div class="custom-modal__backdrop" onclick="AdvisorWorkspace.closePrereqModal()" aria-hidden="true"></div>
     <div class="custom-modal__content">
         <div class="custom-modal__header">
-            <h3 id="prereqModalTitle">🔗 Phân tích chuỗi môn tiên quyết</h3>
+            <h3 id="prereqModalTitle">🔗 Phân tích chuỗi học phần tiên quyết</h3>
             <button type="button" class="btn-close" onclick="AdvisorWorkspace.closePrereqModal()" aria-label="Đóng">✖</button>
         </div>
         <div class="custom-modal__body" id="prereqModalBody">

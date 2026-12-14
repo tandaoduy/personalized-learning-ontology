@@ -86,11 +86,11 @@
 
             <div class="courses-summary">
                 <div class="summary-box">
-                    <h4>Môn đã học: <span id="passedCoursesCount">0 môn</span></h4>
+                    <h4>Học phần đã học: <span id="passedCoursesCount">0 học phần</span></h4>
                     <div class="course-list" id="passedCoursesList"></div>
                 </div>
                 <div class="summary-box">
-                    <h4>Môn chưa đạt: <span id="failedCoursesCount">0 môn</span></h4>
+                    <h4>Học phần chưa đạt: <span id="failedCoursesCount">0 học phần</span></h4>
                     <div class="course-list" id="failedCoursesList"></div>
                 </div>
             </div>
@@ -102,25 +102,25 @@
         </div>
     </section>
 
-    <!-- Danh sách môn đủ điều kiện học -->
+    <!-- Danh sách học phần đủ điều kiện học -->
     <section class="recommendation-action" id="recommendationActionSection" style="display: none;">
-        <h3>Danh sách môn đủ điều kiện học</h3>
+        <h3>Danh sách học phần đủ điều kiện học</h3>
         
         <div id="eligibleLoadingSpinner" style="display: none;" class="loading-spinner">
-            <p>⏳ Đang nạp danh sách môn đủ điều kiện... Vui lòng chờ...</p>
+            <p>⏳ Đang nạp danh sách học phần đủ điều kiện... Vui lòng chờ...</p>
         </div>
 
         <div class="eligible-courses" id="eligibleCoursesSection" style="display: none;">
-            <p class="eligible-hint">Đây là tập môn hợp lệ (đầu vào) sau khi hệ thống kiểm tra điều kiện tiên quyết, kỳ mở, chuyên ngành và các ràng buộc nghiệp vụ.</p>
+            <p class="eligible-hint">Đây là tập học phần hợp lệ (đầu vào) sau khi hệ thống kiểm tra điều kiện tiên quyết, kỳ mở, chuyên ngành và các ràng buộc nghiệp vụ.</p>
             <div class="eligible-summary">
-                <span>Tổng số: </span><strong id="eligibleCoursesCount">0</strong><span> môn</span>
+                <span>Tổng số: </span><strong id="eligibleCoursesCount">0</strong><span> học phần</span>
             </div>
             <table class="courses-table">
                 <thead>
                     <tr>
                         <th>STT</th>
-                        <th>Mã môn học</th>
-                        <th>Tên môn học</th>
+                        <th>Mã học phần</th>
+                        <th>Tên học phần</th>
                         <th>Tín chỉ</th>
                         <th>Trạng thái</th>
                         <th>Lý do</th>
@@ -129,24 +129,24 @@
                 <tbody id="eligibleCoursesList">
                 </tbody>
             </table>
-            <div class="eligible-empty" id="eligibleEmptyState" style="display:none;">Không có môn học nào đủ điều kiện ở kỳ này.</div>
+            <div class="eligible-empty" id="eligibleEmptyState" style="display:none;">Không có học phần nào đủ điều kiện ở kỳ này.</div>
         </div>
 
         <div class="eligible-courses excluded-courses" id="excludedCoursesSection" style="display: none;">
             <p class="eligible-hint">Tóm tắt các nhóm học phần không được đưa vào tập đủ điều kiện sau khi đối chiếu hồ sơ sinh viên với ontology.</p>
             <div class="eligible-summary">
-                <span>Tổng số bị loại: </span><strong id="excludedCoursesCount">0</strong><span> môn</span>
+                <span>Tổng số bị loại: </span><strong id="excludedCoursesCount">0</strong><span> học phần</span>
                 <button type="button" class="btn btn-secondary" id="toggleExcludedCoursesBtn" onclick="toggleExcludedCoursesDetail()" style="margin-left: 16px;">Xem chi tiết kiểm tra</button>
             </div>
             <div class="excluded-summary-grid" id="excludedSummaryGrid"></div>
-            <p class="eligible-hint" id="excludedDetailHint" style="display: none;">Chi tiết bên dưới chỉ hiển thị các trường hợp cần kiểm tra học vụ; các học phần đã học, học phần chuyên ngành chưa xét và môn ngoài phạm vi được gom trong phần tóm tắt.</p>
+            <p class="eligible-hint" id="excludedDetailHint" style="display: none;">Chi tiết bên dưới chỉ hiển thị các trường hợp cần kiểm tra học vụ; các học phần đã học, học phần chuyên ngành chưa xét và học phần ngoài phạm vi được gom trong phần tóm tắt.</p>
             <div id="excludedCoursesDetail" style="display: none;">
                 <table class="courses-table">
                     <thead>
                         <tr>
                             <th>STT</th>
-                            <th>Mã môn học</th>
-                            <th>Tên môn học</th>
+                            <th>Mã học phần</th>
+                            <th>Tên học phần</th>
                             <th>Lý do bị loại</th>
                         </tr>
                     </thead>
@@ -179,7 +179,7 @@
         <div class="results-summary">
             <div class="summary-stat">
                 <div class="stat-value" id="resultTotalCourses">0</div>
-                <div class="stat-label">Số môn gợi ý</div>
+                <div class="stat-label">Số học phần gợi ý</div>
             </div>
             <div class="summary-stat">
                 <div class="stat-value" id="resultTotalCredits">0</div>
@@ -199,8 +199,8 @@
                 <thead>
                     <tr>
                         <th>STT</th>
-                        <th>Mã môn học</th>
-                        <th>Tên môn học</th>
+                        <th>Mã học phần</th>
+                        <th>Tên học phần</th>
                         <th>Tín chỉ</th>
                         <th>Trạng thái</th>
                         <th>Lý do</th>
@@ -212,7 +212,7 @@
         </div>
 
         <div class="algorithm-details" id="algorithmDetailsSection" style="display: none;">
-            <h3>Giải thích cơ chế gợi ý & Lý do chọn môn</h3>
+            <h3>Giải thích cơ chế gợi ý & Lý do chọn học phần</h3>
             <div class="reasons-dashboard-container" style="background: #ffffff; border-radius: 12px; border: 1px solid rgba(0, 0, 0, 0.06); padding: 24px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02);">
                 <div class="reasons-dashboard" id="reasonsDashboardContent"></div>
             </div>

@@ -232,13 +232,13 @@ class StudentDataService:
         course_catalog: Dict[str, Dict[str, Any]],
         default_semester: int = 1,
     ) -> tuple:
-        """Xử lý danh sách môn học từ payload, hỗ trợ nhiều lần học (học lại / cải thiện điểm).
+        """Xử lý danh sách học phần từ payload, hỗ trợ nhiều lần học (học lại / cải thiện điểm).
 
         Trả về:
             Tuple (passed_courses, failed_courses, course_grades, course_statuses,
                    course_grade_specified, total_credits_accumulated, course_attempts)
         """
-        # Nhóm các entry theo mã môn học — giữ thứ tự xuất hiện
+        # Nhóm các entry theo mã học phần — giữ thứ tự xuất hiện
         entries_by_code: Dict[str, List[Dict[str, Any]]] = {}
         for entry in course_entries:
             code = str(entry.get("code", "")).strip().upper()
@@ -259,7 +259,7 @@ class StudentDataService:
         for code, entries in entries_by_code.items():
             course_info = course_catalog.get(code)
             if not course_info:
-                raise ValueError(f"Môn học {code} không tồn tại trong ontology")
+                raise ValueError(f"Học phần {code} không tồn tại trong ontology")
 
             course_credit = self._get_course_credit(course_info)
             course_name = str(course_info.get("name") or code)
@@ -296,11 +296,11 @@ class StudentDataService:
                         grade = float(entry.get("grade", 0))
                     except (TypeError, ValueError) as exc:
                         raise ValueError(
-                            f"Điểm của môn {code} (lần {attempt_num}) không hợp lệ"
+                            f"Điểm của học phần {code} (lần {attempt_num}) không hợp lệ"
                         ) from exc
                     if grade < 0 or grade > 10:
                         raise ValueError(
-                            f"Điểm của môn {code} (lần {attempt_num}) phải trong khoảng 0-10"
+                            f"Điểm của học phần {code} (lần {attempt_num}) phải trong khoảng 0-10"
                         )
                     is_pass = grade >= 5
                     # Trạng thái đạt/chưa đạt luôn nhất quán với điểm số.
@@ -328,7 +328,7 @@ class StudentDataService:
                     academic_year=str(entry.get("academic_year", entry.get("academicYear", ""))).strip(),
                 ))
 
-            # Xác định tình trạng cuối cùng của môn học (dựa trên tất cả các lần học)
+            # Xác định tình trạng cuối cùng của học phần (dựa trên tất cả các lần học)
             if has_passed:
                 passed_courses.append(code)
                 gpa_grade = best_grade_for_gpa if best_grade_for_gpa is not None else latest_grade
@@ -667,7 +667,7 @@ class StudentDataService:
         # Đọc course_attempts nếu có; nếu không, dựng từ course_grades (tương thích ngược)
         attempts_raw = get_val(["course_attempts"]) or []
         course_attempts: List[CourseAttempt] = []
-        grades_raw = get_val(["course_grades", "điểm từng môn", "diem tung mon", []])
+        grades_raw = get_val(["course_grades", "điểm từng học phần", "diem tung mon", []])
         
         if isinstance(attempts_raw, list) and attempts_raw:
             for item in attempts_raw:
@@ -695,8 +695,8 @@ class StudentDataService:
             for item in grades_raw:
                 if not isinstance(item, dict):
                     continue
-                a_code = str(item.get("course_code", item.get("mã môn học",
-                    item.get(self._legacy_mojibake("mã môn học"), "")))).strip().upper()
+                a_code = str(item.get("course_code", item.get("mã học phần",
+                    item.get(self._legacy_mojibake("mã học phần"), "")))).strip().upper()
                 if not a_code:
                     continue
                 try:
@@ -757,7 +757,7 @@ class StudentDataService:
             if has_passed:
                 passed_courses.add(code)
                 course_grades[code] = best_grade if best_grade is not None else latest_grade
-                # Trạng thái của môn tính là trạng thái của lần học đạt cuối cùng hoặc "Đạt"
+                # Trạng thái của học phần tính là trạng thái của lần học đạt cuối cùng hoặc "Đạt"
                 course_statuses[code] = latest_status if latest_status in ("Đạt", "Miễn", "Không tính điểm") else "Đạt"
                 course_grade_specified[code] = best_specified
             else:
@@ -799,7 +799,7 @@ class StudentDataService:
         return f"{start_year}-{start_year + 1}"
 
     def _parse_course_list(self, data: Any) -> Set[str]:
-        """Phân tích danh sách mã môn học từ dạng từ điển hoặc danh sách."""
+        """Phân tích danh sách mã học phần từ dạng từ điển hoặc danh sách."""
         courses: Set[str] = set()
 
         if isinstance(data, dict):
@@ -809,7 +809,7 @@ class StudentDataService:
         elif isinstance(data, list):
             for item in data:
                 if isinstance(item, dict):
-                    code = item.get("course_code", item.get("mã môn học", item.get(self._legacy_mojibake("mã môn học"), "")))
+                    code = item.get("course_code", item.get("mã học phần", item.get(self._legacy_mojibake("mã học phần"), "")))
                 elif isinstance(item, str):
                     code = item
                 else:
@@ -830,7 +830,7 @@ class StudentDataService:
             if not isinstance(item, dict):
                 continue
 
-            code = item.get("course_code", item.get("mã môn học", item.get(self._legacy_mojibake("mã môn học"), "")))
+            code = item.get("course_code", item.get("mã học phần", item.get(self._legacy_mojibake("mã học phần"), "")))
             grade = item.get("grade", item.get("điểm", item.get(self._legacy_mojibake("điểm"), 0)))
             if code and str(code).strip():
                 try:

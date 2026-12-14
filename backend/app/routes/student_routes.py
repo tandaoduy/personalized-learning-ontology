@@ -219,7 +219,7 @@ def update_student(student_id: str):
 
 @bp.route("/courses", methods=["GET"])
 def list_courses():
-    """Trả về danh mục môn học trích xuất từ ontology."""
+    """Trả về danh mục học phần trích xuất từ ontology."""
     try:
         engine = current_app.recommendation_engine
         if engine is None:
@@ -232,7 +232,7 @@ def list_courses():
             _get_course_catalog(engine).values(),
             key=lambda item: (item["code"], item["name"])
         )
-        current_app.logger.info("Đã yêu cầu danh mục môn học: %s môn", len(catalog))
+        current_app.logger.info("Đã yêu cầu danh mục học phần: %s học phần", len(catalog))
 
         return jsonify({
             "success": True,
@@ -240,7 +240,7 @@ def list_courses():
             "total": len(catalog),
         })
     except Exception as exc:
-        current_app.logger.exception("Không thể lấy danh mục môn học")
+        current_app.logger.exception("Không thể lấy danh mục học phần")
         return jsonify({
             "success": False,
             "error": "Không thể xử lý yêu cầu lúc này.",

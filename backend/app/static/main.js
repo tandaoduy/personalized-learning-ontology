@@ -154,7 +154,7 @@ async function onStudentSelected() {
                 eligibleSection.style.display = 'none';
             }
 
-            // Tải tự động danh sách môn đủ điều kiện học
+            // Tải tự động danh sách học phần đủ điều kiện học
             fetchEligibleCourses(studentId);
         } else {
             showError('Không thể tải thông tin sinh viên');
@@ -181,9 +181,9 @@ function displayStudentProfile(student) {
     document.getElementById('profileAcademicClass').textContent = student.academic_class || 'Chưa xếp lớp';
     document.getElementById('profileYearAdmitted').textContent = student.year_admitted;
 
-    // Hiển thị môn đã học
+    // Hiển thị học phần đã học
     const passedCourses = student.passed_courses || [];
-    document.getElementById('passedCoursesCount').textContent = `${passedCourses.length} môn`;
+    document.getElementById('passedCoursesCount').textContent = `${passedCourses.length} học phần`;
     const passedList = document.getElementById('passedCoursesList');
     passedList.innerHTML = '';
     passedCourses.forEach(course => {
@@ -193,9 +193,9 @@ function displayStudentProfile(student) {
         passedList.appendChild(badge);
     });
 
-    // Hiển thị môn chưa đạt
+    // Hiển thị học phần chưa đạt
     const failedCourses = student.failed_courses || [];
-    document.getElementById('failedCoursesCount').textContent = `${failedCourses.length} môn`;
+    document.getElementById('failedCoursesCount').textContent = `${failedCourses.length} học phần`;
     const failedList = document.getElementById('failedCoursesList');
     failedList.innerHTML = '';
     failedCourses.forEach(course => {
@@ -206,7 +206,7 @@ function displayStudentProfile(student) {
     });
 }
 
-// ========== TẢI DANH SÁCH MÔN ĐỦ ĐIỀU KIỆN =========
+// ========== TẢI DANH SÁCH HỌC PHẦN ĐỦ ĐIỀU KIỆN =========
 async function fetchEligibleCourses(studentId) {
     const eligibleSpinner = document.getElementById('eligibleLoadingSpinner');
     const eligibleSection = document.getElementById('eligibleCoursesSection');
@@ -245,11 +245,11 @@ async function fetchEligibleCourses(studentId) {
                 saveState();
             }
         } else {
-            showError(data.error || 'Lỗi tải danh sách môn đủ điều kiện', 'error');
+            showError(data.error || 'Lỗi tải danh sách học phần đủ điều kiện', 'error');
         }
     } catch (error) {
         if (eligibleSpinner) eligibleSpinner.style.display = 'none';
-        showError('Lỗi tải danh sách môn đủ điều kiện: ' + error, 'error');
+        showError('Lỗi tải danh sách học phần đủ điều kiện: ' + error, 'error');
         console.error('Lỗi:', error);
     }
 }
@@ -284,7 +284,7 @@ async function generateRecommendation() {
 
 // ========== BƯỚC 4: HIỂN THỊ KẾT QUẢ GỢI Ý ==========
 function displayRecommendationResults(data) {
-    // Hiển thị danh sách môn đủ điều kiện học ngay dưới nút "Tạo kế hoạch học tập"
+    // Hiển thị danh sách học phần đủ điều kiện học ngay dưới nút "Tạo kế hoạch học tập"
     displayEligibleCourses(data.eligible_courses || []);
 
     // Cập nhật thống kê tóm tắt
@@ -295,7 +295,7 @@ function displayRecommendationResults(data) {
     // Tính học kỳ tiếp theo từ dữ liệu sinh viên
     document.getElementById('resultNextSemester').textContent = data.next_semester || '-';
 
-    // Hiển thị bảng môn học - dùng đúng tbody ID
+    // Hiển thị bảng học phần - dùng đúng tbody ID
     const tableBody = document.getElementById('recommendedCoursesList');
     if (tableBody) {
         tableBody.innerHTML = '';
@@ -336,7 +336,7 @@ function renderAlgorithmExplanation(result) {
     const dashboard = document.getElementById('reasonsDashboardContent');
     if (dashboard && result && Array.isArray(result.recommended_courses)) {
         if (result.recommended_courses.length === 0) {
-            dashboard.innerHTML = '<div class="no-courses-warning">Không có môn học đề xuất nào.</div>';
+            dashboard.innerHTML = '<div class="no-courses-warning">Không có học phần đề xuất nào.</div>';
         } else {
             dashboard.innerHTML = result.recommended_courses.map(course => {
                 const recSem = course.recommended_semester;
@@ -350,7 +350,7 @@ function renderAlgorithmExplanation(result) {
 
                 if (course.is_retake) {
                     statusBadge = '<span class="badge badge-danger">Học lại</span>';
-                    extraReasons.push('học lại (môn chưa đạt)');
+                    extraReasons.push('học lại (học phần chưa đạt)');
                 } else if (isSpecElective && !isRequired) {
                     statusBadge = '<span class="badge badge-primary">Tự chọn chuyên ngành</span>';
                 } else if (recSem && recSem < 99) {
@@ -365,7 +365,7 @@ function renderAlgorithmExplanation(result) {
                         extraReasons.push('đúng học kỳ khuyến nghị');
                     }
                 } else {
-                    statusBadge = '<span class="badge badge-secondary">Tự do / Môn chung</span>';
+                    statusBadge = '<span class="badge badge-secondary">Tự do / Học phần chung</span>';
                 }
 
                 // Hợp nhất lý do nguyên bản từ backend và lý do chi tiết học vượt/học lại/học trễ

@@ -30,8 +30,8 @@ def generate_candidates(context: ToolCallContext, request: PlanningRequest, stud
             rng = random.Random(seed + offset)
             # Legacy ranking adds noise in place; isolate each attempt.
             ranked = engine._random_select_electives(deepcopy(eligible), engine.elective_quotas, goal, rng, seed + offset)
-            # Đúng tiến độ: lấy đủ mọi học phần đến kỳ theo khung CTĐT và môn học lại (chỉ chặn bởi trần tín chỉ
-            # của quy chế; vượt trần thì môn học lại giữ trước nhờ mức ưu tiên). Tăng tốc: theo số tín chỉ mục tiêu.
+            # Đúng tiến độ: lấy đủ mọi học phần đến kỳ theo khung CTĐT và học phần lại (chỉ chặn bởi trần tín chỉ
+            # của quy chế; vượt trần thì học phần lại giữ trước nhờ mức ưu tiên). Tăng tốc: theo số tín chỉ mục tiêu.
             credit_cap = None if request.goal == "on_time" else request.target_credits
             selected, _ = engine._beam_search_optimize(
                 profile, ranked[:24], completed_counts, goal, rng, passed,

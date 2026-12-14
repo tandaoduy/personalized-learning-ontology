@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 
-{% block title %}Chi tiết danh sách môn{% endblock %}
+{% block title %}Chi tiết danh sách học phần{% endblock %}
 
 {% block content %}
 <div class="course-history-page">
     <div class="course-history-header">
-        <h2>Chi tiết danh sách môn</h2>
+        <h2>Chi tiết danh sách học phần</h2>
         <div style="display: flex; gap: 10px;">
             {% if student %}
             <a href="/students/{{ student.student_id }}/edit" class="btn btn-primary">Chỉnh sửa</a>
@@ -72,19 +72,19 @@
         <section class="ch-section">
             <div class="ch-section-head">
                 <div>
-                    <h3>Danh sách môn</h3>
+                    <h3>Danh sách học phần</h3>
                     <p class="ch-muted">Đạt: {{ passed_rows | length }} | Chưa đạt: {{ failed_rows | length }} | Tổng: {{ total_rows }}</p>
                 </div>
             </div>
 
             {% if paged_rows and (paged_rows | length) > 0 %}
-                <div class="ch-table-wrap" role="region" aria-label="Bảng danh sách môn" tabindex="0">
+                <div class="ch-table-wrap" role="region" aria-label="Bảng danh sách học phần" tabindex="0">
                     <table class="ch-table" data-pagination="off">
                         <thead>
                             <tr>
                                 <th class="ch-col-stt">STT</th>
-                                <th class="ch-col-code">Mã môn học</th>
-                                <th>Tên môn học</th>
+                                <th class="ch-col-code">Mã học phần</th>
+                                <th>Tên học phần</th>
                                 <th class="ch-col-credit">Số tín chỉ</th>
                                 <th class="ch-col-attempt">Lần</th>
                                 <th class="ch-col-grade">Điểm số</th>
@@ -129,7 +129,7 @@
 
                 <div class="ch-pagination" role="navigation" aria-label="Phân trang">
                     <div class="ch-pagination-info">
-                        Hiển thị {{ display_from }} đến {{ display_to }} của {{ total_rows }} môn học
+                        Hiển thị {{ display_from }} đến {{ display_to }} của {{ total_rows }} học phần
                     </div>
 
                     <div class="ch-pagination-controls">
@@ -172,7 +172,7 @@
                     </div>
                 </div>
             {% else %}
-                <div class="ch-empty" role="status" aria-label="Không có dữ liệu môn học">
+                <div class="ch-empty" role="status" aria-label="Không có dữ liệu học phần">
                     <div class="ch-empty-icon" aria-hidden="true">
                         <svg width="46" height="46" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
                             <path d="M18 14h20l8 8v28a6 6 0 0 1-6 6H18a6 6 0 0 1-6-6V20a6 6 0 0 1 6-6Z" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
@@ -183,7 +183,7 @@
                     </div>
                     <div class="ch-empty-body">
                         <div class="ch-empty-title">Chưa có dữ liệu</div>
-                        <div class="ch-empty-sub">Danh sách môn hiện đang trống.</div>
+                        <div class="ch-empty-sub">Danh sách học phần hiện đang trống.</div>
                     </div>
                 </div>
             {% endif %}

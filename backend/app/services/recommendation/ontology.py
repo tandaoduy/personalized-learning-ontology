@@ -35,7 +35,7 @@ class OntologyMixin:
     """Internal extraction boundary, not an independent Agent capability."""
 
     def _load_ontology(self):
-        """Nạp RDF ontology và trích xuất dữ liệu môn học"""
+        """Nạp RDF ontology và trích xuất dữ liệu học phần"""
         import os
         from pathlib import Path
         from urllib.request import pathname2url
@@ -152,7 +152,7 @@ class OntologyMixin:
                         self.major_specializations_map[major_name_str].append(str(spec_name).strip())
                 self.major_specializations_map[major_name_str].sort()
 
-        # Trích xuất thông tin môn học
+        # Trích xuất thông tin học phần
         for course in self.graph.subjects(PROP_courseCode, None):
             code_val_node = self.graph.value(course, PROP_courseCode)
             if code_val_node is None:
@@ -162,7 +162,7 @@ class OntologyMixin:
             if not code:
                 continue
 
-            # Tên môn
+            # Tên học phần
             name_val = self.graph.value(course, PROP_courseName)
             name = str(name_val) if name_val is not None else code
 
@@ -244,7 +244,7 @@ class OntologyMixin:
                 except Exception:
                     credits = 0
 
-            # Loại môn
+            # Loại học phần
             is_general_education = any(
                 str(t).endswith('#GeneralEducationCourse')
                 for t in self.graph.objects(course, RDF.type)
@@ -306,20 +306,20 @@ class OntologyMixin:
                 'archived': str(self.graph.value(course, URIRef(BASE_URI + "isArchived")) or "false").lower() == "true",
             }
 
-        # Gộp môn tương đương: loại bỏ mã phụ, chỉ giữ mã chính
+        # Gộp học phần tương đương: loại bỏ mã phụ, chỉ giữ mã chính
         for alias, canonical in EQUIVALENT_COURSES.items():
             if alias in self.course_data and canonical in self.course_data:
-                # Loại bỏ mã phụ khỏi danh sách môn
+                # Loại bỏ mã phụ khỏi danh sách học phần
                 del self.course_data[alias]
                 self.logger.info(
-                    "Đã gộp môn tương đương: %s -> %s", alias, canonical
+                    "Đã gộp học phần tương đương: %s -> %s", alias, canonical
                 )
             elif alias in self.course_data and canonical not in self.course_data:
                 # Nếu chỉ có mã phụ, đổi tên thành mã chính
                 self.course_data[canonical] = self.course_data.pop(alias)
                 self.course_data[canonical]['name'] = f"{self.course_data[canonical]['name']}"
                 self.logger.info(
-                    "Đã đổi tên môn tương đương: %s -> %s", alias, canonical
+                    "Đã đổi tên học phần tương đương: %s -> %s", alias, canonical
                 )
 
         # Cập nhật prereqs: thay mã phụ bằng mã chính
@@ -355,21 +355,21 @@ class OntologyMixin:
                     merged_prereqs.append(prereq)
             self.course_data[code]['prereqs'] = merged_prereqs
 
-        # --- Cách 2: Gán nhãn is_it_program cho từng môn dựa trên majors từ RDF ---
-        # Môn không gắn ngành nào (môn chung, đại cương) → is_it_program = True
-        # Môn gắn ngành khác CNTT (ví dụ MAE - Cơ Khí) → is_it_program = False
+        # --- Cách 2: Gán nhãn is_it_program cho từng học phần dựa trên majors từ RDF ---
+        # Học phần không gắn ngành nào (học phần chung, đại cương) → is_it_program = True
+        # Học phần gắn ngành khác CNTT (ví dụ MAE - Cơ Khí) → is_it_program = False
         # course_data vẫn GIỮ NGUYÊN toàn bộ môn (để validate khi nhập sinh viên),
         # chỉ dùng flag này để lọc trong bước GỢI Ý (_get_valid_courses).
         IT_MAJOR_NORMALIZED = self._normalize_text("Công Nghệ Thông Tin")
         for code, info in self.course_data.items():
             majors = info.get('majors', [])
             if not majors:
-                info['is_it_program'] = True   # môn chung/đại cương, không gắn ngành
+                info['is_it_program'] = True   # học phần chung/đại cương, không gắn ngành
             else:
                 normalized_majors = [self._normalize_text(m) for m in majors]
                 info['is_it_program'] = IT_MAJOR_NORMALIZED in normalized_majors
 
-        # Tính toán danh sách môn phụ thuộc
+        # Tính toán danh sách học phần phụ thuộc
         self.dependents_map = {code: [] for code in self.course_data.keys()}
         for code, cinfo in self.course_data.items():
             for pr in cinfo.get('prereqs', []):
@@ -377,13 +377,13 @@ class OntologyMixin:
                     self.dependents_map[pr].append(code)
 
         self.logger.info(
-            "Đã nạp ontology: %s môn học, %s chuyên ngành",
+            "Đã nạp ontology: %s học phần, %s chuyên ngành",
             len(self.course_data),
             len(self.specializations_map),
         )
 
     def _categorize_elective(self, code: str, info: Dict[str, Any]) -> Optional[str]:
-        """Phân loại môn tự chọn"""
+        """Phân loại học phần tự chọn"""
         is_elec = info.get('is_elective_major') or info.get('is_elective_specialization')
         if not is_elec:
             return None
@@ -403,7 +403,7 @@ class OntologyMixin:
         visited: Optional[Set[str]] = None,
     ) -> Dict[str, Any]:
         """
-        Trả về cây tiên quyết nhiều tầng của một môn học.
+        Trả về cây tiên quyết nhiều tầng của một học phần.
         """
         code = self._normalize_course_code(course_code)
         if visited is None:
@@ -454,7 +454,7 @@ class OntologyMixin:
 
     def get_full_dependency_order(self, course_code: str, program: Optional[Dict[str, Any]] = None) -> List[str]:
         """
-        Trả về thứ tự học các môn bao gồm CẢ tổ tiên (tiên quyết) và con cháu (bị phụ thuộc),
+        Trả về thứ tự học các học phần bao gồm CẢ tổ tiên (tiên quyết) và con cháu (bị phụ thuộc),
         sắp xếp theo topological order.
         """
         code = self._normalize_course_code(course_code)
@@ -489,7 +489,7 @@ class OntologyMixin:
             if curr not in related or curr in visited:
                 return
             if curr in processing:
-                self.logger.warning(f"Phát hiện vòng lặp trong chuỗi tiên quyết tại môn {curr}")
+                self.logger.warning(f"Phát hiện vòng lặp trong chuỗi tiên quyết tại học phần {curr}")
                 return
 
             processing.add(curr)
@@ -500,7 +500,7 @@ class OntologyMixin:
             visited.add(curr)
             ordered.append(curr)
 
-        # Chạy DFS cho tất cả các môn trong tập related
+        # Chạy DFS cho tất cả các học phần trong tập related
         for c in related:
             if c not in visited:
                 dfs(c)
@@ -543,7 +543,7 @@ class OntologyMixin:
                     critical_course = code
             else:
                 status = "locked"
-                message = "Chưa đủ điều kiện (Thiếu môn tiên quyết)"
+                message = "Chưa đủ điều kiện (Thiếu học phần tiên quyết)"
 
             # Check if this course is a descendant of the target_course
             # To do that simply, if it's after target_course in topological sort and not target, it's likely a descendant.

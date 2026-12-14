@@ -4,8 +4,8 @@ Khung gồm các phần của khối kiến thức (I.1…II.3; II.2 có phần 
 từng chuyên ngành). Mỗi phần có học phần bắt buộc và có thể có nhóm tự chọn "tích lũy đủ X"
 (X theo tín chỉ, hoặc theo số học phần như GDTC), học rải qua nhiều học kỳ.
 Bắt buộc/tự chọn và học kỳ khuyến nghị là thuộc tính của cặp (CTĐT, học phần), đọc từ ontology.
-Tiên quyết/song hành cũng có thể được ghi đè cho riêng CTĐT (nút ProgramCourse): môn X có thể cần
-tiên quyết ở CTĐT A nhưng không cần ở CTĐT B. Môn không có ghi đè dùng quan hệ chung trong danh mục.
+Tiên quyết/song hành cũng có thể được ghi đè cho riêng CTĐT (nút ProgramCourse): học phần X có thể cần
+tiên quyết ở CTĐT A nhưng không cần ở CTĐT B. Học phần không có ghi đè dùng quan hệ chung trong danh mục.
 Sinh viên thuộc CTĐT chưa có khung riêng giữ nguyên hành vi cũ (trả về None).
 """
 from __future__ import annotations
@@ -256,7 +256,7 @@ class ProgramCurriculumMixin:
 
     @staticmethod
     def _program_entry_semester(program: Dict[str, Any], entry: Dict[str, Any]) -> int:
-        """Môn trong nhóm tự chọn được xét từ học kỳ sớm nhất của nhóm, không bị khóa vào một kỳ."""
+        """Học phần trong nhóm tự chọn được xét từ học kỳ sớm nhất của nhóm, không bị khóa vào một kỳ."""
         if entry.get("group") and entry["group"] in program["groups"]:
             return program["groups"][entry["group"]]["start_semester"]
         return entry["semester"]

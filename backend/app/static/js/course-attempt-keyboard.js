@@ -1,10 +1,10 @@
 /*
- * Điều khiển bàn phím cho hộp thoại "Thêm môn học" (hồ sơ sinh viên + cố vấn sửa sinh viên).
+ * Điều khiển bàn phím cho hộp thoại "Thêm học phần" (hồ sơ sinh viên + cố vấn sửa sinh viên).
  *
- *  Học kỳ        Enter → sang ô Tìm môn học
- *  Tìm môn học   ↑/↓ chọn môn trong danh sách, Enter → sang ô Điểm (hoặc thêm ngay nếu trạng thái không cần điểm)
- *  Môn học       Enter → sang ô Điểm
- *  Điểm          Enter → thêm và nhập môn tiếp; ↑ quay về Tìm môn; ↓ sang Trạng thái
+ *  Học kỳ        Enter → sang ô Tìm học phần
+ *  Tìm học phần   ↑/↓ chọn học phần trong danh sách, Enter → sang ô Điểm (hoặc thêm ngay nếu trạng thái không cần điểm)
+ *  Học phần       Enter → sang ô Điểm
+ *  Điểm          Enter → thêm và nhập môn tiếp; ↑ quay về Tìm học phần; ↓ sang Trạng thái
  *  Trạng thái    ←/→ đổi trạng thái (mặc định của trình duyệt), Enter → thêm và nhập môn tiếp
  *  Esc           đóng hộp thoại (mặc định của <dialog>)
  */

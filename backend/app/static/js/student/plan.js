@@ -45,14 +45,14 @@ document.addEventListener("DOMContentLoaded", () => {
     const RULE_LABELS = {
         course_existence: "Tồn tại trong CTĐT",
         catalog_credit_match: "Khớp tín chỉ",
-        duplicate_course: "Không trùng môn",
-        completed_course_retake: "Không học lại môn đã đạt",
+        duplicate_course: "Không trùng học phần",
+        completed_course_retake: "Không học lại học phần đã đạt",
         credit_limit: "Giới hạn tín chỉ",
         prerequisite: "Tiên quyết",
         corequisite: "Song hành",
         curriculum_membership: "Thuộc chương trình",
         prior_study: "Học trước",
-        semester_offering: "Kỳ mở môn",
+        semester_offering: "Kỳ mở học phần",
         elective_quota: "Hạn mức tự chọn",
     };
 
@@ -101,12 +101,12 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!dueCount) { creditHint.textContent = limit; return; }
         if (value < dueCredits) {
             creditHint.classList.add("is-warning");
-            creditHint.textContent = `Thấp hơn ${dueCredits} TC của ${dueCount} môn bắt buộc đến hạn, Agent sẽ phải bỏ bớt môn.`;
+            creditHint.textContent = `Thấp hơn ${dueCredits} TC của ${dueCount} học phần bắt buộc đến hạn, Agent sẽ phải bỏ bớt học phần.`;
         } else if (dueCredits > CREDIT_MAX) {
             creditHint.classList.add("is-warning");
-            creditHint.textContent = `${dueCount} môn bắt buộc đến hạn cần ${dueCredits} TC, vượt mức tối đa ${CREDIT_MAX} TC.`;
+            creditHint.textContent = `${dueCount} học phần bắt buộc đến hạn cần ${dueCredits} TC, vượt mức tối đa ${CREDIT_MAX} TC.`;
         } else {
-            creditHint.textContent = `Đủ cho ${dueCount} môn bắt buộc đến hạn (${dueCredits} TC) · tối đa ${CREDIT_MAX} TC`;
+            creditHint.textContent = `Đủ cho ${dueCount} học phần bắt buộc đến hạn (${dueCredits} TC) · tối đa ${CREDIT_MAX} TC`;
         }
     }
 
@@ -271,7 +271,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const hint = document.getElementById("planOptionsHint");
         if (hint) {
             hint.textContent = common.length
-                ? `${currentPlans.length} phương án đã qua kiểm định, có chung ${common.length} môn và chỉ khác nhau ở các môn bên dưới.`
+                ? `${currentPlans.length} phương án đã qua kiểm định, có chung ${common.length} học phần và chỉ khác nhau ở các học phần bên dưới.`
                 : `${currentPlans.length} phương án đã qua kiểm định. Nhấn vào thẻ để xem chi tiết.`;
         }
         grid.innerHTML = currentPlans.map((plan, i) => {
@@ -280,7 +280,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const ownCredits = own.reduce((sum, c) => sum + (Number(c.credits) || 0), 0);
             const diffHtml = own.length ? `
                     <span class="plan-option__diff">
-                        <span class="plan-option__diff-title">Môn riêng của phương án · ${own.length} môn, ${ownCredits} TC</span>
+                        <span class="plan-option__diff-title">Học phần riêng của phương án · ${own.length} học phần, ${ownCredits} TC</span>
                         ${own.map(c => `<span class="plan-option__diff-item"><b>${escapeHtml(c.code)}</b> ${escapeHtml(c.name || "")}<em>${c.credits} TC</em></span>`).join("")}
                     </span>` : `<span class="plan-option__diff plan-option__diff--same">Giống hệt các phương án còn lại</span>`;
             const risk = plan.risk_level || "medium";
@@ -294,7 +294,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     </span>
                     <span class="plan-option__stats">
                         <span><strong>${plan.total_recommended_credits || 0}</strong> TC</span>
-                        <span><strong>${plan.total_recommended_count ?? (plan.recommended_courses || []).length}</strong> môn</span>
+                        <span><strong>${plan.total_recommended_count ?? (plan.recommended_courses || []).length}</strong> học phần</span>
                     </span>
                     ${diffHtml}
                     <span class="plan-option__foot">
@@ -695,7 +695,7 @@ document.addEventListener("DOMContentLoaded", () => {
     function formatReasonSentence(reasons) {
         if (!reasons || reasons.length === 0) return "-";
         let text = reasons.join(", ");
-        text = text.replace(/môn/gi, "học phần");
+        text = text.replace(/học phần/gi, "học phần");
         text = text.charAt(0).toUpperCase() + text.slice(1);
         if (!text.endsWith('.')) {
             text += '.';
@@ -717,7 +717,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const PRIORITY_TIER_LABELS = {
         retake: "Nhóm học lại",
-        unlock_chain: "Nhóm mở khóa chuỗi môn",
+        unlock_chain: "Nhóm mở khóa chuỗi học phần",
         mandatory_overdue: "Bắt buộc, đã trễ kỳ",
         mandatory_on_time: "Bắt buộc, đúng kỳ",
         mandatory_ahead: "Bắt buộc, học trước",
@@ -735,7 +735,7 @@ document.addEventListener("DOMContentLoaded", () => {
     function priorityScoreHtml(course) {
         const score = courseScore(course);
         if (score === null) return "";
-        return `<div class="exp-score" title="Điểm engine dùng để xếp thứ tự ưu tiên chọn môn"><span class="exp-score-label">Điểm ưu tiên</span><strong>${fmtScore(score)}</strong></div>`;
+        return `<div class="exp-score" title="Điểm engine dùng để xếp thứ tự ưu tiên chọn học phần"><span class="exp-score-label">Điểm ưu tiên</span><strong>${fmtScore(score)}</strong></div>`;
     }
 
     // Breakdown of the engine's priority score (tier + debt + link + delay + semester).
@@ -745,9 +745,9 @@ document.addEventListener("DOMContentLoaded", () => {
         const parts = [];
         if (c.tier) parts.push([PRIORITY_TIER_LABELS[course.priority_tier] || "Nhóm ưu tiên", c.tier, "tier"]);
         else if (course.priority_tier) parts.push([PRIORITY_TIER_LABELS[course.priority_tier] || "Nhóm ưu tiên", 0, "tier"]);
-        if (c.debt) parts.push(["Môn nợ", c.debt]);
+        if (c.debt) parts.push(["Học phần nợ", c.debt]);
         if (c.delay) parts.push(["Trễ kỳ khuyến nghị", c.delay]);
-        if (c.link) parts.push(["Mở khóa môn sau", c.link]);
+        if (c.link) parts.push(["Mở khóa học phần sau", c.link]);
         if (c.semester) parts.push([c.semester >= 500 ? "Mở đúng học kỳ" : "Mở cả hai học kỳ", c.semester]);
         if (!parts.length) return "";
         return `<ul class="exp-priority" aria-label="Thành phần điểm ưu tiên">${parts.map(([label, value, kind]) =>
@@ -755,16 +755,18 @@ document.addEventListener("DOMContentLoaded", () => {
         ).join("")}</ul>`;
     }
 
-    function courseRowHtml(course, index, nextSem, planned) {
+    function courseRowHtml(course, index, nextSem, kind) {
         const reasonsText = course.reason_text || formatReasonSentence(course.reasons);
-        const tag = planned
+        const tag = kind === "planned"
             ? `<span class="course-tag course-tag--planned">Được gợi ý</span>`
-            : `<span class="course-tag">Có thể thay</span>`;
+            : kind === "ahead"
+                ? `<span class="course-tag">Học vượt</span>`
+                : `<span class="course-tag">Có thể thay</span>`;
         return `
             <td style="text-align: center; vertical-align: middle;">${index}</td>
             <td class="font-bold" style="text-align: center; vertical-align: middle;">
                 ${escapeHtml(course.code)}
-                <button class="no-print" onclick="window.openPrerequisiteModal('${escapeHtml(course.code)}')" style="border:none; background:none; cursor:pointer; color:#3b82f6; margin-left:4px;" title="Xem chuỗi môn học">🔗</button>
+                <button class="no-print" onclick="window.openPrerequisiteModal('${escapeHtml(course.code)}')" style="border:none; background:none; cursor:pointer; color:#3b82f6; margin-left:4px;" title="Xem chuỗi học phần">🔗</button>
             </td>
             <td style="vertical-align: middle;"><div class="course-name">${escapeHtml(course.name)}</div>${tag}</td>
             <td style="text-align: center; vertical-align: middle;">${course.credits}</td>
@@ -779,32 +781,34 @@ document.addEventListener("DOMContentLoaded", () => {
         const table = document.getElementById("courseTable");
         if (!tbody) return;
         const plannedCodes = new Set(planned.map(c => c.code));
-        const others = eligible.filter(c => !plannedCodes.has(c.code));
+        const rest = eligible.filter(c => !plannedCodes.has(c.code));
+        // Chỉ được thay khi cùng nhóm học phần và cùng học kỳ khuyến nghị với một học phần trong phương án;
+        // học phần đủ điều kiện nhưng khác học kỳ khuyến nghị (xếp sau) thuộc diện học vượt.
+        const slotKey = c => `${c.group_key || ""}|${c.recommended_semester ?? ""}`;
+        const plannedSlots = new Set(planned.map(slotKey));
+        const others = rest.filter(c => plannedSlots.has(slotKey(c)));
+        const ahead = rest.filter(c => !plannedSlots.has(slotKey(c)) && nextSem && c.recommended_semester > nextSem);
         const plannedCredits = planned.reduce((sum, c) => sum + (Number(c.credits) || 0), 0);
         const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
         set("courseFilterPlannedCount", planned.length);
         set("courseFilterOtherCount", others.length);
+        set("courseFilterAheadCount", ahead.length);
         set("courseTableSummary", planned.length
-            ? `Phương án đang chọn gồm ${planned.length} môn · ${plannedCredits} tín chỉ. ${others.length ? `Còn ${others.length} môn đủ điều kiện khác có thể thay thế.` : "Không còn môn đủ điều kiện nào khác."}`
-            : "Chưa có môn nào trong phương án.");
+            ? `Phương án đang chọn gồm ${planned.length} học phần · ${plannedCredits} tín chỉ. ${others.length ? `Còn ${others.length} học phần cùng nhóm và cùng học kỳ khuyến nghị có thể thay thế.` : "Không có học phần nào cùng nhóm và cùng học kỳ khuyến nghị để thay thế."}${ahead.length ? ` Có ${ahead.length} học phần mở sớm hơn khuyến nghị (học vượt).` : ""}`
+            : "Chưa có học phần nào trong phương án.");
 
         tbody.innerHTML = "";
-        const add = (course, i, isPlanned) => {
+        const add = (course, i, kind) => {
             const tr = document.createElement("tr");
-            tr.className = isPlanned ? "course-row course-row--planned" : "course-row course-row--other";
-            tr.innerHTML = courseRowHtml(course, i, nextSem, isPlanned);
+            tr.className = `course-row course-row--${kind === "planned" ? "planned" : kind === "ahead" ? "ahead" : "other"}`;
+            tr.innerHTML = courseRowHtml(course, i, nextSem, kind);
             tbody.appendChild(tr);
         };
-        planned.forEach((c, i) => add(c, i + 1, true));
-        if (others.length) {
-            const sep = document.createElement("tr");
-            sep.className = "course-row-sep no-print";
-            sep.innerHTML = `<td colspan="6">Môn đủ điều kiện khác (chưa xếp vào phương án)</td>`;
-            tbody.appendChild(sep);
-            others.forEach((c, i) => add(c, i + 1, false));
-        }
-        if (!planned.length && !others.length) {
-            tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted">Không có môn học nào đủ điều kiện đăng ký trong lúc này.</td></tr>`;
+        planned.forEach((c, i) => add(c, i + 1, "planned"));
+        others.forEach((c, i) => add(c, i + 1, "other"));
+        ahead.forEach((c, i) => add(c, i + 1, "ahead"));
+        if (!planned.length && !others.length && !ahead.length) {
+            tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted">Không có học phần nào đủ điều kiện đăng ký trong lúc này.</td></tr>`;
         }
         if (table && !table.dataset.filter) table.dataset.filter = "planned";
     }
@@ -829,7 +833,7 @@ document.addEventListener("DOMContentLoaded", () => {
             if (scoreA !== scoreB) {
                 return scoreB - scoreA; // Giảm dần
             }
-            // Nếu cùng độ ưu tiên, sắp xếp theo mã môn
+            // Nếu cùng độ ưu tiên, sắp xếp theo mã học phần
             return (a.code || "").localeCompare(b.code || "");
         });
     }
@@ -852,7 +856,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const ruleMeta = {
             prerequisite: 'Thiếu tiên quyết',
-            open_semester: 'Sai kỳ mở môn',
+            open_semester: 'Sai kỳ mở học phần',
             recommended_semester: 'Chưa đến kỳ khuyến nghị',
             specialization: 'Chuyên ngành chưa xét/không khớp',
             major: 'Không thuộc ngành học',
@@ -861,10 +865,10 @@ document.addEventListener("DOMContentLoaded", () => {
             national_defense: 'Giáo dục quốc phòng',
             elective_quota: 'Nhóm học phần tự chọn đã hoàn thành',
             max_credits: 'Vượt giới hạn tín chỉ',
-            corequisite: 'Thiếu môn song hành',
+            corequisite: 'Thiếu học phần song hành',
             forced_semester: 'Sai ràng buộc học kỳ',
             course_credit_limit: 'Tín chỉ học phần quá lớn',
-            graduation_debt: 'Còn nợ môn, chưa xét môn tốt nghiệp',
+            graduation_debt: 'Còn nợ học phần, chưa xét học phần tốt nghiệp',
             not_in_program: 'Không thuộc CTĐT của sinh viên',
         };
 
@@ -948,7 +952,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const ruleMeta = {
             prerequisite: { label: 'Thiếu tiên quyết', className: 'red' },
-            open_semester: { label: 'Sai kỳ mở môn', className: 'purple' },
+            open_semester: { label: 'Sai kỳ mở học phần', className: 'purple' },
             recommended_semester: { label: 'Chưa đến kỳ khuyến nghị', className: 'green' },
             specialization: { label: 'Chuyên ngành chưa xét/không khớp', className: 'blue' },
             major: { label: 'Không thuộc ngành học', className: 'pink' },
@@ -957,10 +961,10 @@ document.addEventListener("DOMContentLoaded", () => {
             national_defense: { label: 'Giáo dục quốc phòng', className: 'teal' },
             elective_quota: { label: 'Nhóm tự chọn đã hoàn thành', className: 'cyan' },
             max_credits: { label: 'Vượt giới hạn tín chỉ', className: 'indigo' },
-            corequisite: { label: 'Thiếu môn song hành', className: 'amber' },
+            corequisite: { label: 'Thiếu học phần song hành', className: 'amber' },
             forced_semester: { label: 'Sai ràng buộc học kỳ', className: 'orange' },
             course_credit_limit: { label: 'Tín chỉ quá lớn', className: 'rose' },
-            graduation_debt: { label: 'Còn nợ môn, chưa xét môn tốt nghiệp', className: 'orange' },
+            graduation_debt: { label: 'Còn nợ học phần, chưa xét học phần tốt nghiệp', className: 'orange' },
             not_in_program: { label: 'Không thuộc CTĐT của sinh viên', className: 'pink' },
         };
 
@@ -1021,7 +1025,7 @@ document.addEventListener("DOMContentLoaded", () => {
             printSummary.innerHTML = `
                 <ul style="margin-bottom: 16px; padding-left: 24px; list-style-type: disc; line-height: 1.8;">
                     <li><strong>Học kì đề xuất:</strong> ${nextSem === 99 ? '-' : nextSem}</li>
-                    <li><strong>Tổng số môn gợi ý:</strong> ${sortedRecommended.length} môn</li>
+                    <li><strong>Tổng số học phần gợi ý:</strong> ${sortedRecommended.length} học phần</li>
                     <li><strong>Tổng số tín chỉ:</strong> ${data.total_recommended_credits || 0} tín chỉ</li>
                     <li><strong>Học phần bắt buộc:</strong> ${countCompulsory}</li>
                     <li><strong>Học phần học lại:</strong> ${countRetake}</li>
@@ -1029,7 +1033,7 @@ document.addEventListener("DOMContentLoaded", () => {
             `;
         }
 
-        // 2. Một bảng duy nhất: môn trong phương án + môn đủ điều kiện còn lại
+        // 2. Một bảng duy nhất: học phần trong phương án + học phần đủ điều kiện còn lại
         renderCourseTable(sortedRecommended, sortedEligible, nextSem);
         const expGrid = document.getElementById("explanationGrid");
         expGrid.innerHTML = "";
@@ -1038,14 +1042,14 @@ document.addEventListener("DOMContentLoaded", () => {
             sortedRecommended.forEach((course, index) => {
                 if (!course.reason_text && course.recommended_semester && nextSem && course.recommended_semester < nextSem) {
                     if (!course.reasons) course.reasons = [];
-                    if (!course.reasons.includes("Môn bị trễ so với học kỳ khuyến nghị")) {
-                        course.reasons.push("Môn bị trễ so với học kỳ khuyến nghị");
+                    if (!course.reasons.includes("Học phần bị trễ so với học kỳ khuyến nghị")) {
+                        course.reasons.push("Học phần bị trễ so với học kỳ khuyến nghị");
                     }
                 }
                 
                 const statusHtml = getStatusHtml(course, nextSem);
                 
-                let formattedBadges = (course.reasons || []).map(r => r.replace(/môn/gi, 'học phần'));
+                let formattedBadges = (course.reasons || []).map(r => r.replace(/học phần/gi, 'học phần'));
                 const reasonsBadges = formattedBadges.map(r => `<span class="reason-badge">${escapeHtml(r)}</span>`).join("");
                 
                 // Render Explanation Card
@@ -1078,7 +1082,7 @@ document.addEventListener("DOMContentLoaded", () => {
             difficultyContainer.innerHTML = '';
         }
 
-        // 4. Danh sách môn bị loại (Render bằng hàm mới)
+        // 4. Danh sách học phần bị loại (Render bằng hàm mới)
         if (data.excluded_courses) {
             renderExcludedCourses(data.excluded_courses);
         } else {
@@ -1146,7 +1150,7 @@ window.openPrerequisiteModal = function(courseCode) {
 
     modal.style.display = 'flex';
     document.body.style.overflow = 'hidden';
-    body.innerHTML = `<div style="text-align: center; padding: 20px; color: #6b7280;">Đang phân tích đồ thị môn học...</div>`;
+    body.innerHTML = `<div style="text-align: center; padding: 20px; color: #6b7280;">Đang phân tích đồ thị học phần...</div>`;
 
     fetch(`/api/courses/${courseCode}/prerequisite-chain?student_id=${studentId}`)
         .then(r => r.json())
@@ -1191,7 +1195,7 @@ function renderPrerequisiteTimeline(data, container) {
 
     if (!data.prerequisite_chain || data.prerequisite_chain.length === 0) {
         container.innerHTML = html + `
-            <div style="color: #6b7280; font-size: 14px;">Môn này không có môn tiên quyết hoặc cấu trúc đồ thị chưa được định nghĩa đầy đủ.</div>
+            <div style="color: #6b7280; font-size: 14px;">Học phần này không có học phần tiên quyết hoặc cấu trúc đồ thị chưa được định nghĩa đầy đủ.</div>
         </div>`;
         return;
     }

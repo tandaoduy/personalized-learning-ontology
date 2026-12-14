@@ -54,7 +54,7 @@ const formFieldIds = [
 ];
 
 document.addEventListener('DOMContentLoaded', async () => {
-    // Tải ngành học, danh mục môn học, và lớp hành chính
+    // Tải ngành học, danh mục học phần, và lớp hành chính
     await Promise.all([loadCourseCatalog(), loadMajors(), loadAcademicClasses()]);
 
     if (typeof EDIT_MODE_ID !== 'undefined' && EDIT_MODE_ID) {
@@ -235,7 +235,7 @@ function bindEvents() {
         }
     });
     
-    // Hỗ trợ nhấn Enter để lưu môn học nhanh trong cả modal thêm môn học
+    // Hỗ trợ nhấn Enter để lưu học phần nhanh trong cả modal thêm học phần
     document.querySelector('.course-modal').addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
             if (e.target === courseSearch) {
@@ -265,7 +265,7 @@ function bindEvents() {
 
     courseSearch.addEventListener('input', filterCourseOptions);
     
-    // Hỗ trợ phím mũi tên lên/xuống để di chuyển nhanh giữa ô tìm kiếm và danh sách chọn môn học
+    // Hỗ trợ phím mũi tên lên/xuống để di chuyển nhanh giữa ô tìm kiếm và danh sách chọn học phần
     courseSearch.addEventListener('keydown', (e) => {
         if (e.key === 'ArrowDown') {
             e.preventDefault();
@@ -327,14 +327,14 @@ async function loadCourseCatalog() {
         const result = await response.json();
 
         if (!result.success) {
-            throw new Error(result.error || 'Không tải được danh mục môn học');
+            throw new Error(result.error || 'Không tải được danh mục học phần');
         }
 
         courseCatalog.push(...(result.data || []));
         displayedCourses = [...courseCatalog];
         renderCourseOptions(displayedCourses);
     } catch (error) {
-        showCreateError('Không thể tải danh mục môn học: ' + error.message);
+        showCreateError('Không thể tải danh mục học phần: ' + error.message);
     }
 }
 
@@ -490,9 +490,9 @@ function renderCourseOptions(courses) {
     if (!courses.length) {
         const option = document.createElement('option');
         option.value = '';
-        option.textContent = 'Không tìm thấy môn học phù hợp';
+        option.textContent = 'Không tìm thấy học phần phù hợp';
         courseSelect.appendChild(option);
-        selectedCourseInfo.textContent = 'Không có dữ liệu môn học để hiển thị.';
+        selectedCourseInfo.textContent = 'Không có dữ liệu học phần để hiển thị.';
         return;
     }
 
@@ -521,7 +521,7 @@ function updateSelectedCourseInfo() {
         || courseCatalog.find(course => course.code === selectedCode);
 
     if (!selectedCourse) {
-        selectedCourseInfo.textContent = 'Chọn môn học để xem thông tin tín chỉ.';
+        selectedCourseInfo.textContent = 'Chọn học phần để xem thông tin tín chỉ.';
         return;
     }
 
@@ -551,7 +551,7 @@ function saveCourseFromModal() {
     const currentSemesterValue = Number(document.getElementById('currentSemester')?.value) || 0;
 
     if (!course) {
-        showCreateError('Vui lòng chọn môn học hợp lệ');
+        showCreateError('Vui lòng chọn học phần hợp lệ');
         return;
     }
 
@@ -567,7 +567,7 @@ function saveCourseFromModal() {
         const rawGrade = String(courseGrade.value || "").trim().replace(',', '.');
         grade = Number(rawGrade);
         if (rawGrade === '' || Number.isNaN(grade) || grade < 0 || grade > 10) {
-            showCreateError('Điểm môn học phải nằm trong khoảng 0-10');
+            showCreateError('Điểm học phần phải nằm trong khoảng 0-10');
             return;
         }
         finalStatus = grade >= 5 ? 'Đạt' : 'Chưa đạt';
@@ -584,7 +584,7 @@ function saveCourseFromModal() {
         attemptNumber: 1,
     };
 
-    // Kiểm tra môn đã tồn tại → hiện modal xác nhận
+    // Kiểm tra học phần đã tồn tại → hiện modal xác nhận
     const existingOccurrences = studentCourses.filter(item => item.code === code);
     if (existingOccurrences.length > 0) {
         const lastExisting = existingOccurrences[existingOccurrences.length - 1];
@@ -598,8 +598,8 @@ function saveCourseFromModal() {
         return;
     }
 
-    // Môn mới → thêm trực tiếp
-    addCourseAndReset(newCourseData, `Đã thêm môn ${course.name || course.code} thành công!`);
+    // Học phần mới → thêm trực tiếp
+    addCourseAndReset(newCourseData, `Đã thêm học phần ${course.name || course.code} thành công!`);
     closeCourseModal();
 }
 
@@ -631,7 +631,7 @@ function showGradeChangeModal(existing, newData) {
         comparison.innerHTML = `
             <div class="grade-change-course-name">${newData.code} - ${newData.name}</div>
             <div class="grade-change-row">
-                <span class="grade-change-label">Điểm môn học</span>
+                <span class="grade-change-label">Điểm học phần</span>
                 <div class="grade-change-values">
                     <span class="grade-badge ${oldColorClass} old">${oldGradeDisplay}</span>
                     <span class="grade-arrow">→</span>
@@ -659,7 +659,7 @@ function confirmGradeChange() {
     if (!pendingGradeChange) return;
 
     const { lastExisting, existingCount, newData } = pendingGradeChange;
-    // Tìm và thay thế lần học cuối cùng của môn này
+    // Tìm và thay thế lần học cuối cùng của học phần này
     let lastIdx = -1;
     for (let i = studentCourses.length - 1; i >= 0; i--) {
         if (studentCourses[i].code === newData.code) {
@@ -679,7 +679,7 @@ function confirmGradeChange() {
 
     renderCourseTable();
     hideCreateMessages();
-    showToast(`Đã cập nhật điểm môn ${newData.code} thành công!`, 'success');
+    showToast(`Đã cập nhật điểm học phần ${newData.code} thành công!`, 'success');
 
     resetCourseModalInputs();
     closeCourseModal();
@@ -697,7 +697,7 @@ function addNewAttempt() {
 
     renderCourseTable();
     hideCreateMessages();
-    showToast(`Đã thêm lần học ${newData.attemptNumber} của môn ${newData.code} thành công!`, 'success');
+    showToast(`Đã thêm lần học ${newData.attemptNumber} của học phần ${newData.code} thành công!`, 'success');
 
     resetCourseModalInputs();
     closeCourseModal();
@@ -736,7 +736,7 @@ function renderCourseTable() {
         emptyState.style.display = 'none';
     }
 
-    // Sắp xếp: theo mã môn, rồi theo lần học
+    // Sắp xếp: theo mã học phần, rồi theo lần học
     studentCourses.sort((a, b) => {
         if (a.code !== b.code) return a.code.localeCompare(b.code);
         return (a.attemptNumber || 1) - (b.attemptNumber || 1);
@@ -780,7 +780,7 @@ function renderCourseTable() {
 }
 
 function updateCreditSummary() {
-    // Gom theo mã môn để tránh tính trùng lần học lại
+    // Gom theo mã học phần để tránh tính trùng lần học lại
     const courseSummaryMap = {};
     studentCourses.forEach(course => {
         const key = course.code;
@@ -815,12 +815,12 @@ function updateCreditSummary() {
         return sum + (c.credits || 0);
     }, 0);
     const passedCount = passedCourses.length;
-    // Số lần học (không phải số môn) chưa qua
+    // Số lần học (không phải số học phần) chưa qua
     const failedAttempts = studentCourses.filter(
         c => !['Đạt', 'Miễn', 'Không tính điểm'].includes(c.status)
     ).length;
 
-    // GPA: lấy điểm cao nhất của mỗi môn đã qua
+    // GPA: lấy điểm cao nhất của mỗi học phần đã qua
     let totalGradePoints = 0;
     let totalCreditsForGpa = 0;
     passedCourses.forEach(c => {

@@ -136,7 +136,7 @@
         try {
             const response = await fetch("/api/students/courses");
             const result = await response.json();
-            if (!result.success) throw new Error(result.error || "Không thể tải danh mục môn học.");
+            if (!result.success) throw new Error(result.error || "Không thể tải danh mục học phần.");
 
             courseCatalog = result.data || [];
             courseMap.clear();
@@ -405,7 +405,7 @@
         });
 
         if (optionsHtml.length === 0) {
-            optionsHtml.push(`<option value="">Không tìm thấy môn học phù hợp</option>`);
+            optionsHtml.push(`<option value="">Không tìm thấy học phần phù hợp</option>`);
         }
 
         modalCourseCode.innerHTML = optionsHtml.join("");
@@ -428,7 +428,7 @@
         const termLabel = modalAcademicYear?.selectedOptions?.[0]?.textContent || "";
         courseAttemptPreview.textContent = course
             ? `${code} - ${course.name || code}${credits !== "" ? ` | ${credits} tín chỉ` : ""} | ${termLabel || "Chưa chọn học kỳ thực tế"}`
-            : "Chưa chọn môn học";
+            : "Chưa chọn học phần";
     }
 
     function getSelectedModalStatus() {
@@ -463,8 +463,8 @@
         }
 
         if (!code || !course) {
-            setFieldError(modalCourseCode, "Vui lòng chọn môn học.");
-            showAlert("Vui lòng chọn môn học.", "error");
+            setFieldError(modalCourseCode, "Vui lòng chọn học phần.");
+            showAlert("Vui lòng chọn học phần.", "error");
             return;
         }
         if (!semesterTaken) {
@@ -474,7 +474,7 @@
         }
         if (!NO_GRADE_STATUSES.has(statusChoice) && (rawGrade === "" || Number.isNaN(grade) || grade < 0 || grade > 10)) {
             setFieldError(modalGrade, "Điểm phải từ 0 đến 10.");
-            showAlert("Điểm môn học phải từ 0 đến 10.", "error");
+            showAlert("Điểm học phần phải từ 0 đến 10.", "error");
             return;
         }
 
@@ -506,7 +506,7 @@
             grade_specified: gradeSpecified,
         }));
         renumberAttempts(code);
-        // Môn vừa thêm phải luôn nhìn thấy được, kể cả khi đang lọc theo kỳ khác.
+        // Học phần vừa thêm phải luôn nhìn thấy được, kể cả khi đang lọc theo kỳ khác.
         if (!matchesAttemptFilters(attempts[attempts.length - 1])) clearAttemptFilters();
         renderAttempts();
 
@@ -516,7 +516,7 @@
             return;
         }
         closeAttemptModal();
-        showAlert(`Đã thêm môn ${course.name || code} thành công!`, "success");
+        showAlert(`Đã thêm học phần ${course.name || code} thành công!`, "success");
     }
 
     function normalizeAttempt(attempt) {
@@ -562,7 +562,7 @@
         if (filterSemester) filterSemester.value = "";
     }
 
-    // Lựa chọn lọc lấy từ chính lịch sử; giá trị đang chọn không còn môn nào thì quay về "Tất cả".
+    // Lựa chọn lọc lấy từ chính lịch sử; giá trị đang chọn không còn học phần nào thì quay về "Tất cả".
     function setFilterOptions(select, allLabel, options) {
         if (!select) return;
         const selected = select.value;
@@ -664,7 +664,7 @@
             cacheProfile(result.data);
             sessionStorage.removeItem(attemptsDraftKey);
             document.dispatchEvent(new CustomEvent("form-drafts:clear", { detail: { form } }));
-            showAlert("Đã lưu hồ sơ học tập vào DanhSachSinhVien.json.", "success");
+            showAlert("Đã lưu thành công.", "success");
         } catch (error) {
             showAlert(error.message, "error");
         }

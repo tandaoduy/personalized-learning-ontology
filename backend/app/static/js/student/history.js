@@ -70,7 +70,7 @@
         const result = await response.json();
         
         if (!result.success) {
-            throw new Error(result.error || "Không thể tải danh mục môn học.");
+            throw new Error(result.error || "Không thể tải danh mục học phần.");
         }
         
         courseCatalog = Array.isArray(result.data) ? result.data : [];
@@ -222,7 +222,7 @@
     }
 
     // Điểm TB học kỳ (khác điểm TB tích lũy): tính mọi lần học có điểm số trong kỳ,
-    // kể cả môn chưa đạt; vẫn loại môn Miễn/Không tính điểm/Điểm đạt (không có điểm số)
+    // kể cả học phần chưa đạt; vẫn loại học phần Miễn/Không tính điểm/Điểm đạt (không có điểm số)
     // và các học phần được đánh dấu không tính tích lũy.
     function calculateSemesterGpa(attempts) {
         let totalGradePoints = 0;
@@ -240,7 +240,7 @@
         return totalCredits > 0 ? (totalGradePoints / totalCredits).toFixed(2) : "0.00";
     }
 
-    // Tổng tín chỉ của mọi học phần trong kỳ (cột TC), kể cả môn chưa đạt, miễn và không tính tích lũy.
+    // Tổng tín chỉ của mọi học phần trong kỳ (cột TC), kể cả học phần chưa đạt, miễn và không tính tích lũy.
     function calculateSemesterCredits(attempts) {
         const codes = new Set(attempts.map((attempt) => attempt.code).filter(Boolean));
         return [...codes].reduce((sum, code) => sum + Number(courseMap.get(code)?.credits || 0), 0);
@@ -358,7 +358,7 @@
             groupHeader.innerHTML = `
                 <span class="hx-sem__title">${escapeHtml(getSemesterLabel(group.semesterTaken))}</span>
                 <span class="hx-sem__year">Năm học ${escapeHtml(group.academicYear || "Chưa cập nhật")}</span>
-                <span class="hx-sem__count">${group.items.length} môn</span>
+                <span class="hx-sem__count">${group.items.length} học phần</span>
             `;
             groupDiv.appendChild(groupHeader);
 
@@ -370,8 +370,9 @@
             table.innerHTML = `
                 <thead>
                     <tr>
-                        <th>Mã môn</th>
-                        <th>Tên môn học</th>
+                        <th style="text-align: center; width: 56px;">STT</th>
+                        <th>Mã học phần</th>
+                        <th>Tên học phần</th>
                         <th style="text-align: center;">TC</th>
                         <th style="text-align: center;">Điểm</th>
                         <th style="text-align: center;">Trạng thái</th>
@@ -384,18 +385,17 @@
             
             group.items
                 .sort((a, b) => {
-                    const termDiff = Number(a.actual_term || 0) - Number(b.actual_term || 0);
-                    if (termDiff !== 0) return termDiff;
-                    const attemptDiff = Number(a.attempt_number || 1) - Number(b.attempt_number || 1);
-                    if (attemptDiff !== 0) return attemptDiff;
-                    return String(a.code || "").localeCompare(String(b.code || ""));
+                    const codeDiff = String(a.code || "").localeCompare(String(b.code || ""), undefined, { numeric: true });
+                    if (codeDiff !== 0) return codeDiff;
+                    return Number(a.attempt_number || 1) - Number(b.attempt_number || 1);
                 })
-                .forEach(attempt => {
+                .forEach((attempt, index) => {
                     const courseInfo = courseMap.get(attempt.code);
                     const credits = courseInfo ? courseInfo.credits : "-";
                     
                     const row = document.createElement("tr");
                     row.innerHTML = `
+                        <td style="text-align: center;">${index + 1}</td>
                         <td><strong>${escapeHtml(attempt.code)}</strong></td>
                         <td>${escapeHtml(attempt.name)}</td>
                         <td style="text-align: center;">${escapeHtml(String(credits))}</td>
@@ -471,8 +471,8 @@
             <table class="print-table">
                 <thead>
                     <tr>
-                        <th>Mã MH</th>
-                        <th>Tên môn học</th>
+                        <th>Mã HP</th>
+                        <th>Tên học phần</th>
                         <th>TC</th>
                         <th>Kết quả</th>
                     </tr>

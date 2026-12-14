@@ -61,14 +61,14 @@ def is_excluded_from_accumulation(code, is_physical_education=False, declared=No
     return bool(is_physical_education) or str(code or "").strip().upper() in DEFAULT_NON_ACCUMULATED_COURSES
 
 # Registration credit (tín chỉ đăng ký) cho các học phần giáo dục thể chất.
-# Lưu ý: ontology gốc ghi credit=0 vì các môn này không tính vào tích lũy GPA,
+# Lưu ý: ontology gốc ghi credit=0 vì các học phần này không tính vào tích lũy GPA,
 # nhưng sinh viên vẫn phải đăng ký và chúng chiếm 1 tín chỉ tải đăng ký (không tính tổng TC tích lũy).
 # Generator và validator/evidence PHẢI dùng cùng giá trị này; không được tự override.
 PHYSICAL_EDUCATION_REGISTRATION_CREDIT = 1
 NON_GPA_ONE_CREDIT_REGISTRATION_CREDIT = 1
 
 # Tín chỉ của học phần trong khung CTĐT (bảng học phần, tổng khối, tổng CTĐT).
-# Ontology vẫn ghi credit=0 cho các môn này vì không tính GPA/tích lũy; giá trị dưới đây
+# Ontology vẫn ghi credit=0 cho các học phần này vì không tính GPA/tích lũy; giá trị dưới đây
 # chỉ dùng để hiển thị và cộng trong khung CTĐT, KHÔNG dùng cho validator/đăng ký.
 # Học phần Giáo dục thể chất (PhysicalEducationCourse) dùng PHYSICAL_EDUCATION_REGISTRATION_CREDIT.
 PROGRAM_DISPLAY_CREDITS = {
@@ -79,13 +79,13 @@ PROGRAM_DISPLAY_CREDITS = {
     'QPAD044': 2,
 }
 
-# Môn tương đương: key = mã phụ (sẽ bị loại), value = mã chính (sẽ giữ lại)
-# INT6900 và SOT348 thực chất là cùng một môn thực tập ngành
+# Học phần tương đương: key = mã phụ (sẽ bị loại), value = mã chính (sẽ giữ lại)
+# INT6900 và SOT348 thực chất là cùng một học phần thực tập ngành
 EQUIVALENT_COURSES = {
     'SOT348': 'INT6900',
 }
 
-# Môn gây nhiễu: có isElectiveForMajor=CNTT trong RDF nhưng thực chất là môn
+# Học phần gây nhiễu: có isElectiveForMajor=CNTT trong RDF nhưng thực chất là học phần
 # của ngành Cơ khí / Ô tô / Hàng hải → không bao giờ gợi ý cho sinh viên CNTT.
 # (SSH, BUA, MKT, EPM vẫn được giữ vì là tự chọn hợp lệ của CNTT)
 NOISE_COURSES: frozenset = frozenset({
@@ -100,7 +100,7 @@ NOISE_COURSES: frozenset = frozenset({
     'MEM347',   # Vẽ kỹ thuật (2LT+1TH)
     'EPM320',   # Con người và môi trường
     'SH1',      # Sinh hoạt Cuối tuần - nhà trường tự thêm, không cần gợi ý
-    'SSH380',   # Văn hóa Việt Nam - Môn nhiễu
+    'SSH380',   # Văn hóa Việt Nam - Học phần nhiễu
 })
 
 
