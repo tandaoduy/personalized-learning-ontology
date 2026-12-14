@@ -6,7 +6,7 @@
 {% from "_page_head.html" import crumbs, hero, icon %}
 <div class="course-history-page">
     {{ crumbs([("Danh sách sinh viên", "/advisor/students" if session.get("role") == "advisor" else "/students", "users"), ("Lịch sử học phần", none, "chart")]) }}
-    {% call hero("Lịch sử học phần", (student.student_id ~ " - " ~ (student.name or "Chưa cập nhật tên")) if student else "", "growth", class="page-hero--spaced") %}
+    {% call hero("Lịch sử học phần", (student.student_id ~ " - " ~ (student.name or "Chưa cập nhật tên")) if student else "", "grades", class="page-hero--spaced") %}
         {% if student and session.get("role") != "advisor" %}
         <a href="/students/{{ student.student_id }}/edit" class="page-hero__btn">Chỉnh sửa</a>
         {% endif %}

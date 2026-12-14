@@ -4,7 +4,7 @@
 {% block extra_head %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/training-office.css', v='13') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-relations.css', v='24') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-programs.css', v='19') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-programs.css', v='22') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-home.css', v='24') }}">
 {% endblock %}
 {% block content %}
@@ -13,7 +13,7 @@
   {{ crumbs([("Chương trình đào tạo", "/training-office/programs", "book"), (program.name, none, "")]) }}
   {% set summary %}Mã CTĐT <b>{{ program.program_id }}</b>{% if program.archived %} · <b>Đã lưu trữ</b> (khôi phục trước khi sửa khung){% endif %}
         <span data-pce-meta></span> · {{ program.classes_count }} lớp · {{ program.students_count }} sinh viên{% endset %}
-  {% call hero(program.name, summary, "blueprint", class="page-hero--spaced", title_attrs="data-pce-title") %}
+  {% call hero(program.name, summary, program_art, class="page-hero--spaced", title_attrs="data-pce-title") %}
       <span class="pce-dirty" data-pce-dirty hidden><i data-lucide="circle-dot"></i> Có thay đổi chưa lưu</span>
       <button type="button" class="toh-btn toh-btn--light" data-pce-save><i data-lucide="save"></i> Lưu khung CTĐT</button>
   {% endcall %}
@@ -56,33 +56,11 @@
 
       <div class="pc-structure" data-pc-structure></div>
     </div>
-
-    <aside class="pce-side">
-      <div class="pce-card">
-        <h3 class="pce-side__title">Tổng tín chỉ (xem trước)</h3>
-        <div class="pc-summary" data-pc-summary></div>
-      </div>
-      <div class="pce-card">
-        <h3 class="pce-side__title">Theo học kỳ khuyến nghị</h3>
-        <div data-pc-semesters></div>
-      </div>
-      <div class="pce-card pce-help">
-        <h3 class="pce-side__title">Quy tắc</h3>
-        <ul>
-          <li>Mỗi học phần chỉ xuất hiện <b>một lần</b> trong một CTĐT; bắt buộc/tự chọn là của riêng CTĐT này.</li>
-          <li>Khối có học phần tự chọn phải nhập <b>X</b> (tín chỉ, hoặc số học phần với GDTC) sinh viên cần tích lũy.</li>
-          <li>Tổng CTĐT = bắt buộc + X các khối, <b>không tính khối I.4</b>; khối II.2 cộng thêm phần của chuyên ngành.</li>
-          <li>Học phần tự chọn được gợi ý từ học kỳ sớm nhất của nhóm khi đủ tiên quyết và đúng kỳ mở (lẻ/chẵn), cho đến khi đủ X.</li>
-          <li><b>HP tiên quyết / song hành</b> ghi bằng số TT của học phần trong bảng. Bấm ⚙ ở cuối dòng để chọn theo danh mục, bỏ hẳn, hoặc nhập danh sách riêng cho CTĐT này; dấu * là quy định riêng.</li>
-          <li>Tổng ở đây chỉ là xem trước; máy chủ tính lại và lưu vào ontology khi bấm <b>Lưu</b>.</li>
-        </ul>
-      </div>
-    </aside>
   </div>
 </section>
 {% endblock %}
 {% block extra_scripts %}
-<script defer src="{{ url_for('static', filename='js/training-office/program-info-form.js', v='7') }}"></script>
-<script defer src="{{ url_for('static', filename='js/training-office/program-courses.js', v='stt-1') }}"></script>
-<script defer src="{{ url_for('static', filename='js/training-office/program-editor-page.js', v='7') }}"></script>
+<script defer src="{{ url_for('static', filename='js/training-office/program-info-form.js', v='8') }}"></script>
+<script defer src="{{ url_for('static', filename='js/training-office/program-courses.js', v='noside-1') }}"></script>
+<script defer src="{{ url_for('static', filename='js/training-office/program-editor-page.js', v='9') }}"></script>
 {% endblock %}

@@ -1,18 +1,18 @@
 {% extends "base.html" %}
 
-{% block title %}Kết quả học tập{% endblock %}
+{% block title %}{{ page_title }}{% endblock %}
 
 {% block main_class %}mx-auto w-full px-4 py-6 sm:px-6 lg:px-8{% endblock %}
 
 {% block content %}
 {% from "_page_head.html" import crumbs, hero, icon %}
 <section class="student-history-page" id="historyPageContainer"
-         data-student-id="{{ session.get('username', '') }}"
-         data-account-name="{{ session.get('display_name', '') }}">
+         data-student-id="{{ username }}"
+         data-account-name="{{ display_name }}">
          
 
-    {{ crumbs([("Kết quả học tập", none, "chart")]) }}
-    {% call hero("Kết quả học tập", "Bảng điểm theo từng học kỳ.", "growth", class="page-hero--attached", desc_attrs='id="historyIdentity"') %}
+    {{ crumbs(parents + [(page_title, none, "chart")]) }}
+    {% call hero(page_title, "Bảng điểm theo từng học kỳ.", "grades", class="page-hero--attached", desc_attrs='id="historyIdentity"') %}
         <button class="page-hero__btn page-hero__btn--ghost" id="printTranscriptBtn" type="button" hidden>
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></svg>
             In bảng điểm

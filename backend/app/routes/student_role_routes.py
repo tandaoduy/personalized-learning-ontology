@@ -12,14 +12,11 @@ def legacy_dashboard():
     """Đường dẫn trang chủ cũ, giữ lại cho bookmark."""
     return redirect(url_for("student_role.dashboard"))
 
-@bp.route("/history")
-def history():
-    """Read-only view of student's learning history."""
-    if session.get("role") != "student":
-        return redirect(url_for("index"))
-        
-    student_id = session.get("username", "")
-    
+def render_learning_results(student_id, display_name="", parents=(), page_title="Kết quả học tập"):
+    """Trang kết quả học tập có in bảng điểm (chỉ đọc), dùng chung cho sinh viên và Phòng Đào tạo.
+
+    parents: các cấp breadcrumb nằm giữa trang chủ và trang này, mỗi cấp là (nhãn, đường dẫn, biểu tượng).
+    """
     # Get student data
     student_service = current_app.student_data_service
     student = student_service.get_student(student_id)
@@ -39,10 +36,21 @@ def history():
     return render_template(
         "student/history.html",
         username=student_id,
-        display_name=session.get("display_name", ""),
+        display_name=display_name,
         student_data=student_data,
-        course_catalog=course_catalog
+        course_catalog=course_catalog,
+        parents=list(parents),
+        page_title=page_title,
     )
+
+
+@bp.route("/history")
+def history():
+    """Read-only view of student's learning history."""
+    if session.get("role") != "student":
+        return redirect(url_for("index"))
+    return render_learning_results(session.get("username", ""), session.get("display_name", ""))
+
 
 @bp.route("")
 def dashboard():

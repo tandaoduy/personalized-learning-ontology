@@ -31,9 +31,9 @@ main:has(.page-crumbs) { width: 100%; min-width: 0; }
 /* ===== Sinh viên ===== */
 /* Hồ sơ học tập: thẻ sinh viên trên nền bạc hà */
 .page-hero--idcard { --ink: #134e4a; --muted: #3f6f6b; --label: #0f766e; background: radial-gradient(circle at 88% 20%, #99f6e4 0, transparent 34%), linear-gradient(100deg, #f0fdfa, #ccfbf1); border: 1px solid #99f6e4; }
-/* Kết quả học tập: biểu đồ tăng trưởng trên lưới kẻ ngang */
-.page-hero--growth { --label: #6ee7b7; background: repeating-linear-gradient(0deg, rgba(167, 243, 208, .09) 0 1px, transparent 1px 24px), linear-gradient(120deg, #022c22, #065f46); }
-.page-hero--growth .page-hero__art { width: 250px; }
+/* Kết quả học tập: bảng điểm, huy hiệu và mũ tốt nghiệp */
+.page-hero--grades { --label: #6ee7b7; background: radial-gradient(300px 200px at 88% 50%, rgba(110, 231, 183, .22), transparent), linear-gradient(120deg, #022c22, #065f46); }
+.page-hero--grades .page-hero__art { width: 220px; height: 124px; }
 /* Hồ sơ cá nhân: khóa bảo mật, nền sáng, vạch nhấn bên trái */
 .page-hero--key { --ink: #0f172a; --muted: #64748b; --label: #b45309; border: 1px solid #e2e8f0; border-left: 8px solid #fbbf24; border-radius: 10px 18px 18px 10px; background: #fff; }
 .page-hero--key .page-hero__art { width: 140px; }
@@ -75,6 +75,24 @@ main:has(.page-crumbs) { width: 100%; min-width: 0; }
 .page-hero--link { --ink: #831843; --muted: #8b4565; --label: #be185d; border: 1px solid #fbcfe8; background: linear-gradient(90deg, #fce7f3, #fff 70%); }
 .page-hero--link .page-hero__art { order: 0; width: 220px; }
 
+/* Trang của từng CTĐT: hình và màu theo nhóm ngành (services/program_art.py chọn nhóm) */
+[class*="page-hero--p-"] .page-hero__art { width: 230px; height: 130px; }
+.page-hero--p-it { --label: #bfdbfe; background: radial-gradient(260px 180px at 92% 50%, rgba(255, 255, 255, .14), transparent), linear-gradient(100deg, #0f172a, #1e40af); } /* công nghệ thông tin */
+.page-hero--p-ai { --label: #a5f3fc; background: radial-gradient(260px 180px at 92% 50%, rgba(255, 255, 255, .14), transparent), linear-gradient(100deg, #083344, #155e75); } /* khoa học máy tính, AI */
+.page-hero--p-auto { --label: #fca5a5; background: radial-gradient(260px 180px at 92% 50%, rgba(255, 255, 255, .14), transparent), linear-gradient(100deg, #18181b, #3f3f46); } /* ô tô */
+.page-hero--p-ship { --label: #a5f3fc; background: radial-gradient(260px 180px at 92% 50%, rgba(255, 255, 255, .14), transparent), linear-gradient(100deg, #0c4a6e, #0e7490); } /* tàu thủy, hàng hải */
+.page-hero--p-mech { --label: #fed7aa; background: radial-gradient(260px 180px at 92% 50%, rgba(255, 255, 255, .14), transparent), linear-gradient(100deg, #1e293b, #475569); } /* cơ khí */
+.page-hero--p-electric { --label: #fde68a; background: radial-gradient(260px 180px at 92% 50%, rgba(255, 255, 255, .14), transparent), linear-gradient(100deg, #1c1917, #713f12); } /* điện, điện tử */
+.page-hero--p-civil { --label: #fde68a; background: radial-gradient(260px 180px at 92% 50%, rgba(255, 255, 255, .14), transparent), linear-gradient(100deg, #292524, #57534e); } /* xây dựng */
+.page-hero--p-food { --label: #d9f99d; background: radial-gradient(260px 180px at 92% 50%, rgba(255, 255, 255, .14), transparent), linear-gradient(100deg, #365314, #4d7c0f); } /* thực phẩm */
+.page-hero--p-fish { --label: #99f6e4; background: radial-gradient(260px 180px at 92% 50%, rgba(255, 255, 255, .14), transparent), linear-gradient(100deg, #134e4a, #0f766e); } /* thủy sản */
+.page-hero--p-bio { --label: #a7f3d0; background: radial-gradient(260px 180px at 92% 50%, rgba(255, 255, 255, .14), transparent), linear-gradient(100deg, #022c22, #047857); } /* sinh học, hóa học, môi trường */
+.page-hero--p-tourism { --label: #fed7aa; background: radial-gradient(260px 180px at 92% 50%, rgba(255, 255, 255, .14), transparent), linear-gradient(100deg, #9a3412, #c2410c 55%, #ea580c); } /* du lịch */
+.page-hero--p-business { --label: #c7d2fe; background: radial-gradient(260px 180px at 92% 50%, rgba(255, 255, 255, .14), transparent), linear-gradient(100deg, #1e1b4b, #3730a3); } /* kinh tế, kinh doanh */
+.page-hero--p-language { --label: #fbcfe8; background: radial-gradient(260px 180px at 92% 50%, rgba(255, 255, 255, .14), transparent), linear-gradient(100deg, #831843, #be185d); } /* ngoại ngữ */
+.page-hero--p-law { --label: #fde68a; background: radial-gradient(260px 180px at 92% 50%, rgba(255, 255, 255, .14), transparent), linear-gradient(100deg, #450a0a, #7f1d1d); } /* luật */
+.page-hero--p-general { --label: #dbeafe; background: radial-gradient(260px 180px at 92% 50%, rgba(255, 255, 255, .14), transparent), linear-gradient(100deg, #1e3a8a, #2563eb); } /* ngành khác */
+
 /* ===== Quản trị ===== */
 /* Tài khoản sinh viên: mũ tốt nghiệp và giấy màu */
 .page-hero--cap { --label: #dbeafe; background: radial-gradient(circle at 84% 50%, #60a5fa 0, transparent 30%), linear-gradient(100deg, #1d4ed8, #2563eb); }
@@ -107,7 +125,6 @@ main:has(.page-crumbs) { width: 100%; min-width: 0; }
     .page-hero .page-hero__desc { font-size: 14px; }
     .page-hero__intro { flex-basis: 220px; }
     .page-hero .page-hero__art { order: 0; max-width: 100px; height: 72px; }
-   
     .page-hero__actions { width: 100%; }
     .pf-search > .page-hero--in-card { --card-pad: 18px; }
     .page-crumbs .ui-breadcrumb__list { min-width: 0; max-width: 100%; border-radius: 18px; }

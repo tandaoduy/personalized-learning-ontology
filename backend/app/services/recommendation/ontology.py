@@ -306,6 +306,7 @@ class OntologyMixin:
                 'archived': str(self.graph.value(course, URIRef(BASE_URI + "isArchived")) or "false").lower() == "true",
             }
 
+        declared_courses = len(self.course_data)  # số học phần khai báo trong ontology, trước khi gộp mã
         # Gộp học phần tương đương: loại bỏ mã phụ, chỉ giữ mã chính
         for alias, canonical in EQUIVALENT_COURSES.items():
             if alias in self.course_data and canonical in self.course_data:
@@ -376,10 +377,14 @@ class OntologyMixin:
                 if pr in self.dependents_map:
                     self.dependents_map[pr].append(code)
 
+        merged_courses = declared_courses - len(self.course_data)
         self.logger.info(
-            "Đã nạp ontology: %s học phần, %s chuyên ngành",
-            len(self.course_data),
+            "Đã nạp ontology: %s học phần%s, %s ngành, %s chuyên ngành, %s chương trình đào tạo",
+            declared_courses,
+            f" (còn {len(self.course_data)} sau khi gộp {merged_courses} mã tương đương)" if merged_courses else "",
+            len(set(self.graph.subjects(RDF.type, CLASS_Major))),
             len(self.specializations_map),
+            len(set(self.graph.subjects(RDF.type, URIRef(BASE_URI + "TrainingProgram")))),
         )
 
     def _categorize_elective(self, code: str, info: Dict[str, Any]) -> Optional[str]:

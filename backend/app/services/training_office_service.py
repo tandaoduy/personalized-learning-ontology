@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import threading
 from tempfile import NamedTemporaryFile
+import unicodedata
 
 from rdflib import Graph, Literal, Namespace, RDF, RDFS, URIRef, OWL
 
@@ -371,6 +372,16 @@ class TrainingOfficeService:
         if level not in LEVELS: raise ValueError("INVALID_LEVEL")
         return level
 
+    COURSE_NAME_SYMBOLS = " ()[]/-_+.,&"
+
+    @classmethod
+    def _course_name(cls, value, error: str) -> str:
+        """Tên học phần chỉ gồm chữ, số và các ký tự trong COURSE_NAME_SYMBOLS, có ít nhất một chữ; rỗng thì trả về rỗng."""
+        name = re.sub(r"\s+", " ", unicodedata.normalize("NFC", str(value or ""))).strip()
+        if any(not (c.isalpha() or c.isdecimal() or c in cls.COURSE_NAME_SYMBOLS) for c in name): raise ValueError(error)
+        if name and not any(c.isalpha() for c in name): raise ValueError(error)
+        return name
+
     def _validate_course_meta(self, graph: Graph, name_en, level, unit_id, excluded=UNSET) -> None:
         """Kiểm tra trước khi sửa graph để lỗi không để lại dữ liệu dở dang trong bộ nhớ đệm."""
         if excluded is not UNSET and not isinstance(excluded, bool): raise ValueError("INVALID_COURSE_DATA")
@@ -411,7 +422,8 @@ class TrainingOfficeService:
                       unit_id=None, prerequisites=(), corequisites=(), excluded_from_accumulation=UNSET) -> dict:
         """Create the shared course catalog entry; CTĐT owns its semester placement."""
         course_code = str(course_code or "").strip().upper()
-        name = str(name or "").strip()
+        name = self._course_name(name, "INVALID_COURSE_NAME")
+        if name_en is not None: name_en = self._course_name(name_en, "INVALID_COURSE_NAME_EN")
         if not re.fullmatch(r"[A-Z0-9][A-Z0-9_-]{1,63}", course_code):
             raise ValueError("INVALID_COURSE_CODE")
         try:
@@ -470,7 +482,8 @@ class TrainingOfficeService:
     def update_course(self, actor: str, course_code: str, name: str, credits, prerequisites, corequisites,
                       name_en=UNSET, level=UNSET, unit_id=UNSET, excluded_from_accumulation=UNSET) -> dict:
         graph = self._graph(); course = self._course(graph, course_code)
-        name = str(name or "").strip()
+        name = self._course_name(name, "INVALID_COURSE_NAME")
+        if name_en is not UNSET: name_en = self._course_name(name_en, "INVALID_COURSE_NAME_EN")
         try: credits = float(credits)
         except (TypeError, ValueError): raise ValueError("INVALID_CREDITS")
         if credits != int(credits): raise ValueError("INVALID_CREDITS")
@@ -638,6 +651,8 @@ class TrainingOfficeService:
             rows.append({
                 "program_id": prog_id,
                 "name": str(graph.value(subject, BASE.programName) or ""),
+                "major_name": str(graph.value(graph.value(subject, BASE.forMajor), BASE.majorName) or "") if (subject, BASE.forMajor, None) in graph else "",
+                "major_code": str(graph.value(subject, BASE.majorCode) or ""),
                 "archived": str(graph.value(subject, BASE.isArchived) or "false").lower() == "true",
                 "course_count": course_count,
                 "total_credits": total_credits,
@@ -934,9 +949,23 @@ class TrainingOfficeService:
             ids.append(spec)
         return ids, created
 
+    def _normalize_new_major(self, graph: Graph, raw) -> dict:
+        """Ngành mới nhập ngay trong form CTĐT: mã viết tắt và tên đều phải chưa có trong ontology."""
+        if not isinstance(raw, dict): raise ValueError("INVALID_PROGRAM_INFO:major_id")
+        major = str(raw.get("id") or "").strip().upper()
+        name = re.sub(r"\s+", " ", str(raw.get("name") or "")).strip()[:200]
+        if not name: raise ValueError("MAJOR_NAME_REQUIRED")
+        if not self.SPECIALIZATION_ID.fullmatch(major): raise ValueError(f"INVALID_MAJOR_ID:{major}")
+        if any(str(value).strip().casefold() == name.casefold() for value in graph.objects(None, BASE.majorName)):
+            raise ValueError(f"MAJOR_NAME_TAKEN:{name}")
+        if (BASE[major], None, None) in graph: raise ValueError(f"MAJOR_ID_TAKEN:{major}")
+        return {"id": major, "name": name}
+
     def _normalize_program_info(self, graph: Graph, raw: dict) -> dict:
         """Kiểm tra thông tin chung; trường bắt buộc thiếu -> PROGRAM_INFO_REQUIRED:<trường>."""
         if not isinstance(raw, dict): raise ValueError("INVALID_PROGRAM_INFO:body")
+        new_major = self._normalize_new_major(graph, raw["new_major"]) if raw.get("new_major") else None
+        if new_major: raw = {**raw, "major_id": new_major["id"]}
         text = lambda key, limit=200: re.sub(r"\s+", " ", str(raw.get(key) or "")).strip()[:limit] or None
         info = {key: text(key) for key in self.PROGRAM_INFO}
         for key, (_, required) in self.PROGRAM_INFO.items():
@@ -946,7 +975,7 @@ class TrainingOfficeService:
         if ((unit, RDF.type, BASE.Unit) not in graph or graph.value(unit, BASE.isPartOfUnit) is not None
                 or str(graph.value(unit, BASE.unitType) or "") not in self.PROGRAM_UNIT_TYPES):
             raise ValueError("INVALID_PROGRAM_INFO:unit_id")
-        if (BASE[info["major_id"]], RDF.type, BASE.Major) not in graph: raise ValueError("INVALID_PROGRAM_INFO:major_id")
+        if not new_major and (BASE[info["major_id"]], RDF.type, BASE.Major) not in graph: raise ValueError("INVALID_PROGRAM_INFO:major_id")
         if not re.fullmatch(r"\d{6,8}", info["major_code"]): raise ValueError("INVALID_PROGRAM_INFO:major_code")
         for key, allowed in (("level", self.PROGRAM_LEVELS), ("study_mode", self.STUDY_MODES), ("language", self.LANGUAGES)):
             if info[key] not in allowed: raise ValueError(f"INVALID_PROGRAM_INFO:{key}")
@@ -964,6 +993,9 @@ class TrainingOfficeService:
         info["last_updated"] = f"{year:04d}-{mon:02d}"
         specs = self._normalize_program_specializations(graph, raw, info["major_id"])
         if specs is not None: info["specializations"], info["new_specializations"] = specs
+        if new_major:
+            if new_major["id"] in info.get("specializations", []): raise ValueError(f"SPECIALIZATION_ID_TAKEN:{new_major['id']}")
+            info["new_major"] = new_major
         return info
 
     def _ensure_program_info_vocabulary(self, graph: Graph) -> None:
@@ -980,6 +1012,10 @@ class TrainingOfficeService:
 
     def _write_program_info(self, graph: Graph, node, info: dict) -> None:
         self._ensure_program_info_vocabulary(graph)
+        if info.get("new_major"):
+            major = BASE[info["new_major"]["id"]]
+            graph.add((major, RDF.type, BASE.Major)); graph.add((major, RDF.type, OWL.NamedIndividual))
+            graph.add((major, BASE.majorName, Literal(info["new_major"]["name"])))
         for key, (prop, _) in self.PROGRAM_INFO.items():
             graph.remove((node, BASE[prop], None))
             value = info.get(key)

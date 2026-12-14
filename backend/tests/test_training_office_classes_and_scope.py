@@ -352,3 +352,17 @@ def test_home_urls_do_not_expose_dashboard():
         assert client.get("/").headers["Location"].endswith(home)
         assert client.get(f"{home}/dashboard").headers["Location"].endswith(home)
         assert client.get(home).status_code == 200
+
+
+@pytest.mark.parametrize("role, parent", [("training_office", "Tra cứu sinh viên"), ("admin", "Xếp lớp sinh viên")])
+def test_grades_open_on_their_own_printable_page(role, parent):
+    client = _role_client(role)
+    student = app.student_data_service.get_all_students()[0]
+    response = client.get(f"/training-office/students/{student.student_id}")
+    html = response.get_data(as_text=True)
+    assert response.status_code == 200
+    assert f'data-student-id="{student.student_id}"' in html and 'id="printTranscriptBtn"' in html
+    assert parent in html and "Bảng điểm sinh viên" in html
+    assert client.get("/training-office/students/NOPE999").status_code == 404
+    for other in ("student", "advisor"):      # sinh viên, cố vấn xem điểm ở trang riêng của mình
+        assert _role_client(other).get(f"/training-office/students/{student.student_id}").status_code == 302

@@ -42,7 +42,7 @@
         <td>${esc(s.student_id)}</td><td>${esc(s.name)}</td><td>${esc(s.year_admitted)}</td>
         <td>${esc(s.current_semester)}</td>
         <td><span class="ui-badge ${s.academic_class === UNASSIGNED ? 'ui-badge--warning' : 'ui-badge--primary'}">${esc(s.academic_class)}</span></td>
-        <td class="ui-table__actions"><button type="button" class="toh-iconbtn toh-iconbtn--primary" data-cs-grades-of="${esc(s.student_id)}" title="Xem bảng điểm" aria-label="Xem bảng điểm ${esc(s.student_id)}"><i data-lucide="file-text"></i></button></td>
+        <td class="ui-table__actions"><a class="toh-iconbtn toh-iconbtn--primary" href="/training-office/students/${encodeURIComponent(s.student_id)}" title="Xem bảng điểm" aria-label="Xem bảng điểm ${esc(s.student_id)}"><i data-lucide="file-text"></i></a></td>
       </tr>`).join('') || `<tr><td colspan="${cols}" class="ui-table__empty">Không có sinh viên phù hợp.</td></tr>`;
     const unassigned = state.students.filter((s) => s.academic_class === UNASSIGNED).length;
     $('[data-cs-summary]').textContent = `${state.students.length} sinh viên · ${unassigned} chưa xếp lớp` +
@@ -102,25 +102,6 @@
     });
     $('[data-cs-unassign]').addEventListener('click', () => submit(''));
   }
-
-  // ---- Bảng điểm (chỉ đọc), dùng modal component
-  $('[data-cs-rows]').addEventListener('click', async (event) => {
-    const button = event.target.closest('[data-cs-grades-of]');
-    if (!button) return;
-    try {
-      const d = await api('/students/' + encodeURIComponent(button.dataset.csGradesOf));
-      const meta = [['Lớp', d.academic_class], ['Chuyên ngành', d.specialization || d.major], ['Học kỳ hiện tại', d.current_semester],
-                    ['GPA tích lũy', d.gpa], ['Tín chỉ tích lũy', d.credits]];
-      const body = document.createElement('div');
-      body.innerHTML = `<dl class="toh-cred toh-cred--row">${meta.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v ?? '—')}</dd></div>`).join('')}</dl>
-        <div class="ui-table-wrap" style="max-height:46vh;overflow:auto"><table class="ui-table" data-pagination="off" style="min-width:0">
-        <thead><tr><th class="col-stt">STT</th><th>Mã HP</th><th>Tên học phần</th><th>Năm học</th><th>Điểm</th><th>Kết quả</th></tr></thead><tbody>${[...d.grades].sort((a, b) => String(a.course_code).localeCompare(String(b.course_code), undefined, { numeric: true })).map((g, i) => `<tr><td class="col-stt">${i + 1}</td><td>${esc(g.course_code)}</td><td>${esc(g.course_name)}</td>
-        <td>${esc(g.academic_year || '')}</td><td>${g.grade_specified === false ? '—' : esc(g.grade)}</td>
-        <td><span class="ui-badge ${g.status === 'Đạt' ? 'ui-badge--success' : g.status === 'Miễn' ? 'ui-badge--neutral' : 'ui-badge--danger'}">${esc(g.status || '')}</span></td></tr>`).join('')
-        || '<tr><td colspan="6" class="ui-table__empty">Chưa có điểm.</td></tr>'}</tbody></table></div>`;
-      window.UIDialogs.open({ title: `Bảng điểm · ${d.name} (${d.student_id})`, body, size: 'lg', actions: [{ label: 'Đóng' }] });
-    } catch (err) { window.UIDialogs.alert(explain(err)); }
-  });
 
   load().catch((err) => { $('[data-cs-summary]').textContent = explain(err); });
 })();

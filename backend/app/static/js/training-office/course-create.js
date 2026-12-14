@@ -14,6 +14,8 @@
   const ERRORS = {
     COURSE_ALREADY_EXISTS: ['course_code', 'Mã học phần đã tồn tại.'],
     INVALID_COURSE_CODE: ['course_code', 'Mã học phần chỉ gồm chữ và số (2–64 ký tự).'],
+    INVALID_COURSE_NAME: ['name', 'Tên phải có chữ, chỉ gồm chữ, số và ( ) [ ] / - _ + . , &'],
+    INVALID_COURSE_NAME_EN: ['name_en', 'Tên phải có chữ, chỉ gồm chữ, số và ( ) [ ] / - _ + . , &'],
     INVALID_CREDITS: ['credits', 'Số tín chỉ không hợp lệ.'],
     INVALID_COURSE_DATA: ['name', 'Thông tin học phần không hợp lệ (kiểm tra tên và số tín chỉ 0–30).'],
     LEVEL_REQUIRED: ['level', 'Vui lòng chọn trình độ đào tạo.'],
@@ -23,6 +25,27 @@
     UNIT_SUBUNIT_REQUIRED: ['unit_child', 'Vui lòng chọn khoa/bộ môn trực thuộc.'],
     RELATION_CONFLICT: ['prerequisites', 'Một học phần không thể vừa là tiên quyết vừa là song hành.'],
   };
+
+  // Ô tên học phần (form thêm và form sửa): chỉ giữ chữ, số và ( ) [ ] / - _ + . , & — máy chủ kiểm tra lại.
+  const NAME_RULE = 'Tên học phần chỉ gồm chữ, số và các ký tự ( ) [ ] / - _ + . , &';
+  let lastNotice = 0;
+  function cleanName(event) {
+    const input = event.target;
+    // Đang gõ dấu tiếng Việt thì chờ bộ gõ hoàn tất mới lọc.
+    if (event.isComposing || !input.matches?.('[data-course-name]')) return;
+    const clean = (text) => text.replace(/[^\p{L}\p{M}\p{Nd} ()[\]/\-_+.,&]/gu, '');
+    const value = clean(input.value);
+    if (value === input.value) return;
+    const caret = clean(input.value.slice(0, input.selectionStart)).length;
+    input.value = value;
+    input.setSelectionRange(caret, caret);
+    if (Date.now() - lastNotice > 3000) {
+      lastNotice = Date.now();
+      window.UIComponents.showAlert(NAME_RULE + '.', { type: 'warning' });
+    }
+  }
+  document.addEventListener('input', cleanName, true);
+  document.addEventListener('compositionend', cleanName, true);
 
   async function request(body) {
     const response = await fetch('/api/training-office/courses', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -60,10 +83,10 @@
     const body = document.createElement('div');
     body.className = 'toh-formgrid';
     body.innerHTML = `
-      <label class="toh-field"><span>Tên tiếng Việt ${REQ}</span><input name="name" maxlength="200" autocomplete="off"></label>
-      <label class="toh-field"><span>Tên tiếng Anh</span><input name="name_en" maxlength="200" autocomplete="off"></label>
+      <label class="toh-field"><span>Tên tiếng Việt ${REQ}</span><input name="name" data-course-name maxlength="200" autocomplete="off"></label>
+      <label class="toh-field"><span>Tên tiếng Anh</span><input name="name_en" data-course-name maxlength="200" autocomplete="off"></label>
       <div class="toh-row2">
-        <label class="toh-field"><span>Mã học phần ${REQ}</span><input name="course_code" maxlength="64" autocomplete="off"></label>
+        <label class="toh-field"><span>Mã học phần ${REQ}</span><input name="course_code" class="toh-codeinput" maxlength="64" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
         <label class="toh-field"><span>Số tín chỉ ${REQ}</span><input name="credits" type="number" min="0" max="10" step="1" inputmode="numeric" data-int-only></label>
       </div>
       <fieldset class="tcf-radio">
@@ -95,7 +118,18 @@
       wrap.hidden = !kids.length;
       field('unit_child').innerHTML = `<option value="">Chọn khoa / bộ môn</option>` + kids.map((u) => `<option value="${esc(u.id)}">${esc(u.name)}</option>`).join('');
     });
-    field('course_code').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase(); });
+    // Không sửa nội dung ô khi bộ gõ tiếng Việt đang ghép chữ (sẽ làm mất chữ vừa gõ); ghép xong mới bỏ dấu và viết hoa.
+    const codeInput = field('course_code');
+    const cleanCode = () => {
+      const clean = (text) => text.normalize('NFD').replace(/đ/gi, 'D').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+      const value = clean(codeInput.value);
+      if (value === codeInput.value) return;
+      const caret = clean(codeInput.value.slice(0, codeInput.selectionStart)).length;
+      codeInput.value = value;
+      codeInput.setSelectionRange(caret, caret);
+    };
+    codeInput.addEventListener('input', (event) => { if (!event.isComposing) cleanCode(); });
+    codeInput.addEventListener('compositionend', cleanCode);
 
     window.UIDialogs.autoClearErrors(body);
     window.UIDialogs.open({ title: 'Thêm học phần mới', body, actions: [
@@ -104,6 +138,7 @@
         window.UIDialogs.clearFieldErrors(body);
         const errors = {};
         const name = field('name').value.trim().replace(/\s+/g, ' ');
+        cleanCode();
         const code = field('course_code').value.trim();
         const credits = field('credits').value;
         if (!name) errors.name = 'Vui lòng nhập tên tiếng Việt.';

@@ -560,13 +560,13 @@
             <div class="to-field-block tcf-span-8">
               <label>Tên học phần (tiếng Việt)</label>
               <div class="to-field-input-wrap">
-                <input type="text" name="name" required value="${esc(course.name)}" autocomplete="off">
+                <input type="text" name="name" data-course-name required value="${esc(course.name)}" autocomplete="off">
               </div>
             </div>
             <div class="to-field-block tcf-span-6">
               <label>Tên tiếng Anh</label>
               <div class="to-field-input-wrap">
-                <input type="text" name="name_en" maxlength="200" value="${esc(course.name_en || '')}" autocomplete="off">
+                <input type="text" name="name_en" data-course-name maxlength="200" value="${esc(course.name_en || '')}" autocomplete="off">
               </div>
             </div>
             <div class="to-field-block tcf-span-3">
@@ -1942,6 +1942,8 @@
         const ERR = {
           INVALID_COURSE_DATA: 'Thông tin học phần không hợp lệ (kiểm tra tên và số tín chỉ 0 - 10).',
           INVALID_CREDITS: 'Số tín chỉ phải là số nguyên từ 0 đến 10.',
+          INVALID_COURSE_NAME: 'Tên tiếng Việt phải có chữ, chỉ gồm chữ, số và ( ) [ ] / - _ + . , &',
+          INVALID_COURSE_NAME_EN: 'Tên tiếng Anh phải có chữ, chỉ gồm chữ, số và ( ) [ ] / - _ + . , &',
           INVALID_LEVEL: 'Trình độ đào tạo không hợp lệ.',
           UNIT_SUBUNIT_REQUIRED: 'Vui lòng chọn khoa / bộ môn trực thuộc.',
           RELATION_CONFLICT: 'Quan hệ tiên quyết / song hành bị xung đột.'

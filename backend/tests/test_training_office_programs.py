@@ -563,6 +563,43 @@ def test_invalid_program_specializations_are_rejected(tmp_path, info, error):
         srv.create_program("office", "BAD", "Bad", {**INFO, "specializations": [], **info})
 
 
+def test_new_major_can_be_created_with_the_program(tmp_path):
+    """Ngành chưa có trong danh sách: nhập tên và mã ngay trong form tạo CTĐT."""
+    srv, ontology = _service_with_catalog(tmp_path)
+    info = {**INFO, "major_id": "", "major_code": "7480103", "new_major": {"id": "ktpm", "name": " Kỹ thuật  phần mềm "},
+            "specializations": [], "new_specializations": [{"id": "KTUD", "name": "Kỹ thuật ứng dụng"}]}
+    srv.create_program("office", "KTPM_2026", "Kỹ thuật phần mềm", info)
+    saved = Graph().parse(ontology)
+    assert (BASE.KTPM, RDF.type, BASE.Major) in saved and str(saved.value(BASE.KTPM, BASE.majorName)) == "Kỹ thuật phần mềm"
+    assert (BASE.TrainingProgram_KTPM_2026, BASE.forMajor, BASE.KTPM) in saved
+    assert (BASE.KTPM, BASE.hasSpecialization, BASE.KTUD) in saved
+    assert srv.program_detail("KTPM_2026")["info"]["major_name"] == "Kỹ thuật phần mềm"
+    option = next(m for m in srv.program_form_options()["majors"] if m["id"] == "KTPM")   # lần sau chọn lại được
+    assert (option["name"], option["code"]) == ("Kỹ thuật phần mềm", "7480103")
+    # Sửa CTĐT cũng thêm được ngành mới.
+    srv.update_program("office", "KTPM_2026", "X", {**info, "new_specializations": [], "new_major": {"id": "HTTTQL", "name": "Hệ thống thông tin quản lý"}})
+    assert srv.program_detail("KTPM_2026")["info"]["major_id"] == "HTTTQL"
+
+
+@pytest.mark.parametrize("major, error", [
+    ({"id": "MOI", "name": " "}, "MAJOR_NAME_REQUIRED"),
+    ({"id": "1X", "name": "Mới"}, "INVALID_MAJOR_ID:1X"),
+    ({"id": "CNTT", "name": "Mới"}, "MAJOR_ID_TAKEN:CNTT"),
+    ({"id": "CNPM", "name": "Mới"}, "MAJOR_ID_TAKEN:CNPM"),                    # mã đang là chuyên ngành
+    ({"id": "MOI", "name": "công nghệ THÔNG TIN"}, "MAJOR_NAME_TAKEN"),
+    ("MOI", "INVALID_PROGRAM_INFO:major_id"),
+])
+def test_invalid_new_major_is_rejected(tmp_path, major, error):
+    srv, ontology = _service_with_catalog(tmp_path)
+    before = ontology.read_bytes()
+    with pytest.raises(ValueError, match=error):
+        srv.create_program("office", "BAD", "Bad", {**INFO, "specializations": [], "new_major": major})
+    with pytest.raises(ValueError, match="SPECIALIZATION_ID_TAKEN:MOI"):       # ngành và chuyên ngành mới trùng mã
+        srv.create_program("office", "BAD", "Bad", {**INFO, "specializations": [], "new_major": {"id": "MOI", "name": "Mới"},
+                                                    "new_specializations": [{"id": "MOI", "name": "Mới"}]})
+    assert ontology.read_bytes() == before
+
+
 def test_program_without_specializations_offers_none(tmp_path):
     """CTĐT không có chuyên ngành: khối II.2 chỉ có phần chung của ngành."""
     srv, _ = _service_with_catalog(tmp_path)
@@ -610,3 +647,20 @@ def test_delete_course_route(tmp_path, monkeypatch):
         sess["role"] = "training_office"; sess["username"] = "office"
     assert client.post("/api/training-office/courses/HTTT1/delete").status_code == 200
     assert client.post("/api/training-office/courses/HTTT1/delete").status_code == 404
+
+
+def test_course_names_allow_letters_digits_and_a_few_symbols(tmp_path):
+    srv, ontology = _service_with_catalog(tmp_path)
+    for i, name in enumerate(("Toán 1", "Kỹ thuật lập trình (2LT + 1LT)", "Thực hành [A/B] - nhóm_2", "Tiếng Anh A2.1", "STARTUP & INNOVATION")):
+        assert srv.create_course("office", f"NEW10{i}", name, 3, name_en=name)["name"] == name
+    before = ontology.read_bytes()
+    for bad in ("Toán @1", "Toán <b>", "Toán #", "Toán 1!", "123", "(--)"):
+        with pytest.raises(ValueError, match="^INVALID_COURSE_NAME$"):
+            srv.create_course("office", "BAD101", bad, 3)
+        with pytest.raises(ValueError, match="^INVALID_COURSE_NAME_EN$"):
+            srv.create_course("office", "BAD101", "Toán", 3, name_en=bad)
+        with pytest.raises(ValueError, match="^INVALID_COURSE_NAME$"):
+            srv.update_course("office", "INT101", bad, 3, [], [])
+        with pytest.raises(ValueError, match="^INVALID_COURSE_NAME_EN$"):
+            srv.update_course("office", "INT101", "Toán", 3, [], [], name_en=bad)
+    assert ontology.read_bytes() == before

@@ -100,6 +100,8 @@
 .toh-dialog--form { width: min(460px, 94vw); }
 .toh-field { display: grid; gap: 6px; margin: 12px 0; color: #334155; font-size: .88rem; font-weight: 700; }
 .toh-field input, .toh-field select { height: 42px; padding: 0 12px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; color: #0f172a; font-size: .95rem; font-weight: 500; }
+/* Ô mã: hiện chữ hoa ngay khi gõ; Firefox dùng ime-mode để tắt bộ gõ tiếng Việt trong ô này */
+.toh-codeinput { text-transform: uppercase; ime-mode: disabled; }
 .toh-field input:focus, .toh-field select:focus { outline: 3px solid #2563eb26; border-color: #2563eb; }
 .toh-dialog__skipped:empty { display: none; }
 [data-sf-error] { color: #be123c; }

@@ -350,35 +350,9 @@
     const overview = root.querySelector('[data-pc-overview]');
     if (overview) overview.innerHTML = overviewTable(secs, t.total);
 
-    const summary = root.querySelector('[data-pc-summary]');
-    if (summary) summary.innerHTML = `
-      <div class="pc-total"><strong>${fmt(t.total)}</strong> TC toàn CTĐT · ${editor.rows.length} học phần</div>
-      <small>Phần chung ${fmt(t.common)} TC${t.specTotals.length ? ' · theo chuyên ngành: ' + t.specTotals.map((s) => `${esc(specName(s.spec))} ${fmt(s.total)} TC`).join(', ') : ''} · không tính khối I.4</small>`;
-
-    const semRoot = root.querySelector('[data-pc-semesters]');
-    if (semRoot) semRoot.innerHTML = semesterTable();
-
     if (editor.readonly) return;
     const specSelect = root.querySelector('[data-pc-new-spec]');
     specSelect.hidden = root.querySelector('[data-pc-new-block]').value !== SPEC_BLOCK || !hasSpecs();
-  }
-
-  /** Tổng theo học kỳ như máy chủ: chỉ tính học phần phần chung, bỏ khối I.4 và phần chuyên ngành. */
-  function semesterTable() {
-    const bySem = new Map();
-    editor.rows.forEach((r) => {
-      if (!bySem.has(r.semester)) bySem.set(r.semester, { req: 0, ele: 0, count: 0, other: 0 });
-      const s = bySem.get(r.semester);
-      if (NON_CREDIT_BLOCKS.has(r.block) || r.spec) { s.other += 1; return; }
-      s.count += 1; s[r.kind === 'elective' ? 'ele' : 'req'] += credits(r.code);
-    });
-    if (!bySem.size) return '<p class="pc-muted">Chưa có học phần.</p>';
-    const rows = [...bySem.entries()].sort((a, b) => a[0] - b[0]).map(([n, s], i) => `<tr>
-      <td class="col-stt">${i + 1}</td>
-      <td><b>HK ${n}</b></td><td>${fmt(s.req)}</td><td>${fmt(s.ele)}</td><td>${s.count}${s.other ? ` <small class="pc-muted">+${s.other}</small>` : ''}</td></tr>`).join('');
-    return `<table class="pc-sem-table" data-pagination="off"><thead><tr><th class="col-stt">STT</th><th>Học kỳ</th><th>Bắt buộc</th><th>TC tự chọn đưa ra</th><th>Học phần</th></tr></thead>
-      <tbody>${rows}</tbody></table>
-      <small class="pc-muted">+n: học phần khối I.4 hoặc riêng chuyên ngành, không tính vào tổng học kỳ.</small>`;
   }
 
   function setError(text) { const el = editor.root?.querySelector('[data-pc-error]'); if (el) el.textContent = text || ''; }

@@ -18,6 +18,7 @@ from backend.app.services.explanation_generator import ExplanationGenerator
 from backend.app.services.progress_risk_analyzer import ProgressRiskAnalyzer
 from backend.app.services.recommendation_engine import RecommendationEngine
 from backend.app.services.student_data_service import StudentDataService
+from backend.app.services.program_art import program_art
 from backend.app.services.training_office_service import TrainingOfficeService
 from backend.app.services.admin_account_service import AdminAccountService
 
@@ -329,6 +330,18 @@ def create_app():
                                course_catalog=app.training_office_service.list_courses() if workspace == "relations" else [],
                                course_form_options=app.training_office_service.course_form_options() if workspace == "relations" else {})
 
+    @app.route("/training-office/students/<student_id>")
+    def training_office_student_results(student_id):
+        """Bảng điểm của một sinh viên, xem và in như trang kết quả học tập của sinh viên."""
+        if session.get("role") not in {"training_office", "admin"}:
+            return redirect(url_for("index"))
+        student = app.student_data_service.get_student(student_id)
+        if student is None:
+            abort(404)
+        list_title = "Xếp lớp sinh viên" if session.get("role") == "admin" else "Tra cứu sinh viên"
+        return student_role_routes.render_learning_results(
+            student.student_id, student.name or "", [(list_title, "/training-office/students", "search")], "Bảng điểm sinh viên")
+
     @app.route("/training-office/programs/<program_id>/view", endpoint="training_office_program_view",
                defaults={"template": "training_office/program_view.html"})
     @app.route("/training-office/programs/<program_id>", defaults={"template": "training_office/program_editor.html"})
@@ -340,7 +353,7 @@ def create_app():
                         if str(p.get("program_id", "")).upper() == program_id.upper()), None)
         if program is None:
             abort(404)
-        return render_template(template, program=program)
+        return render_template(template, program=program, program_art=program_art(program))
 
     @app.route("/components")
     def components_page():

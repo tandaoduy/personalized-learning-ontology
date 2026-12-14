@@ -12,14 +12,18 @@
     major_code: 'Mã số ngành đào tạo', level: 'Trình độ đào tạo', study_mode: 'Hình thức đào tạo',
     duration_years: 'Thời gian đào tạo', language: 'Ngôn ngữ đào tạo', degree_name: 'Tên văn bằng sau tốt nghiệp',
     degree_name_en: 'Tên văn bằng (tiếng Anh)', last_updated: 'Thời gian cập nhật CTĐT',
-    specializations: 'Chuyên ngành của CTĐT',
+    specializations: 'Chuyên ngành của CTĐT', new_major_name: 'Tên ngành mới', new_major_id: 'Mã viết tắt của ngành',
   };
   const HINTS = {
     unit_id: 'Chỉ chọn khoa / trường (không chọn bộ môn, khoa trực thuộc trường hay trung tâm).',
     major_code: 'Mã ngành gồm 6–8 chữ số, ví dụ 7480201.',
     duration_years: 'Từ 1 đến 6 năm, bước 0,5 năm (mỗi năm 2 học kỳ).',
     last_updated: 'Chọn tháng/năm.',
+    new_major_name: 'Ngành mới được lưu vào ontology cùng lúc với CTĐT.',
+    new_major_id: 'Gồm 2–20 chữ in hoa hoặc số, bắt đầu bằng chữ, ví dụ KTPM.',
   };
+  const NEW_MAJOR = '__new__';   // lựa chọn "Thêm ngành mới" trong ô Ngành đào tạo
+  const SHORT_ID = /^[A-Z][A-Z0-9_]{1,19}$/;
   const fold = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd');
   /** Gợi ý mã chuyên ngành từ chữ cái đầu của tên: "An toàn thông tin" -> ATTT. */
   const initials = (name) => fold(name).split(/[^A-Za-z0-9]+/).filter(Boolean).map((w) => w[0]).join('').toUpperCase().slice(0, 20);
@@ -42,8 +46,8 @@
     return optionsPromise;
   }
 
-  const field = (key, control, { wide = false, required = false } = {}) => `
-    <label class="pif-field${wide ? ' pif-field--wide' : ''}" data-pif-field="${key}">
+  const field = (key, control, { wide = false, required = false, hidden = false } = {}) => `
+    <label class="pif-field${wide ? ' pif-field--wide' : ''}" data-pif-field="${key}" ${hidden ? 'hidden' : ''}>
       <span class="pif-label">${esc(LABELS[key])}${required ? ' <b class="pif-req">*</b>' : ''}</span>
       ${control}
       ${HINTS[key] ? `<small class="pif-hint">${esc(HINTS[key])}</small>` : ''}
@@ -70,6 +74,7 @@
     }
     const v = { ...DEFAULTS, last_updated: thisMonth(), ...Object.fromEntries(Object.entries(values).filter(([, x]) => x != null && x !== '')) };
     const majors = options.majors.map((m) => ({ value: m.id, label: m.name }));
+    majors.push({ value: NEW_MAJOR, label: '+ Thêm ngành mới…' });
     container.innerHTML = `<div class="pif-tabs" role="tablist">
         <button type="button" class="pif-tab is-active" role="tab" data-pif-tab="info">Thông tin chung</button>
         <button type="button" class="pif-tab" role="tab" data-pif-tab="specs" title="Chọn ngành đào tạo trước">Chuyên ngành <span class="pif-tab__count" data-pif-spec-count></span></button>
@@ -79,6 +84,8 @@
         { wide: true, required: true })}
       ${field('major_id', select('major_id', majors, v.major_id, 'Chọn ngành'), { required: true })}
       ${field('major_code', input('major_code', v.major_code, 'inputmode="numeric" maxlength="8" placeholder="VD: 7480201"'), { required: true })}
+      ${field('new_major_name', input('new_major_name', '', 'maxlength="200" placeholder="VD: Kỹ thuật phần mềm"'), { required: true, hidden: true })}
+      ${field('new_major_id', input('new_major_id', '', 'maxlength="20" placeholder="VD: KTPM"'), { required: true, hidden: true })}
       ${field('name', input('name', v.name, 'maxlength="200" placeholder="VD: Công nghệ thông tin đặc biệt"'), { required: true })}
       ${field('name_en', input('name_en', v.name_en, 'maxlength="200" placeholder="VD: Special Information Technology Programme"'))}
       ${field('level', select('level', options.levels, v.level), { required: true })}
@@ -101,9 +108,14 @@
       container.dataset.pifBound = '1';
       container.addEventListener('change', (e) => {
         if (e.target.name === 'major_id') {
-          // Gợi ý mã ngành đã dùng cho ngành này nếu ô còn trống.
-          const major = container._pif.options.majors.find((m) => m.id === e.target.value);
-          if (major?.code && !el('major_code').value.trim()) el('major_code').value = major.code;
+          // Gợi ý mã ngành đã dùng cho ngành này nếu ô còn trống hoặc đang là gợi ý của ngành trước.
+          const suggested = currentMajor(container)?.code || '';
+          if (['', container._pif.suggestedCode].includes(el('major_code').value.trim())) {
+            el('major_code').value = suggested; container._pif.suggestedCode = suggested;
+          }
+          const adding = e.target.value === NEW_MAJOR;
+          ['new_major_name', 'new_major_id'].forEach((k) => { container.querySelector(`[data-pif-field="${k}"]`).hidden = !adding; });
+          if (adding) el('new_major_name').focus();
           // Chuyên ngành thuộc ngành: đổi ngành thì chọn lại.
           container._pif.chosen.clear(); container._pif.created = [];
           renderSpecs(container);
@@ -130,6 +142,10 @@
         if (e.key === 'Enter' && e.target.matches('[data-pif-new-spec-name], [data-pif-new-spec-id]')) { e.preventDefault(); addSpec(container); }
       });
       container.addEventListener('input', (e) => {
+        if (e.target.name === 'new_major_name' && !el('new_major_id').dataset.touched) {
+          el('new_major_id').value = initials(e.target.value); setError(container, 'new_major_id', '');
+        }
+        if (e.target.name === 'new_major_id') e.target.dataset.touched = e.target.value ? '1' : '';
         if (e.target.matches('[data-pif-new-spec-name]')) {
           const idInput = container.querySelector('[data-pif-new-spec-id]');
           if (!idInput.dataset.touched) idInput.value = initials(e.target.value);
@@ -143,10 +159,17 @@
     }
   }
 
+  /** Ngành đang chọn; ngành mới chưa lưu thì chưa có chuyên ngành nào. */
+  function currentMajor(container) {
+    const id = container.querySelector('[name="major_id"]')?.value;
+    if (id === NEW_MAJOR) return { id, specializations: [] };
+    return container._pif.options.majors.find((m) => m.id === id);
+  }
+
   function renderSpecs(container) {
     const holder = container.querySelector('[data-pif-specs]');
     if (!holder) return;
-    const { options, chosen, created } = container._pif;
+    const { chosen, created } = container._pif;
     const majorId = container.querySelector('[name="major_id"]')?.value;
     // Chưa chọn ngành: khóa tab chuyên ngành.
     const tab = container.querySelector('[data-pif-tab="specs"]');
@@ -154,7 +177,7 @@
     tab.title = majorId ? '' : 'Chọn ngành đào tạo trước';
     container.querySelector('[data-pif-spec-count]').textContent = chosen.size + created.length ? `(${chosen.size + created.length})` : '';
     if (!majorId) { holder.innerHTML = ''; showTab(container, 'info'); return; }
-    const major = options.majors.find((m) => m.id === majorId) || { specializations: [] };
+    const major = currentMajor(container) || { specializations: [] };
     const existing = (major.specializations || []).map((x) => `<label class="pif-spec">
         <input type="checkbox" data-pif-spec value="${esc(x.id)}" ${chosen.has(x.id) ? 'checked' : ''}>
         <span>${esc(x.name)}</span><small>${esc(x.id)}</small></label>`).join('');
@@ -181,11 +204,11 @@
     const idInput = container.querySelector('[data-pif-new-spec-id]');
     const name = nameInput.value.trim().replace(/\s+/g, ' ');
     const id = (idInput.value.trim() || initials(name)).toUpperCase();
-    const { options, created } = container._pif;
-    const major = options.majors.find((m) => m.id === container.querySelector('[name="major_id"]')?.value);
+    const { created } = container._pif;
+    const major = currentMajor(container);
     if (!major) return setError(container, 'specializations', 'Chọn ngành đào tạo trước.');
     if (!name) return setError(container, 'specializations', 'Nhập tên chuyên ngành mới.');
-    if (!/^[A-Z][A-Z0-9_]{1,19}$/.test(id)) return setError(container, 'specializations', 'Mã chuyên ngành gồm 2–20 chữ in hoa/số, bắt đầu bằng chữ (VD: ATTT).');
+    if (!SHORT_ID.test(id)) return setError(container, 'specializations', 'Mã chuyên ngành gồm 2–20 chữ in hoa/số, bắt đầu bằng chữ (VD: ATTT).');
     const clash = [...(major.specializations || []), ...created];
     if (clash.some((x) => x.name.toLowerCase() === name.toLowerCase())) return setError(container, 'specializations', `Ngành đã có chuyên ngành "${name}".`);
     if (clash.some((x) => x.id === id)) return setError(container, 'specializations', `Mã ${id} đã được dùng.`);
@@ -198,10 +221,13 @@
   function collect(container) {
     const value = (name) => container.querySelector(`[name="${name}"]`)?.value.trim() ?? '';
     const name = value('name');
+    const newMajor = value('major_id') === NEW_MAJOR
+      ? { id: value('new_major_id').toUpperCase(), name: value('new_major_name').replace(/\s+/g, ' ') } : null;
     return {
       name,
       info: {
-        unit_id: value('unit_id'), major_id: value('major_id'), major_code: value('major_code'),
+        unit_id: value('unit_id'), major_id: newMajor ? newMajor.id : value('major_id'), major_code: value('major_code'),
+        ...(newMajor ? { new_major: newMajor } : {}),
         name_en: value('name_en'), level: value('level'), study_mode: value('study_mode'),
         duration_years: value('duration_years'), language: value('language'), degree_name: value('degree_name'),
         degree_name_en: value('degree_name_en'), last_updated: value('last_updated'),
@@ -224,7 +250,15 @@
     Object.keys(LABELS).forEach((k) => setError(container, k, ''));
     const { name, info } = collect(container);
     const errors = {};
-    ['unit_id', 'major_id', 'major_code', 'level', 'study_mode', 'duration_years', 'language', 'degree_name', 'last_updated']
+    if (info.new_major) {
+      const { id, name: majorName } = info.new_major;
+      const majors = container._pif.options.majors;
+      if (!majorName) errors.new_major_name = 'Vui lòng nhập tên ngành mới.';
+      else if (majors.some((m) => m.name.trim().toLowerCase() === majorName.toLowerCase())) errors.new_major_name = `Ngành "${majorName}" đã có, hãy chọn trong danh sách.`;
+      if (!SHORT_ID.test(id)) errors.new_major_id = 'Mã ngành không hợp lệ.';
+      else if (majors.some((m) => m.id === id)) errors.new_major_id = `Mã ${id} đã được dùng.`;
+    }
+    ['unit_id', ...(info.new_major ? [] : ['major_id']), 'major_code', 'level', 'study_mode', 'duration_years', 'language', 'degree_name', 'last_updated']
       .forEach((k) => { if (!info[k]) errors[k] = 'Vui lòng nhập ' + LABELS[k].toLowerCase() + '.'; });
     if (!name) errors.name = 'Vui lòng nhập tên chương trình.';
     if (info.major_code && !/^\d{6,8}$/.test(info.major_code)) errors.major_code = HINTS.major_code;
@@ -252,6 +286,13 @@
       SPECIALIZATION_NAME_REQUIRED: 'Nhập tên chuyên ngành mới.',
     };
     if (SPEC[kind]) { text = SPEC[kind]; if (container) setError(container, 'specializations', text); return text; }
+    const MAJOR = {
+      MAJOR_NAME_REQUIRED: ['new_major_name', 'Vui lòng nhập tên ngành mới.'],
+      MAJOR_NAME_TAKEN: ['new_major_name', `Ngành "${detail}" đã có, hãy chọn trong danh sách.`],
+      MAJOR_ID_TAKEN: ['new_major_id', `Mã ${detail} đã được dùng trong ontology, hãy chọn mã khác.`],
+      INVALID_MAJOR_ID: ['new_major_id', `Mã ngành không hợp lệ. ${HINTS.new_major_id}`],
+    };
+    if (MAJOR[kind]) { if (container) setError(container, ...MAJOR[kind]); return MAJOR[kind][1]; }
     if (kind === 'DURATION_TOO_SHORT') {
       text = `Thời gian đào tạo quá ngắn: khung đang có học phần ở học kỳ ${detail}. Hãy dời học phần sang học kỳ sớm hơn trước.`;
       if (container) setError(container, 'duration_years', text);
@@ -264,10 +305,13 @@
   /** Chuyên ngành đang chọn trong form (kể cả chuyên ngành mới chưa lưu): [{id, name}]. */
   function selectedSpecializations(container) {
     const state = container._pif; if (!state) return [];
-    const major = state.options.majors.find((m) => m.id === container.querySelector('[name="major_id"]')?.value);
+    const major = currentMajor(container);
     const known = (major?.specializations || []).filter((x) => state.chosen.has(x.id));
     return [...known, ...state.created];
   }
 
-  window.ProgramInfoForm = { mount, collect, validate, explain, loadOptions, selectedSpecializations };
+  /** Sau khi lưu: ngành/chuyên ngành mới đã vào ontology nên lần mở form sau phải tải lại danh mục. */
+  const forgetOptions = () => { optionsPromise = null; };
+
+  window.ProgramInfoForm = { mount, collect, validate, explain, loadOptions, forgetOptions, selectedSpecializations };
 })();

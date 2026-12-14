@@ -20,14 +20,9 @@
     if (!res.ok || !payload.success) throw new Error(payload.error || 'Không thể xử lý yêu cầu.');
     return payload.data;
   }
-  const toast = (text, type = 'success') => {
-    if (window.UIDialogs?.alert && type === 'error') return window.UIDialogs.alert(String(text || 'Không thể xử lý yêu cầu.'), 'Không lưu được');
-    const el = document.createElement('div');
-    el.className = `pce-toast pce-toast--${type}`;
-    el.textContent = text;
-    document.body.appendChild(el);
-    setTimeout(() => el.remove(), 3500);
-  };
+  // Thông báo chung của hệ thống ở góc trên bên phải; lỗi để lâu hơn cho kịp đọc.
+  const toast = (text, type = 'success') => window.UIComponents.showAlert(
+    String(text || 'Không thể xử lý yêu cầu.'), { type, duration: type === 'error' ? 8000 : 3500 });
   const currentInfo = () => JSON.stringify(infoForm().collect(infoRoot));
   const infoDirty = () => Boolean(savedInfo) && currentInfo() !== savedInfo;
   const isDirty = () => Boolean(editor()?.isDirty()) || infoDirty();
@@ -76,6 +71,13 @@
       if (infoDirty()) {
         const { name, info } = infoForm().collect(infoRoot);
         await request(api, { method: 'PUT', body: JSON.stringify({ name, info }) });
+        infoForm().forgetOptions();
+        if (editor().isDirty()) {
+          // Phần học phần lưu riêng và có thể lỗi: nạp lại form để lần lưu sau không gửi lại ngành/chuyên ngành mới.
+          const detail = await request(api);
+          await infoForm().mount(infoRoot, { ...detail.info, name: detail.name });
+          savedInfo = currentInfo();
+        }
       }
       if (editor().isDirty()) {
         await request(`${api}/courses`, { method: 'PUT',
