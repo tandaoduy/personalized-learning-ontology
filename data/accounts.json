@@ -18,7 +18,7 @@
     },
     {
       "username": "CV001",
-      "password_hash": "scrypt:32768:8:1$SFrCNowL6W9U4jHc$29345440a8d16a46feed8b1ea0f54b60d20a013451194bfa175ae7ef8f997fa05d376b1a30d75f32fbfe7febb2710ee33fb210280578ff2dc0fad3acb1b64215",
+      "password_hash": "scrypt:32768:8:1$L7Rk779W9dhlfeHX$96da097732716579fe808fa84cc47b7747131872d81dc9156bd373e0fc9d7430e5215a81a0b3ccd43032d85cef8f1b5af5ca41d95d45bed7b3ac943ca60120e5",
       "role": "advisor",
       "display_name": "Cố vấn 01",
       "full_name": "Cố vấn 01",
@@ -453,7 +453,7 @@
     },
     {
       "username": "phongdaotao",
-      "password_hash": "scrypt:32768:8:1$p5EqIRJar95etP2O$c4ad0b2026655e3bb038aa8ea2e4936aa4cfc076931c110d99bfd6ddbcd3c0263453f53c13055ce9abef12dd8f697da58f91e81f7af2654bb3685e00cafe0a29",
+      "password_hash": "scrypt:32768:8:1$6QQKMSVYEvINZsqf$3e6c7f0416c18404b5f89ca9c2d1c6f09a00d2ca7bed9b962dc27a5087161c6b04f5e5714cd19a6b6fc2c726ce867cac5a93105424b8ad0883473fdb7849fcda",
       "role": "training_office",
       "display_name": "Phòng Đào tạo",
       "full_name": "Phòng Đào tạo",
@@ -2452,7 +2452,7 @@
     },
     {
       "username": "SV202",
-      "password_hash": "scrypt:32768:8:1$2DuCeWE9dA95nwoR$2f7f378a131d336437667e39654e40a8e5aa2c838f30e6b4946b30fa01df9e06534df04b1d5d24075b7f41e22bef090607381548aae77353edf35624dab39c8e",
+      "password_hash": "scrypt:32768:8:1$WI6utMHcaPK9Bzpq$70a4678f10ed2b144a7d6753f3aab75fd960810efa8cd16eba8024717afe2737dcfac5f271b9acf4250ab21a9c190d5a789d302f92b0e2add318e1c511b4bb6c",
       "role": "student",
       "display_name": "Sinh viên 202",
       "full_name": "Sinh viên 202",
@@ -4081,7 +4081,7 @@
     },
     {
       "username": "SV365",
-      "password_hash": "scrypt:32768:8:1$FhzKtv9dsAeU8lM2$5e36676dab3a7803326dca8885b9956966caaf720964f7756f522a378ef21b9c7d356e4e3a3da966f9ce1b11077e6f86da0444a535a66c1623c167fe25f92f01",
+      "password_hash": "scrypt:32768:8:1$REMpTI3Gp1ucILq1$70f65031b90dd89fe4635181aa8619b00d6db587a75fa08aa4f7989d14c417e170757808ea8250bac14a082d7ecbc0ba8024cbc474fd67f9889d5ec1bdc4c57a",
       "role": "student",
       "display_name": "Sinh vên 365",
       "full_name": "Sinh vên 365",

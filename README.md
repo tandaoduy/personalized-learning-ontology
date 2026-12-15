@@ -30,9 +30,8 @@ Ví dụ với học phần B có tiên quyết là A: hệ thống truy vấn o
 5. [Kiểm tra ràng buộc](#5-kiểm-tra-ràng-buộc)
 6. [Cấu trúc thư mục](#6-cấu-trúc-thư-mục)
 7. [Cài đặt và chạy](#7-cài-đặt-và-chạy)
-8. [API và đường dẫn chính](#8-api-và-đường-dẫn-chính)
-9. [Kiểm thử, benchmark và dữ liệu](#9-kiểm-thử-benchmark-và-dữ-liệu)
-10. [Giới hạn hiện tại](#10-giới-hạn-hiện-tại)
+8. [Kiểm thử, benchmark và dữ liệu](#8-kiểm-thử-benchmark-và-dữ-liệu)
+9. [Giới hạn hiện tại](#9-giới-hạn-hiện-tại)
 
 ## 1. Tính năng
 
@@ -328,16 +327,39 @@ personalized-learning-ontology/
 
 ## 7. Cài đặt và chạy
 
-Công nghệ: Python (CI và Docker dùng 3.14), Flask 3, RDFLib 7, Pydantic 2; Node.js (Docker dùng 22), Tailwind CSS, DaisyUI, Alpine.js, HTMX, Chart.js.
+### Công nghệ
+
+- **Backend:** Python (CI và Docker dùng 3.14), Flask 3, RDFLib 7, Pydantic 2.
+- **Frontend:** Node.js (Docker dùng 22), Tailwind CSS, DaisyUI, Alpine.js, HTMX, Chart.js.
+
+### Lệnh cài đặt
+
+Cần cài sẵn Python, Node.js và Git. Chạy các lệnh sau trong PowerShell tại thư mục gốc của dự án.
 
 ```powershell
+# 1. Tạo và kích hoạt môi trường ảo
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
+
+# 2. Cài thư viện Python
+python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
+
+# 3. Cài thư viện giao diện và build CSS
 npm install
 npm run build:ui
+
+# 4. Chạy ứng dụng
 python run_app.py
 ```
+
+Nếu PowerShell chặn lệnh kích hoạt môi trường ảo, chạy lệnh sau rồi kích hoạt lại (chỉ có hiệu lực trong cửa sổ đang mở):
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+```
+
+Trên macOS hoặc Linux, thay lệnh kích hoạt bằng `source .venv/bin/activate`.
 
 Mở <http://localhost:5000>. Kiểm tra nhanh bằng `GET /api/health`. Các lệnh đều chạy từ thư mục gốc. Với Flask CLI: `python -m flask --app backend.app.app:app run`. Điểm WSGI: `backend.app.app:app`.
 
@@ -351,36 +373,19 @@ python run_app.py
 
 Cấu hình nằm tại [`backend/app/config.py`](backend/app/config.py). Triển khai Docker: xem [hướng dẫn triển khai](docs/DEPLOYMENT.md).
 
-## 8. API và đường dẫn chính
+### Tài khoản chạy thử
 
-- Sinh viên: `/student`, `/student/history`, `/student/profile`, `/student/plan`.
-- Cố vấn: `/advisor/students`, `/advisor/at-risk`, `/advisor/student-editor`, `/advisor/scenarios`, `/advisor/consultation`, `/advisor/reports`.
-- Phòng Đào tạo: `/training-office`. Quản trị: `/admin`.
+| Vai trò | Tên đăng nhập | Mật khẩu | Trang sau đăng nhập |
+|---|---|---|---|
+| Sinh viên | `SV202` | `Demo@12345` | `/student` |
+| Sinh viên | `SV365` | `Demo@12345` | `/student` |
+| Cố vấn học tập | `CV001` | `Demo@12345` | `/advisor` |
+| Phòng Đào tạo | `phongdaotao` | `Demo@12345` | `/training-office` |
+| Quản trị viên | `admin` | `admin@123` | `/admin` |
 
-| API Agent | Chức năng |
-|---|---|
-| `POST /api/agent/runs` | Tạo lượt lập kế hoạch |
-| `GET /api/agent/runs/<run_id>` | Xem kết quả |
-| `GET /api/agent/runs/<run_id>/trace` | Xem vết thực thi |
-| `POST /api/agent/runs/<run_id>/feedback` | Gửi phản hồi |
-| `POST /api/agent/runs/<run_id>/replan` | Lập lại kế hoạch |
-| `POST /api/agent/runs/<run_id>/confirm` | Xác nhận phương án |
+> Các tài khoản này chỉ dành cho demo và phát triển. Phải đổi mật khẩu hoặc khóa tài khoản trước khi triển khai thật.
 
-Ví dụ nội dung `POST /api/agent/runs`:
-
-```json
-{
-  "request_id": "demo-001",
-  "student_id": "<mã sinh viên>",
-  "target_term_id": "next-term",
-  "goal": "on_time",
-  "target_credits": 15
-}
-```
-
-API khác: `/api/auth/*`, `/api/students/*`, `/api/recommendations`, `/api/courses/<course_code>/prerequisite-chain`.
-
-## 9. Kiểm thử, benchmark và dữ liệu
+## 8. Kiểm thử, benchmark và dữ liệu
 
 ```powershell
 python -m pip install -r requirements-dev.txt
@@ -406,10 +411,10 @@ python scripts/migrate_student_data.py --input-json path/to/students.json --outp
 
 **Bảo mật:** mật khẩu được băm bằng `werkzeug.security`; cookie phiên có `HttpOnly`, `SameSite=Lax`, hết hạn sau 60 phút; sinh viên chỉ truy cập được hồ sơ của mình; trang `/components/*` và `/api/debug/*` trả về 404 ở production. Không commit mật khẩu hoặc dữ liệu sinh viên thật; `data/` chỉ dành cho demo và phát triển.
 
-## 10. Giới hạn hiện tại
+## 9. Giới hạn hiện tại
 
 - Luồng Agent chỉ nhận `target_term_id=next-term` (học kỳ hiện tại cộng một).
-- Luồng Agent chỉ ánh xạ ngành CNTT và Khoa học máy tính; ngành khác trả lỗi.
+- Luồng Agent chỉ ánh xạ ngành CNTT và Khoa học máy tính.
 - Trạng thái học vụ dùng trong tính rủi ro là giá trị thay thế, không phải cảnh báo chính thức.
 - Trọng số rủi ro, xếp hạng và ngưỡng đa dạng chưa được hiệu chỉnh bằng thực nghiệm.
 - Trọng số `link` trong điểm ưu tiên học phần chưa có tác dụng (mục 4.1).
