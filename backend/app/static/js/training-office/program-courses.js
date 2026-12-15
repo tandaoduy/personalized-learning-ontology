@@ -25,7 +25,6 @@
   ];
   const PARTS = { I: 'I. Giáo dục tổng quát', II: 'II. Giáo dục chuyên nghiệp' };
   // Gợi ý khối theo loại học phần trong danh mục (Phòng Đào tạo vẫn đổi được).
-  const BLOCK_BY_TYPE = { PhysicalEducationCourse: 'I.4', FoundationCourse: 'II.1', CoreCourse: 'II.2', ElectiveCourse: 'II.2', GraduationCourse: 'II.3' };
 
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmt = (n) => (Math.round(Number(n || 0) * 10) / 10).toString();
@@ -45,6 +44,7 @@
 
   const editor = { root: null, rows: [], requirements: {}, blocks: DEFAULT_BLOCKS, specs: [], catalog: new Map(), dirty: false,
     expanded: new Set(), drafts: new Map(), maxSemesters: MAX_SEMESTERS, readonly: false };
+  let uidSeq = 0;   // định danh dòng: một học phần có thể nằm ở nhiều chuyên ngành nên mã không đủ phân biệt
   // Trang xem (readonly) không có cột ⚙ ở cuối bảng.
   const tailCell = () => (editor.readonly ? '' : '<td></td>');
   const tailCols = () => (editor.readonly ? 0 : 1);
@@ -197,12 +197,12 @@
     const c = editor.catalog.get(row.code) || {};
     const cells = Array.from({ length: n }, (_, i) => i + 1).map((sem) => (sem === row.semester
       ? `<td class="pc-t-sem is-on">${fmt(courseCredits(c))}</td>` : '<td class="pc-t-sem"></td>')).join('');
-    const open = editor.expanded.has(row.code);
-    return `<tr class="pc-t-course${open ? ' is-expanded' : ''}" data-pc-row="${esc(row.code)}">
+    const open = editor.expanded.has(row.uid);
+    return `<tr class="pc-t-course${open ? ' is-expanded' : ''}" data-pc-row="${row.uid}">
       <td class="pc-t-tt">${tt.get(row.code)}</td><td class="pc-t-code">${esc(row.code)}</td><td class="pc-t-name">${esc(c.name || '')}</td>
       <td class="pc-t-num">${fmt(courseCredits(c))}</td>${relationCell(row, 'prerequisite', tt)}${relationCell(row, 'corequisite', tt)}${cells}
       ${editor.readonly ? '' : `<td class="pc-t-act"><button type="button" class="pc-gear ${open ? 'is-open' : ''}" data-pc-rel-toggle title="Thiết lập học phần">⚙</button></td>`}
-    </tr>${open ? settingsRow(editor.drafts.get(row.code) || row, n) : ''}`;
+    </tr>${open ? settingsRow(editor.drafts.get(row.uid) || row, n) : ''}`;
   }
 
   function relationEditor(row, rel) {
@@ -225,22 +225,29 @@
     corequisite: { ...row.corequisite, codes: [...row.corequisite.codes] } });
   const DRAFT_FIELDS = ['block', 'spec', 'kind', 'semester', 'prerequisite', 'corequisite'];
   function draftChanged(draft) {
-    const row = editor.rows.find((r) => r.code === draft.code);
+    const row = editor.rows.find((r) => r.uid === draft.uid);
     return Boolean(row) && DRAFT_FIELDS.some((k) => JSON.stringify(row[k]) !== JSON.stringify(draft[k]));
   }
-  function closeSettings(code) { editor.expanded.delete(code); editor.drafts.delete(code); }
-  function confirmSettings(code) {
-    const row = editor.rows.find((r) => r.code === code);
-    const draft = editor.drafts.get(code);
+  function closeSettings(uid) { editor.expanded.delete(uid); editor.drafts.delete(uid); }
+  function confirmSettings(uid) {
+    const row = editor.rows.find((r) => r.uid === uid);
+    const draft = editor.drafts.get(uid);
     const changed = row && draft && draftChanged(draft);
-    if (changed) DRAFT_FIELDS.forEach((k) => { row[k] = draft[k]; });
-    closeSettings(code);
+    if (changed) {
+      DRAFT_FIELDS.forEach((k) => { row[k] = draft[k]; });
+      // Học kỳ và tiên quyết/song hành là của học phần trong CTĐT, không riêng từng chuyên ngành: đồng bộ các dòng cùng mã.
+      editor.rows.filter((r) => r.code === row.code && r !== row).forEach((r) => {
+        r.semester = row.semester; r.prerequisite = { ...row.prerequisite, codes: [...row.prerequisite.codes] };
+        r.corequisite = { ...row.corequisite, codes: [...row.corequisite.codes] };
+      });
+    }
+    closeSettings(uid);
     if (changed) touch(); else render();
   }
 
   function settingsRow(row, n) {
     const c = editor.catalog.get(row.code) || {};
-    return `<tr class="pc-t-settings" data-pc-row="${esc(row.code)}"><td colspan="${7 + n}">
+    return `<tr class="pc-t-settings" data-pc-row="${row.uid}"><td colspan="${7 + n}">
       <div class="pc-set-card">
         <div class="pc-set-head">
           <span class="pc-set-code">${esc(row.code)}</span>
@@ -271,31 +278,19 @@
           ${draftChanged(row) ? '<span class="pc-set-pending">Có thay đổi chưa xác nhận</span>' : ''}
           <button type="button" class="pc-set-btn" data-pc-rel-toggle>Hủy</button>
           <button type="button" class="pc-set-btn pc-set-btn--ok" data-pc-confirm>Xác nhận</button>
-          <button type="button" class="pc-set-btn pc-set-btn--save" data-pc-save title="Xác nhận rồi lưu cả khung vào ontology">Xác nhận &amp; lưu</button>
         </div>
       </div>
     </td></tr>`;
   }
 
-  function sectionRows(s, tt, byCode, n) {
-    const sumRow = (label, rows, value, extra = '', star = false) => {
-      const sums = star ? electiveSemesterCredits(rows, n) : semesterSums(rows, n);
-      return `<tr class="pc-t-group"><td></td><td></td><td>${label}${extra}</td><td class="pc-t-num">${value}</td><td></td><td></td>
-        ${sums.map((v) => `<td class="pc-t-sem">${v > 0 ? fmt(v) + (star ? '*' : '') : ''}</td>`).join('')}${tailCell()}</tr>`;
-    };
-    let html = '';
-    if (s.spec) html += `<tr class="pc-t-spec"><td></td><td></td><td colspan="${4 + n + tailCols()}">Chuyên ngành ${esc(specName(s.spec))}</td></tr>`;
-    if (s.required.length) {
-      html += sumRow('Các HP bắt buộc', s.required, fmt(s.requiredCredits));
-      html += [...s.required].sort(byCode).map((r) => courseRow(r, tt, n)).join('');
-    }
-    if (s.elective.length) {
-      const unitLabel = s.unit === 'courses' ? 'học phần' : 'TC';
-      const over = s.x > s.available;
-      const xControl = editor.readonly
-        ? `<span class="pc-x"> – chọn <b>${s.x > 0 ? `${fmt(s.x)} ${unitLabel}` : '(chưa nhập X)'}</b>
+  /** Ô "chọn X" của nhóm tự chọn: chỉ đọc ở trang xem, có ô nhập ở trang sửa. */
+  function electiveControl(s) {
+    const unitLabel = s.unit === 'courses' ? 'học phần' : 'TC';
+    const over = s.x > s.available;
+    return editor.readonly
+      ? `<span class="pc-x"> – chọn <b>${s.x > 0 ? `${fmt(s.x)} ${unitLabel}` : '(chưa nhập X)'}</b>
           <small class="pc-muted">/ ${fmt(s.available)} ${unitLabel} được đưa ra</small></span>`
-        : `<span class="pc-x"> – chọn
+      : `<span class="pc-x"> – chọn
           <input class="to-select-course" type="number" min="${s.unit === 'courses' ? 1 : 0.5}" step="${s.unit === 'courses' ? 1 : 0.5}"
                  data-pc-x="${esc(s.id)}" value="${s.x ?? ''}" placeholder="X">
           <select class="to-select-course" data-pc-unit="${esc(s.id)}">
@@ -303,7 +298,54 @@
             <option value="courses" ${s.unit === 'courses' ? 'selected' : ''}>học phần</option>
           </select>
           <small class="${over || !(s.x > 0) ? 'pc-warn' : 'pc-muted'}">/ ${fmt(s.available)} ${unitLabel} được đưa ra</small></span>`;
-      html += sumRow('Các HP tự chọn', s.elective, s.unit === 'credits' && s.x > 0 ? fmt(s.x) : (s.x > 0 ? `${s.x} HP` : '?'), xControl, true);
+  }
+  const electiveValue = (s) => (s.unit === 'credits' && s.x > 0 ? fmt(s.x) : (s.x > 0 ? `${s.x} HP` : '?'));
+
+  /** Dòng tổng của một nhóm: [TT][Mã][nhãn][tổng TC][tiên quyết][song hành][tổng theo học kỳ]. */
+  function summaryRow(cls, label, value, sums, star = false) {
+    return `<tr class="${cls}"><td></td><td colspan="2">${label}</td><td class="pc-t-num">${value}</td><td></td><td></td>
+        ${sums.map((v) => `<td class="pc-t-sem">${v > 0 ? fmt(v) + (star ? '*' : '') : ''}</td>`).join('')}${tailCell()}</tr>`;
+  }
+
+  /** Khối có chuyên ngành (II.2): phần chung như thường, sau đó "Các HP bắt buộc theo chuyên ngành" rồi
+   *  "Các HP tự chọn theo chuyên ngành"; dưới mỗi nhóm là từng chuyên ngành với tổng và danh sách học phần. */
+  function specializationRows(specs, tt, byCode, n) {
+    let html = '';
+    const required = specs.filter((s) => s.required.length);
+    if (required.length) {
+      const top = Math.max(...required.map((s) => s.requiredCredits));
+      html += summaryRow('pc-t-specgroup', 'Các HP bắt buộc theo chuyên ngành', fmt(top), Array(n).fill(0));
+      required.forEach((s) => {
+        html += summaryRow('pc-t-specname', esc(specName(s.spec)), fmt(s.requiredCredits), semesterSums(s.required, n));
+        html += [...s.required].sort(byCode).map((r) => courseRow(r, tt, n)).join('');
+      });
+    }
+    const elective = specs.filter((s) => s.elective.length);
+    if (elective.length) {
+      const credits = elective.filter((s) => s.unit === 'credits' && s.x > 0).map((s) => Number(s.x));
+      html += summaryRow('pc-t-specgroup', 'Các HP tự chọn theo chuyên ngành', credits.length ? `${fmt(Math.max(...credits))}*` : '', Array(n).fill(0));
+      elective.forEach((s) => {
+        const label = `${esc(specName(s.spec))}${electiveControl(s)}`;
+        html += summaryRow('pc-t-specname', label, `${electiveValue(s)}*`, electiveSemesterCredits(s.elective, n), true);
+        html += [...s.elective].sort(byCode).map((r) => courseRow(r, tt, n)).join('');
+      });
+    }
+    return html;
+  }
+
+  function sectionRows(s, tt, byCode, n) {
+    const sumRow = (label, rows, value, extra = '', star = false) => {
+      const sums = star ? electiveSemesterCredits(rows, n) : semesterSums(rows, n);
+      return `<tr class="pc-t-group"><td></td><td colspan="2">${label}${extra}</td><td class="pc-t-num">${value}</td><td></td><td></td>
+        ${sums.map((v) => `<td class="pc-t-sem">${v > 0 ? fmt(v) + (star ? '*' : '') : ''}</td>`).join('')}${tailCell()}</tr>`;
+    };
+    let html = '';
+    if (s.required.length) {
+      html += sumRow('Các HP bắt buộc', s.required, fmt(s.requiredCredits));
+      html += [...s.required].sort(byCode).map((r) => courseRow(r, tt, n)).join('');
+    }
+    if (s.elective.length) {
+      html += sumRow('Các HP tự chọn', s.elective, electiveValue(s), electiveControl(s), true);
       html += [...s.elective].sort(byCode).map((r) => courseRow(r, tt, n)).join('');
     }
     return html;
@@ -324,13 +366,14 @@
       const blocks = editor.blocks.filter((b) => b.part === part);
       const partValue = blocks.filter((b) => !NON_CREDIT_BLOCKS.has(b.block))
         .map((b) => blockValue(secs.filter((s) => s.block === b.block))).reduce((a, v) => a + v.req + v.ele, 0);
-      body += `<tr class="pc-t-part"><td>${part}</td><td></td><td>${esc(title.replace(/^[IV]+\.\s*/, ''))}</td><td class="pc-t-num">${fmt(partValue)}</td><td colspan="${2 + n + tailCols()}"></td></tr>`;
+      body += `<tr class="pc-t-part"><td>${part}</td><td colspan="2">${esc(title.replace(/^[IV]+\.\s*/, ''))}</td><td class="pc-t-num">${fmt(partValue)}</td><td colspan="${2 + n + tailCols()}"></td></tr>`;
       blocks.forEach((b) => {
         const bsecs = order.filter((s) => s.block === b.block);
         const v = blockValue(bsecs);
-        body += `<tr class="pc-t-block"><td>${b.block}</td><td></td><td>${esc(b.name)}</td>
+        body += `<tr class="pc-t-block"><td>${b.block}</td><td colspan="2">${esc(b.name)}</td>
           <td class="pc-t-num">${bsecs.length ? fmt(v.req + v.ele) : ''}</td><td colspan="${2 + n + tailCols()}">${bsecs.length ? '' : '<small class="pc-muted">Chưa có học phần</small>'}</td></tr>`;
-        bsecs.forEach((s) => { body += sectionRows(s, tt, byCode, n); });
+        bsecs.filter((s) => !s.spec).forEach((s) => { body += sectionRows(s, tt, byCode, n); });
+        body += specializationRows(bsecs.filter((s) => s.spec), tt, byCode, n);
       });
     });
     const head = Array.from({ length: n }, (_, i) => `<th class="pc-t-sem">${i + 1}</th>`).join('');
@@ -357,12 +400,9 @@
 
   function setError(text) { const el = editor.root?.querySelector('[data-pc-error]'); if (el) el.textContent = text || ''; }
 
-  function suggestBlock() {
-    const root = editor.root;
-    const course = editor.catalog.get(typedCode());
-    const suggestion = course && BLOCK_BY_TYPE[course.course_type];
-    if (suggestion) { root.querySelector('[data-pc-new-block]').value = suggestion; render(); }
-  }
+  /* Khi mới vào trang luôn bắt đầu ở khối I.1. Sau đó các ô chọn khối / chuyên ngành / loại / học kỳ
+     giữ nguyên lựa chọn của người dùng giữa các lần thêm (kể cả sau khi lưu), không tự nhảy theo học phần vừa chọn. */
+  const DEFAULT_BLOCK = 'I.1';
 
   /* ---- Ô tìm học phần: theo mã hoặc tên, không phân biệt dấu ---- */
   const fold = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
@@ -423,7 +463,6 @@
     const c = editor.catalog.get(code);
     input.value = c ? `${code} — ${c.name}` : code;
     comboClose();
-    suggestBlock();
     setError('');
   }
   const typedCode = () => (editor.root.querySelector('[data-pc-code]').value.trim().split(/\s+/)[0] || '').toUpperCase();
@@ -440,10 +479,21 @@
     const course = editor.catalog.get(code);
     if (!course) return setError(`Không tìm thấy học phần ${code} trong danh mục.`);
     if (course.archived) return setError(`Học phần ${code} đã lưu trữ.`);
-    const existing = editor.rows.find((r) => r.code === code);
-    if (existing) return setError(`Học phần ${code} đã có trong CTĐT này (khối ${existing.block}, học kỳ ${existing.semester}). Mỗi học phần chỉ xuất hiện 1 lần trong một CTĐT.`);
-    editor.rows.push({ code, semester, block, spec, kind: kindValue === 'auto' ? defaultKind(code) : kindValue,
-      prerequisite: { mode: 'catalog', codes: [] }, corequisite: { mode: 'catalog', codes: [] } });
+    const siblings = editor.rows.filter((r) => r.code === code);
+    // Một học phần chỉ xuất hiện 1 lần trong CTĐT, trừ khối II.2: có thể thuộc nhiều chuyên ngành (mỗi chuyên ngành
+    // một dòng, bắt buộc ở chuyên ngành này và tự chọn ở chuyên ngành khác).
+    const conflict = siblings.find((r) => !(block === SPEC_BLOCK && r.block === SPEC_BLOCK && spec && r.spec && r.spec !== spec));
+    if (conflict) {
+      const where = conflict.spec ? `chuyên ngành ${specName(conflict.spec)}` : `khối ${conflict.block}`;
+      return setError(`Học phần ${code} đã có trong CTĐT này (${where}, học kỳ ${conflict.semester}). ` +
+        'Chỉ khối II.2 mới thêm được cùng một học phần cho nhiều chuyên ngành khác nhau.');
+    }
+    const first = siblings[0];
+    editor.rows.push({ uid: ++uidSeq, code, block, spec, kind: kindValue === 'auto' ? defaultKind(code) : kindValue,
+      // Cùng một học phần giữ chung học kỳ và tiên quyết/song hành ở mọi chuyên ngành.
+      semester: first ? first.semester : semester,
+      prerequisite: first ? { ...first.prerequisite, codes: [...first.prerequisite.codes] } : { mode: 'catalog', codes: [] },
+      corequisite: first ? { ...first.corequisite, codes: [...first.corequisite.codes] } : { mode: 'catalog', codes: [] } });
     setError('');
     root.querySelector('[data-pc-code]').value = '';
     root.querySelector('[data-pc-code]').focus();
@@ -456,28 +506,23 @@
       if (e.target.closest('[data-pc-add]')) { e.preventDefault(); addCourse(); return; }
       const pick = e.target.closest('[data-pc-pick]');
       if (pick) { comboPick(pick.dataset.pcPick); root.querySelector('[data-pc-code]').focus(); return; }
-      const save = e.target.closest('[data-pc-save]');
-      if (save) {
-        confirmSettings(save.closest('[data-pc-row]').dataset.pcRow);
-        root.dispatchEvent(new CustomEvent('pc:save', { bubbles: true })); return;
-      }
       const ok = e.target.closest('[data-pc-confirm]');
-      if (ok) { confirmSettings(ok.closest('[data-pc-row]').dataset.pcRow); return; }
+      if (ok) { confirmSettings(Number(ok.closest('[data-pc-row]').dataset.pcRow)); return; }
       const toggle = e.target.closest('[data-pc-rel-toggle]');
       if (toggle) {
-        const code = toggle.closest('[data-pc-row]').dataset.pcRow;
-        if (editor.expanded.has(code)) closeSettings(code);
+        const uid = Number(toggle.closest('[data-pc-row]').dataset.pcRow);
+        if (editor.expanded.has(uid)) closeSettings(uid);
         else {
-          const row = editor.rows.find((r) => r.code === code);
-          if (row) { editor.expanded.add(code); editor.drafts.set(code, cloneRow(row)); }
+          const row = editor.rows.find((r) => r.uid === uid);
+          if (row) { editor.expanded.add(uid); editor.drafts.set(uid, cloneRow(row)); }
         }
         render(); return;
       }
       const remove = e.target.closest('[data-pc-remove]');
       if (remove) {
-        const code = remove.closest('[data-pc-row]').dataset.pcRow;
-        closeSettings(code);
-        editor.rows = editor.rows.filter((r) => r.code !== code); touch();
+        const uid = Number(remove.closest('[data-pc-row]').dataset.pcRow);
+        closeSettings(uid);
+        editor.rows = editor.rows.filter((r) => r.uid !== uid); touch();
       }
     });
     root.addEventListener('input', (e) => { if (e.target.matches('[data-pc-code]')) comboOpen(e.target.value); });
@@ -505,7 +550,7 @@
       else if (e.target.matches('input')) e.preventDefault();  // không submit form khi nhập X
     });
     root.addEventListener('change', (e) => {
-      if (e.target.matches('[data-pc-code]')) { suggestBlock(); return; }
+      if (e.target.matches('[data-pc-code]')) return;
       if (e.target.matches('[data-pc-new-block]')) { render(); return; }
       if (e.target.matches('[data-pc-x]')) {
         const id = e.target.dataset.pcX;
@@ -519,7 +564,7 @@
       }
       const tr = e.target.closest('[data-pc-row]'); if (!tr) return;
       // Mọi ô chọn trong ô ⚙ chỉ sửa bản nháp; khung chỉ đổi khi bấm Xác nhận.
-      const row = editor.drafts.get(tr.dataset.pcRow); if (!row) return;
+      const row = editor.drafts.get(Number(tr.dataset.pcRow)); if (!row) return;
       if (e.target.matches('[data-pc-semester]')) row.semester = Number(e.target.value);
       if (e.target.matches('[data-pc-kind]')) row.kind = e.target.value;
       if (e.target.matches('[data-pc-block]')) { row.block = e.target.value; if (row.block !== SPEC_BLOCK) row.spec = null; }
@@ -552,7 +597,7 @@
     if (options.specialization_options) editor.specs = options.specialization_options;
     editor.maxSemesters = Number(options.semester_limit) || MAX_SEMESTERS;
     const relation = (mode, codes) => ({ mode: mode || 'catalog', codes: mode === 'custom' ? [...(codes || [])] : [] });
-    editor.rows = courses.map((c) => ({ code: String(c.code || c.course_code).toUpperCase(), semester: Number(c.semester) || 1,
+    editor.rows = courses.map((c) => ({ uid: ++uidSeq, code: String(c.code || c.course_code).toUpperCase(), semester: Number(c.semester) || 1,
       kind: c.kind || 'required', block: c.block || 'II.2', spec: c.block === SPEC_BLOCK ? (c.specialization || null) : null,
       prerequisite: relation(c.prerequisite_mode, c.prerequisites), corequisite: relation(c.corequisite_mode, c.corequisites),
       catalogPrereqs: c.catalog_prerequisites, catalogCoreqs: c.catalog_corequisites }));
@@ -565,11 +610,18 @@
     editor.dirty = false;
     setError('');
     if (!editor.readonly) {
-      root.querySelector('[data-pc-new-semester]').innerHTML = semOptions(1);
+      const semSelect = root.querySelector('[data-pc-new-semester]');
       const blockSelect = root.querySelector('[data-pc-new-block]');
-      const keep = blockSelect.value;
-      blockSelect.innerHTML = blockOptions(keep || 'II.2');
-      root.querySelector('[data-pc-new-spec]').innerHTML = specOptions(null);
+      const specSelect = root.querySelector('[data-pc-new-spec]');
+      const kindSelect = root.querySelector('[data-pc-new-kind]');
+      // Lần đầu: khối I.1; các lần nạp lại (sau khi lưu) giữ đúng giá trị đang chọn.
+      const prior = { block: blockSelect.value, semester: semSelect.value, spec: specSelect.value, kind: kindSelect.value };
+      const choice = blockSelect.options.length ? prior : { block: DEFAULT_BLOCK };
+      semSelect.innerHTML = semOptions(Number(choice.semester) || 1);
+      blockSelect.innerHTML = blockOptions(choice.block || DEFAULT_BLOCK);
+      specSelect.innerHTML = specOptions(choice.spec || null);
+      kindSelect.value = choice.kind || kindSelect.value;
+      semSelect.value = String(Number(choice.semester) || 1);
     }
     render();
     try {
@@ -587,7 +639,9 @@
     return `khối ${block} ${blockName(block)}` + (spec.length ? ` – CN ${specName(spec.join('_'))}` : '');
   };
   const ERRORS = {
-    DUPLICATE_PROGRAM_COURSE: (c) => `Học phần ${c} bị lặp: mỗi học phần chỉ xuất hiện 1 lần trong một CTĐT.`,
+    DUPLICATE_PROGRAM_COURSE: (c) => `Học phần ${c} bị lặp: mỗi học phần chỉ xuất hiện 1 lần trong một CTĐT (riêng khối II.2 được lặp ở các chuyên ngành khác nhau).`,
+    SPECIALIZATION_SEMESTER_MISMATCH: (c) => `Học phần ${c} thuộc nhiều chuyên ngành phải cùng một học kỳ khuyến nghị.`,
+    SPECIALIZATION_RELATION_MISMATCH: (c) => `Học phần ${c} thuộc nhiều chuyên ngành phải có cùng tiên quyết/song hành.`,
     INVALID_SEMESTER: (c) => `Học kỳ của học phần ${c} không hợp lệ (1–${editor.maxSemesters}, theo thời gian đào tạo của CTĐT).`,
     INVALID_BLOCK: (c) => `Học phần ${c} chưa được xếp vào khối kiến thức hợp lệ.`,
     SPECIALIZATION_ONLY_IN_II2: (c) => `${c}: chỉ khối II.2 Ngành mới có phần riêng theo chuyên ngành.`,

@@ -37,8 +37,11 @@ def load_knowledge_context(context: ToolCallContext, request: PlanningRequest, s
         if program:
             # Chỉ phần chung + phần của chuyên ngành sinh viên (specialization_id là URI ontology của chuyên ngành).
             spec = str(student.specialization_id or "").split("#")[-1] or None
-            program = {**program, "courses": {c: e for c, e in program["courses"].items()
-                                              if not e["specialization"] or e["specialization"] == spec}}
+            # Học phần có nhiều mục theo chuyên ngành: lấy mục ứng với chuyên ngành của sinh viên.
+            program = {**program, "courses": {c: next((v for v in e.get("variants", [e]) if v["specialization"] == spec), None)
+                                              or next((v for v in e.get("variants", [e]) if not v["specialization"]), None)
+                                              for c, e in program["courses"].items()}}
+            program["courses"] = {c: e for c, e in program["courses"].items() if e is not None}
             groups = tuple(ElectiveGroupPolicy(group_id=gid, name=g["name"], required_credits=g["required"], unit=g["unit"],
                 course_credits={c: float(engine.course_data.get(c, {}).get("credit", 0) or 0) for c in sorted(g["courses"])})
                 for gid, g in sorted(program["groups"].items())

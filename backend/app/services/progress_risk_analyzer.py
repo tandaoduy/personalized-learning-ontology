@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from types import SimpleNamespace
 from typing import Any, Dict, Iterable, List, Mapping, Set
 import unicodedata
 
@@ -316,7 +317,9 @@ class ProgressRiskAnalyzer:
         if finder:
             program = finder(self._value(student, "student_id", None), self._value(student, "academic_class", None))
         if program:
-            return self._progress_from_program(student, engine, program, passed, failed_all, name, credit, current_semester)
+            student_obj = SimpleNamespace(**student) if isinstance(student, dict) else student
+            program = engine.resolve_program_for_student(program, student_obj)
+            return self._progress_from_program(student_obj, engine, program, passed, failed_all, name, credit, current_semester)
         return self._progress_from_catalog(student, engine, passed, failed_all, name, credit, current_semester)
 
     def _finish_progress(self, groups, electives, debts, blocking, overdue, name, required_codes_remaining=None):

@@ -1,49 +1,56 @@
-/** Hộp thoại xem trước thay đổi khung CTĐT: liệt kê học phần thêm/bỏ/đổi và số sinh viên bị ảnh hưởng trước khi lưu. */
+/** Hộp thoại xem trước thay đổi khung CTĐT: học phần thêm/bỏ/đổi và số sinh viên bị ảnh hưởng trước khi lưu. */
 (() => {
   'use strict';
-  const el = (tag, text, cls) => { const n = document.createElement(tag); if (text != null) n.textContent = text; if (cls) n.className = cls; return n; };
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const kindText = (k) => (k === 'elective' ? 'Tự chọn' : 'Bắt buộc');
 
-  function group(title, rows, describe, tone) {
-    if (!rows.length) return null;
-    const box = el('div'); box.style.margin = '12px 0 0';
-    const head = el('strong', `${title} (${rows.length})`); head.style.color = tone; box.append(head);
-    const list = el('ul'); list.style.cssText = 'margin:6px 0 0;padding-left:20px;max-height:140px;overflow:auto;font-size:.9rem';
-    rows.forEach((row) => list.append(el('li', `${row.code} · ${row.name || ''}${describe(row)}`)));
-    box.append(list);
-    return box;
+  const tile = (value, label, tone = '') => `<div class="cp-tile ${tone}"><b>${value}</b><span>${label}</span></div>`;
+
+  function section(tone, title, icon, rows, line) {
+    if (!rows.length) return '';
+    return `<section class="cp-group cp-group--${tone}">
+      <h4><span class="cp-group__icon">${icon}</span>${title}<em>${rows.length}</em></h4>
+      <ul>${rows.map((r) => `<li><span class="cp-code">${esc(r.code)}</span><span class="cp-name">${esc(r.name)}</span>${line(r)}</li>`).join('')}</ul>
+    </section>`;
   }
 
-  function render(preview) {
-    const root = el('div');
-    const summary = el('p', `Số học phần: ${preview.course_count.before} → ${preview.course_count.after}. ` +
-      `Tổng tín chỉ sau khi lưu: ${preview.credits_after}.`);
-    summary.style.margin = '0';
-    root.append(summary);
-    if (!preview.has_changes) root.append(el('p', 'Không có thay đổi về danh sách học phần (có thể chỉ đổi cấu trúc nhóm tự chọn).'));
-    [group('Thêm', preview.added, (r) => ` (HK${r.semester}, ${r.kind === 'elective' ? 'tự chọn' : 'bắt buộc'})`, '#15803d'),
-     group('Bỏ khỏi CTĐT', preview.removed, (r) => ` (đang ở HK${r.semester})`, '#b91c1c'),
-     group('Thay đổi', preview.changed, (r) => ` — ${r.changes.join('; ')}`, '#b45309')]
-      .filter(Boolean).forEach((n) => root.append(n));
-
-    const impact = el('div'); impact.style.cssText = 'margin-top:16px;padding:12px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a';
-    if (preview.affected_students) {
-      impact.append(el('strong', `Ảnh hưởng: ${preview.affected_students} sinh viên thuộc ${preview.affected_classes.length} lớp đang theo CTĐT này`));
-      impact.append(el('p', preview.affected_classes.map((c) => `${c.academic_class} (${c.student_count})`).join(', ')));
-      impact.append(el('p', 'Các kế hoạch học tập đã sinh trước đó cho những sinh viên này cần được sinh lại để khớp khung mới.'));
-    } else {
-      impact.append(el('strong', 'Chưa có lớp hoặc sinh viên nào đang theo CTĐT này.'));
-    }
-    impact.lastChild.style.margin = '6px 0 0';
-    root.append(impact);
-    const note = el('p', 'Bản ontology hiện tại sẽ được sao lưu tự động; có thể khôi phục tại mục "Phiên bản ontology".');
-    note.style.cssText = 'margin:12px 0 0;font-size:.85rem;color:#64748b';
-    root.append(note);
+  function render(p) {
+    const delta = p.course_count.after - p.course_count.before;
+    const root = document.createElement('div');
+    root.className = 'cp';
+    root.innerHTML = `
+      <div class="cp-tiles">
+        ${tile(`${p.course_count.before} → ${p.course_count.after}`, 'Số học phần' + (delta ? ` (${delta > 0 ? '+' : ''}${delta})` : ''))}
+        ${tile(p.credits_after, 'Tổng tín chỉ sau khi lưu')}
+        ${tile(p.affected_students, 'Sinh viên bị ảnh hưởng', p.affected_students ? 'cp-tile--warn' : '')}
+      </div>
+      ${p.has_changes ? '' : '<p class="cp-empty">Danh sách học phần không đổi (có thể chỉ thay đổi cấu trúc nhóm tự chọn).</p>'}
+      ${section('add', 'Thêm vào CTĐT', '+', p.added, (r) => `<span class="cp-tag">HK${esc(r.semester)}</span><span class="cp-tag">${kindText(r.kind)}</span>`)}
+      ${section('remove', 'Bỏ khỏi CTĐT', '−', p.removed, (r) => `<span class="cp-tag">Đang ở HK${esc(r.semester)}</span>`)}
+      ${section('change', 'Thay đổi', '↻', p.changed, (r) => `<span class="cp-tag cp-tag--wide">${r.changes.map(esc).join(' · ')}</span>`)}
+      <div class="cp-impact ${p.affected_students ? 'cp-impact--warn' : 'cp-impact--ok'}">
+        ${p.affected_students
+          ? `<strong>${p.affected_students} sinh viên thuộc ${p.affected_classes.length} lớp đang theo CTĐT này</strong>
+             <div class="cp-classes">${p.affected_classes.map((c) => `<span>${esc(c.academic_class)} <b>${c.student_count}</b></span>`).join('')}</div>
+             <p>Kế hoạch học tập đã sinh trước đó cho các sinh viên này cần được sinh lại để khớp khung mới.</p>`
+          : '<strong>Chưa có lớp hoặc sinh viên nào đang theo CTĐT này</strong><p>Thay đổi chỉ áp dụng cho các lớp được gán CTĐT sau này.</p>'}
+      </div>
+      <p class="cp-foot">Bản ontology hiện tại được sao lưu tự động. Có thể khôi phục tại mục “Phiên bản ontology”.</p>`;
     return root;
   }
 
-  window.ChangePreview = {
-    confirm: (preview) => window.UIDialogs.confirm({
-      title: 'Xem trước thay đổi trước khi lưu', message: render(preview), confirmLabel: 'Xác nhận và lưu',
-    }),
-  };
+  function confirm(preview) {
+    return new Promise((resolve) => {
+      let settled = false;
+      const done = (v) => { if (!settled) { settled = true; resolve(v); } };
+      const ctx = window.UIDialogs.open({
+        title: 'Xem trước thay đổi', description: 'Kiểm tra lại trước khi ghi vào ontology.', body: render(preview), size: 'md',
+        actions: [{ label: 'Hủy', variant: 'outline', onClick: () => done(false) },
+                  { label: 'Xác nhận và lưu', variant: 'primary', onClick: () => done(true) }],
+      });
+      ctx.onDismiss = () => done(false);
+    });
+  }
+
+  window.ChangePreview = { confirm };
 })();

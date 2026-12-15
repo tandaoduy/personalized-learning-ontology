@@ -58,7 +58,7 @@
     refreshDirty();
   }
 
-  let saving = false;   // nút Lưu, Ctrl+S và "Xác nhận & lưu" không gửi chồng nhau
+  let saving = false;   // nút Lưu và Ctrl+S không gửi chồng nhau
   async function save() {
     if (saving) return;
     if (infoDirty()) {
@@ -102,7 +102,6 @@
   infoRoot.addEventListener('input', () => { refreshDirty(); syncSpecs(); });
   infoRoot.addEventListener('change', () => { refreshDirty(); syncSpecs(); });
   root.addEventListener('pc:change', refreshDirty);
-  root.addEventListener('pc:save', save);
   document.addEventListener('keydown', (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(); }
   });

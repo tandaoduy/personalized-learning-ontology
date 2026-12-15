@@ -37,7 +37,8 @@ def program_specializations(engine, student) -> List[str]:
     program = getter(getattr(student, "student_id", None), getattr(student, "academic_class", None)) if getter else None
     if program:
         names = {}
-        for entry in list(program.get("courses", {}).values()) + list(program.get("groups", {}).values()):
+        course_entries = [v for e in program.get("courses", {}).values() for v in e.get("variants", [e])]
+        for entry in course_entries + list(program.get("groups", {}).values()):
             spec = entry.get("specialization")
             if spec:
                 names[spec] = entry.get("specialization_name") or spec

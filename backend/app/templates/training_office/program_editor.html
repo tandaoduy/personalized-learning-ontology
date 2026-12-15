@@ -4,8 +4,9 @@
 {% block extra_head %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/training-office.css', v='13') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-relations.css', v='24') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-programs.css', v='22') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-programs.css', v='28') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-home.css', v='24') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-preview.css', v='1') }}">
 {% endblock %}
 {% block content %}
 {% from "_page_head.html" import crumbs, hero, icon %}
@@ -61,7 +62,7 @@
 {% endblock %}
 {% block extra_scripts %}
 <script defer src="{{ url_for('static', filename='js/training-office/program-info-form.js', v='8') }}"></script>
-<script defer src="{{ url_for('static', filename='js/training-office/program-courses.js', v='noside-1') }}"></script>
-<script defer src="{{ url_for('static', filename='js/training-office/change-preview.js', v='1') }}"></script>
-<script defer src="{{ url_for('static', filename='js/training-office/program-editor-page.js', v='10') }}"></script>
+<script defer src="{{ url_for('static', filename='js/training-office/program-courses.js', v='noside-7') }}"></script>
+<script defer src="{{ url_for('static', filename='js/training-office/change-preview.js', v='2') }}"></script>
+<script defer src="{{ url_for('static', filename='js/training-office/program-editor-page.js', v='11') }}"></script>
 {% endblock %}

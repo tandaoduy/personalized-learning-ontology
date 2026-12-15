@@ -11,7 +11,7 @@ Sinh viên thuộc CTĐT chưa có khung riêng giữ nguyên hành vi cũ (tr�
 from __future__ import annotations
 
 import re
-from typing import Any, Dict, Optional, Set
+from typing import Any, Dict, List, Optional, Set
 
 from rdflib import RDF, URIRef
 
@@ -80,7 +80,28 @@ class ProgramCurriculumMixin:
     def _program_for_profile(self, student) -> Optional[Dict[str, Any]]:
         if student is None:
             return None
-        return self.program_curriculum_for(getattr(student, "student_id", None), getattr(student, "academic_class", None))
+        return self.resolve_program_for_student(
+            self.program_curriculum_for(getattr(student, "student_id", None), getattr(student, "academic_class", None)), student)
+
+    def resolve_program_for_student(self, program: Optional[Dict[str, Any]], student) -> Optional[Dict[str, Any]]:
+        """Khung CTĐT áp dụng cho một sinh viên: học phần có nhiều mục theo chuyên ngành chỉ giữ mục ứng với
+        chuyên ngành sinh viên đã chọn (ưu tiên mục đúng chuyên ngành, sau đó mục chung)."""
+        if not program or not any(e.get("variants") for e in program["courses"].values()):
+            return program
+        chosen = str(getattr(student, "specialization", "") or "").strip()
+        cache = program.setdefault("_resolved", {})
+        if chosen not in cache:
+            courses = {}
+            for code, entry in program["courses"].items():
+                variants = entry.get("variants")
+                if not variants:
+                    courses[code] = entry
+                    continue
+                pick = (next((v for v in variants if v.get("specialization") and self._program_spec_matches(v, student)), None)
+                        or next((v for v in variants if not v.get("specialization")), None) or variants[0])
+                courses[code] = pick
+            cache[chosen] = {**program, "courses": courses}
+        return cache[chosen]
 
     @staticmethod
     def _load_program_curriculum(graph, program) -> Optional[Dict[str, Any]]:
@@ -101,8 +122,9 @@ class ProgramCurriculumMixin:
                 semester_of[course_code(node)] = number
 
         groups: Dict[str, Dict[str, Any]] = {}
-        courses: Dict[str, Dict[str, Any]] = {}
-        for snode in graph.objects(program, _p("hasCurriculumSection")):
+        # Một học phần có thể có nhiều mục (khối II.2: mỗi chuyên ngành một mục, bắt buộc ở CN này, tự chọn ở CN khác).
+        entries: Dict[str, List[Dict[str, Any]]] = {}
+        for snode in sorted(graph.objects(program, _p("hasCurriculumSection")), key=str):
             block = str(graph.value(snode, _p("knowledgeBlock")) or "")
             spec_node = graph.value(snode, _p("forSpecialization"))
             spec_id = str(spec_node).split("#")[-1] if spec_node is not None else None
@@ -127,22 +149,27 @@ class ProgramCurriculumMixin:
                     c = course_code(node)
                     if not c:
                         continue
-                    courses[c] = {"kind": kind, "semester": semester_of.get(c, 1), "placed": c in semester_of, "block": block,
-                                  "section": section_id, "specialization": spec_id,
-                                  "specialization_name": spec_name,
-                                  "group": section_id if kind == "elective" and section_id in groups else None}
-        if not courses:
+                    entries.setdefault(c, []).append({
+                        "kind": kind, "semester": semester_of.get(c, 1), "placed": c in semester_of, "block": block,
+                        "section": section_id, "specialization": spec_id, "specialization_name": spec_name,
+                        "group": section_id if kind == "elective" and section_id in groups else None})
+        if not entries:
             return None  # khung chưa nhập môn nào: không loại mọi học phần, giữ hành vi cũ
         for rule in graph.objects(program, _p("hasProgramCourse")):
             course = graph.value(rule, _p("ofCourse"))
-            entry = courses.get(course_code(course)) if course is not None else None
-            if entry is None:
+            variants = entries.get(course_code(course)) if course is not None else None
+            if not variants:
                 continue
             for relation, predicate, key in (("prerequisiteMode", "programPrerequisite", "prereqs"),
                                              ("corequisiteMode", "programCorequisite", "coreqs")):
                 if graph.value(rule, _p(relation)) is not None:  # none -> [], custom -> danh sách riêng
-                    entry[key] = sorted({EQUIVALENT_COURSES.get(c, c) for c in
-                                         (course_code(n) for n in graph.objects(rule, _p(predicate))) if c})
+                    value = sorted({EQUIVALENT_COURSES.get(c, c) for c in
+                                    (course_code(n) for n in graph.objects(rule, _p(predicate))) if c})
+                    for entry in variants:  # luật của học phần dùng chung cho mọi chuyên ngành
+                        entry[key] = value
+        courses: Dict[str, Dict[str, Any]] = {}
+        for c, variants in entries.items():
+            courses[c] = variants[0] if len(variants) == 1 else {**variants[0], "variants": variants}
         return {"program_id": code, "courses": courses, "groups": groups}
 
     def _effective_prereqs(self, code: str, program: Optional[Dict[str, Any]] = None) -> list:

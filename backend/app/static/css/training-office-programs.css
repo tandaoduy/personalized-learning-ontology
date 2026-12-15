@@ -759,8 +759,6 @@
 .pc-set-hint { flex: 1; font-size: .76rem; color: #64748b; }
 .pc-set-btn { border: 1px solid #cbd5e1; background: #fff; color: #334155; border-radius: 9px; padding: 7px 14px; font-size: .8rem; font-weight: 700; cursor: pointer; }
 .pc-set-btn:hover { background: #f1f5f9; }
-.pc-set-btn--save { border: 0; color: #fff; background: linear-gradient(135deg, #10b981, #059669); box-shadow: 0 6px 16px -8px rgba(5, 150, 105, .8); }
-.pc-set-btn--save:hover { background: linear-gradient(135deg, #059669, #047857); }
 .pc-remove { border: 1px solid #fecaca; background: #fff; color: #dc2626; border-radius: 9px; padding: 7px 12px; font-size: .8rem; font-weight: 700; cursor: pointer; }
 .pc-remove:hover { background: #dc2626; color: #fff; border-color: #dc2626; }
 @media (max-width: 1100px) { .pc-set-body { grid-template-columns: 1fr; } }
@@ -819,3 +817,24 @@
 .pv-note { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: #fffbeb; color: #78350f; font-size: .84rem; }
 .pv-classes { margin-top: 14px; }
 .pv-class { display: inline-block; margin: 0 6px 6px 0; padding: 4px 10px; border-radius: 8px; background: #eef2ff; color: #3730a3; font-size: .82rem; font-weight: 700; }
+
+/* Trang xem và sửa CTĐT: bảng màu theo mẫu văn bản (hàng đầu xanh da trời, tổng xanh lá, phần cam, khối màu da) */
+.pce-page .pc-t thead th,
+.pce-page .pc-ov thead th { background: #47D2FF; color: #0c4a6e; border-color: #1fb6e6; }
+.pce-page .pc-t-wrap, .pce-page .pc-ov { border-color: #1fb6e6; }
+.pce-page .pc-t-total td, .pce-page .pc-ov-total td { background: #92D050; color: #1a2e05; border-color: #79b53a; }
+.pce-page .pc-t-total td.pc-muted { color: #26430a; }
+.pce-page .pc-t-part td, .pce-page .pc-ov-part td { background: #FFC000; color: #3f2a00; border-color: #e0a800; }
+.pce-page .pc-t-block td { background: #F7CAAC; color: #5c2a0d; border-color: #eab08a; }
+.pce-page .pc-t-block td small { color: #7a3a14; }
+.pce-page .pc-t-block td .pc-muted { color: #8a4a22; }
+
+/* Nhóm học phần theo chuyên ngành (khối II.2) */
+.pc-t-specgroup td { background: #F7CAAC; color: #5c2a0d; font-weight: 800; border-color: #eab08a; }
+.pc-t-specname td { background: #fff; font-style: italic; font-weight: 800; color: #1e293b; }
+.pc-t-specname td:nth-child(2) { padding-left: 18px; }
+.pc-t-specname .pc-x { font-style: normal; font-weight: 400; }
+.pc-t-specgroup td:last-child, .pc-t-specname td:last-child { text-align: left; }
+
+/* Bảng bị margin-top 16px từ style chung của <table>: tạo khoảng trắng giữa viền khung và hàng tiêu đề */
+.pc-t, .pc-ov { margin: 0; }

@@ -106,3 +106,82 @@ def test_self_registration_is_gone():
     client = app.test_client()
     assert client.get("/register").status_code == 404
     assert client.post("/api/auth/register", json={"role": "advisor", "username": "abc", "password": "Matkhau123"}).status_code in {404, 405}
+
+
+# ---- Một học phần ở nhiều chuyên ngành (khối II.2) ----
+def _spec_office(tmp_path):
+    graph = Graph()
+    for code in ("X", "Y"):
+        node = BASE[code]
+        graph.add((node, RDF.type, BASE.Course))
+        graph.add((node, BASE.courseCode, Literal(code))); graph.add((node, BASE.courseName, Literal("Môn " + code)))
+        graph.add((node, BASE.credit, Literal(3))); graph.add((node, BASE.openSemesterType, Literal(3)))
+    for spec in ("SpecA", "SpecB"):
+        graph.add((BASE[spec], RDF.type, BASE.Specialization))
+        graph.add((BASE[spec], BASE.specializationName, Literal(spec)))
+    path = tmp_path / "ontology.rdf"
+    graph.serialize(path, format="xml")
+    office = TrainingOfficeService(path, tmp_path / "data", tmp_path / "artifacts")
+    office.create_program("office", "A", "CTĐT A")
+    return office
+
+
+def test_same_course_required_in_one_specialization_and_elective_in_another(tmp_path):
+    office = _spec_office(tmp_path)
+    courses = [{"course_code": "X", "semester": 3, "block": "II.2", "specialization": "SpecA", "kind": "required"},
+               {"course_code": "X", "semester": 3, "block": "II.2", "specialization": "SpecB", "kind": "elective"},
+               {"course_code": "Y", "semester": 1, "block": "II.1"}]
+    office.set_program_courses("office", "A", courses, [{"block": "II.2", "specialization": "SpecB", "elective_required": 3}])
+    detail = office.program_detail("A")
+    rows = [(c["code"], c["specialization"], c["kind"]) for sem in detail["semesters"] for c in sem["courses"] if c["code"] == "X"]
+    assert sorted(rows) == [("X", "SpecA", "required"), ("X", "SpecB", "elective")]
+    assert detail["total_courses"] == 3
+
+
+def test_same_course_in_two_blocks_or_without_specialization_is_still_rejected(tmp_path):
+    office = _spec_office(tmp_path)
+    twice = [{"course_code": "X", "semester": 1, "block": "II.1"}, {"course_code": "X", "semester": 1, "block": "II.2", "specialization": "SpecA"}]
+    with pytest.raises(ValueError, match="DUPLICATE_PROGRAM_COURSE"):
+        office.set_program_courses("office", "A", twice)
+    same_spec = [{"course_code": "X", "semester": 1, "block": "II.2", "specialization": "SpecA"},
+                 {"course_code": "X", "semester": 1, "block": "II.2", "specialization": "SpecA", "kind": "elective"}]
+    with pytest.raises(ValueError, match="DUPLICATE_PROGRAM_COURSE"):
+        office.set_program_courses("office", "A", same_spec)
+
+
+def test_specialization_rows_must_share_semester(tmp_path):
+    office = _spec_office(tmp_path)
+    rows = [{"course_code": "X", "semester": 3, "block": "II.2", "specialization": "SpecA"},
+            {"course_code": "X", "semester": 4, "block": "II.2", "specialization": "SpecB"}]
+    with pytest.raises(ValueError, match="SPECIALIZATION_SEMESTER_MISMATCH"):
+        office.set_program_courses("office", "A", rows)
+
+
+def test_engine_resolves_course_kind_by_student_specialization(tmp_path):
+    from types import SimpleNamespace
+    from backend.app.services.recommendation_engine import RecommendationEngine
+    office = _spec_office(tmp_path)
+    office.set_program_courses("office", "A", [
+        {"course_code": "X", "semester": 3, "block": "II.2", "specialization": "SpecA", "kind": "required"},
+        {"course_code": "X", "semester": 3, "block": "II.2", "specialization": "SpecB", "kind": "elective"}],
+        [{"block": "II.2", "specialization": "SpecB", "elective_required": 3}])
+    graph = office._graph()
+    graph.add((BASE["SV_S1"], BASE.followsTrainingProgram, BASE["TrainingProgram_A"]))
+    graph.serialize(office.ontology_path, format="xml")
+    (tmp_path / "ontology.rdf.graph.pkl").unlink(missing_ok=True)
+    engine = RecommendationEngine(str(office.ontology_path), max_credits=27, min_credits=1)
+
+    def entry(spec):
+        student = SimpleNamespace(student_id="S1", academic_class=None, specialization=spec)
+        return engine._program_for_profile(student)["courses"]["X"]
+    assert (entry("SpecA")["kind"], entry("SpecA")["specialization"]) == ("required", "SpecA")
+    assert (entry("SpecB")["kind"], entry("SpecB")["specialization"]) == ("elective", "SpecB")
+
+
+def test_classes_declared_only_in_ontology_are_listed(tmp_path):
+    office = _spec_office(tmp_path)
+    graph = office._graph()
+    node = BASE["Class_65_HTTT"]
+    graph.add((node, RDF.type, BASE.AcademicClass)); graph.add((node, BASE.classCode, Literal("65.HTTT")))
+    rows = {r["academic_class"]: r for r in office.list_classes(FakeStudents())}
+    assert rows["65.HTTT"]["student_count"] == 0 and rows["65.HTTT"]["registered"] is False
