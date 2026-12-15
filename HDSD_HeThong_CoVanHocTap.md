@@ -42,7 +42,7 @@ Cách cài đặt và chạy ứng dụng: xem [README.md](README.md). Sau khi c
 2. Nhập **Mật khẩu**. Bấm biểu tượng con mắt để xem lại mật khẩu vừa gõ.
 3. Bấm **Đăng nhập**. Hệ thống tự mở trang theo vai trò của tài khoản.
 
-Tài khoản chạy thử (mật khẩu `Demo@12345`, riêng `admin` dùng `admin@123`):
+Tài khoản chạy thử (mật khẩu `123456789`, riêng `admin` dùng `admin@123`):
 
 | Vai trò | Tên đăng nhập |
 |---|---|

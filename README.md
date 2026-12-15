@@ -377,10 +377,10 @@ Cấu hình nằm tại [`backend/app/config.py`](backend/app/config.py). Triể
 
 | Vai trò | Tên đăng nhập | Mật khẩu | Trang sau đăng nhập |
 |---|---|---|---|
-| Sinh viên | `SV202` | `Demo@12345` | `/student` |
-| Sinh viên | `SV365` | `Demo@12345` | `/student` |
-| Cố vấn học tập | `CV001` | `Demo@12345` | `/advisor` |
-| Phòng Đào tạo | `phongdaotao` | `Demo@12345` | `/training-office` |
+| Sinh viên | `SV202` | `123456789` | `/student` |
+| Sinh viên | `SV365` | `123456789` | `/student` |
+| Cố vấn học tập | `CV001` | `123456789` | `/advisor` |
+| Phòng Đào tạo | `phongdaotao` | `123456789` | `/training-office` |
 | Quản trị viên | `admin` | `admin@123` | `/admin` |
 
 > Các tài khoản này chỉ dành cho demo và phát triển. Phải đổi mật khẩu hoặc khóa tài khoản trước khi triển khai thật.
