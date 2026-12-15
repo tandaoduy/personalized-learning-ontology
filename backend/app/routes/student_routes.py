@@ -453,6 +453,21 @@ def get_student(student_id: str):
         }), 500
 
 
+@bp.route("/<student_id>/progress", methods=["GET"])
+def get_student_progress(student_id: str):
+    """Tiến độ theo nhóm học phần của CTĐT, học phần nợ/bị chặn và việc cần làm tiếp."""
+    try:
+        student = current_app.student_data_service.get_student(student_id)
+        if not student:
+            return jsonify({"success": False, "error": f"Không tìm thấy sinh viên {student_id}"}), 404
+        from backend.app.services.progress_risk_analyzer import ProgressRiskAnalyzer
+        analyzer = getattr(current_app, "progress_risk_analyzer", None) or ProgressRiskAnalyzer(current_app.recommendation_engine)
+        return jsonify({"success": True, "data": analyzer.progress_by_group(student.__dict__, current_app.recommendation_engine)})
+    except Exception:
+        current_app.logger.exception("Không thể tính tiến độ theo nhóm học phần")
+        return jsonify({"success": False, "error": "Không thể xử lý yêu cầu lúc này."}), 500
+
+
 @bp.route("/<student_id>", methods=["DELETE"])
 def delete_student(student_id: str):
     """Delete a student profile; this action is restricted to advisors."""

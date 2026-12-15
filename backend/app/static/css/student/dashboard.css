@@ -216,3 +216,23 @@ body:has(.home-dashboard--student) { background: #f3f6fa; }
 .stat-content { display: flex; flex-direction: column; }
 .stat-label { font-size: 0.875rem; color: #64748b; font-weight: 500; }
 .stat-value { font-size: 1.5rem; font-weight: 700; margin-top: 4px; }
+
+/* Tiến độ theo nhóm học phần */
+.group-progress { margin-top: 24px; }
+.gp-total { margin-bottom: 14px; color: #334155; }
+.gp-row { margin-bottom: 14px; }
+.gp-row__head { display: flex; justify-content: space-between; gap: 12px; font-size: .9rem; margin-bottom: 6px; color: #334155; }
+.gp-row__head span { color: #64748b; }
+.gp-bar { height: 10px; border-radius: 999px; background: #e2e8f0; overflow: hidden; }
+.gp-bar__fill { display: block; height: 100%; border-radius: 999px; transition: width .4s; }
+.gp-bar__fill--good { background: #16a34a; } .gp-bar__fill--mid { background: #f59e0b; } .gp-bar__fill--low { background: #ef4444; }
+.gp-more { margin-top: 6px; font-size: .85rem; color: #475569; }
+.gp-more summary { cursor: pointer; color: #2563eb; }
+.gp-more ul, .gp-alert ul, .gp-steps ol { margin: 6px 0 0; padding-left: 20px; }
+.gp-bad { color: #b91c1c; }
+.gp-sub { margin: 18px 0 8px; font-size: .95rem; font-weight: 700; color: #0f172a; }
+.gp-alert { padding: 12px 14px; border-radius: 10px; background: #fef2f2; border: 1px solid #fecaca; margin-top: 16px; }
+.gp-alert .gp-sub { margin-top: 0; color: #991b1b; }
+.gp-steps { padding: 12px 14px; border-radius: 10px; background: #eff6ff; border: 1px solid #bfdbfe; margin-top: 16px; }
+.gp-steps .gp-sub { margin-top: 0; color: #1d4ed8; }
+.gp-ok { color: #15803d; margin-top: 14px; } .gp-muted { color: #64748b; }

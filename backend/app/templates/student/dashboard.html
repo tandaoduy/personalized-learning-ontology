@@ -116,6 +116,13 @@
             </div>
 
         </div>
+
+        <div class="ui-card group-progress reveal-up">
+            <div class="ui-card__body">
+                <h3 class="progress-card-title">Tiến độ theo nhóm học phần</h3>
+                <div id="groupProgress" data-student-id="{{ username }}"><p class="gp-muted">Đang tải...</p></div>
+            </div>
+        </div>
     </div>
 </section>
 
@@ -124,6 +131,7 @@
 
 <link rel="stylesheet" href="{{ url_for('static', filename='css/student/dashboard.css') }}">
 <script src="{{ url_for('static', filename='js/student/dashboard.js', v='2') }}" defer></script>
+<script src="{{ url_for('static', filename='js/student/progress-groups.js', v='1') }}" defer></script>
 <script>
 document.addEventListener('DOMContentLoaded', () => {
     const carousel = document.querySelector('.dashboard-carousel');

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Báo cáo tư vấn {{ student.student_id }}{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/student/dashboard.css', v='gp-1') }}">
+<style>
+  .rp { max-width: 860px; margin: 0 auto; padding: 24px 16px 48px; color: #0f172a; }
+  .rp h1 { font-size: 1.5rem; margin: 0 0 4px; } .rp h2 { font-size: 1.05rem; margin: 22px 0 8px; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px; }
+  .rp-meta { color: #475569; font-size: .9rem; } .rp-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 24px; }
+  .rp table { width: 100%; border-collapse: collapse; font-size: .88rem; } .rp th, .rp td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; }
+  .rp-note { white-space: pre-wrap; } .rp-bar { display: flex; gap: 8px; margin: 16px 0; }
+  @media print { .app-navbar, .page-crumbs, .no-print { display: none !important; } .rp { padding: 0; } }
+</style>
+{% endblock %}
+{% block content %}
+<section class="rp" id="studentReport" data-student-id="{{ student.student_id }}">
+  <div class="rp-bar no-print">
+    <button type="button" class="btn btn-primary" onclick="window.print()">In / Lưu PDF</button>
+    <a class="btn btn-outline" href="{{ url_for('advisor_role.class_summary_page') }}">Quay lại bảng tổng hợp</a>
+  </div>
+  <h1>Báo cáo tư vấn học tập</h1>
+  <p class="rp-meta">Lập ngày {{ generated_at }} bởi {{ advisor_name }}</p>
+  <h2>Thông tin sinh viên</h2>
+  <div class="rp-grid">
+    <div>Mã sinh viên: <b>{{ student.student_id }}</b></div><div>Họ tên: <b>{{ student.name }}</b></div>
+    <div>Lớp: {{ student.academic_class }}</div><div>Ngành: {{ student.major }}</div>
+    <div>Chuyên ngành: {{ student.specialization or 'Chưa chọn' }}</div><div>Học kỳ hiện tại: {{ student.current_semester }}</div>
+    <div>GPA tích lũy: {{ '%.2f'|format(student.gpa_accumulated or 0) }}</div><div>Tín chỉ tích lũy: {{ student.total_credits_accumulated }}</div>
+  </div>
+  <h2>Đánh giá tiến độ</h2><div id="rpRisk">Đang tải...</div>
+  <h2>Tiến độ theo nhóm học phần</h2><div id="groupProgress" data-student-id="{{ student.student_id }}">Đang tải...</div>
+  <h2>Lịch sử tư vấn</h2><div id="rpConsults">Đang tải...</div>
+</section>
+<script src="{{ url_for('static', filename='js/student/progress-groups.js', v='1') }}" defer></script>
+<script src="{{ url_for('static', filename='js/advisor/student-report.js', v='1') }}" defer></script>
+{% endblock %}

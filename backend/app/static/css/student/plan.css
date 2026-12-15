@@ -388,14 +388,6 @@ body:has(.custom-modal[style*="display: flex"]) {
 .rating-stars { display: flex; gap: 8px; font-size: 32px; color: #d1d5db; cursor: pointer; }
 .rating-stars .star:hover, .rating-stars .star.active { color: #f59e0b; }
 
-/* Compare Cards */
-.compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-.compare-card { border: 2px solid var(--border-color, #e5e7eb); border-radius: 8px; padding: 20px; position: relative; }
-.compare-card.active { border-color: var(--primary-color, #2563eb); background: var(--bg-blue-50, #eff6ff); }
-.compare-badge { position: absolute; top: -10px; right: 16px; background: var(--primary-color, #2563eb); color: white; font-size: 12px; padding: 2px 8px; border-radius: 10px; font-weight: bold; }
-.compare-badge.bg-secondary { background: #6b7280; }
-.compare-card h3 { margin-top: 0; font-size: 18px; }
-
 /* ==========================================================================
    PRINT LAYOUT
    ========================================================================== */

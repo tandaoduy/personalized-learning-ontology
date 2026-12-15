@@ -2,13 +2,15 @@
 Advisor-facing page routes and API endpoints for consultations and evaluations.
 """
 
+import csv
+import io
 import json
 from datetime import datetime
 from pathlib import Path
 
-from flask import Blueprint, current_app, jsonify, redirect, render_template, request, session, url_for
+from flask import Blueprint, Response, current_app, jsonify, redirect, render_template, request, session, url_for
 
-from backend.app.services.advisor_scope import class_in_scope, filter_students
+from backend.app.services.advisor_scope import advisor_classes, class_in_scope, filter_students
 
 bp = Blueprint("advisor_role", __name__, url_prefix="/advisor")
 api_bp = Blueprint("advisor_api", __name__, url_prefix="/api/advisor")
@@ -204,6 +206,26 @@ def consultation():
     if not class_in_scope(student.academic_class):
         return redirect(url_for("advisor_role.students"))
     return render_template("advisor/consultation.html", student=student)
+
+
+@bp.route("/class-summary")
+def class_summary_page():
+    """Bảng tổng hợp sinh viên theo lớp, ưu tiên các trường hợp cần tư vấn."""
+    if session.get("role") != "advisor":
+        return redirect(url_for("index"))
+    return render_template("advisor/class_summary.html", classes=sorted(advisor_classes()))
+
+
+@bp.route("/student-report/<student_id>")
+def student_report_page(student_id):
+    """Báo cáo tư vấn của một sinh viên (xem và in/lưu PDF)."""
+    if session.get("role") != "advisor":
+        return redirect(url_for("index"))
+    student = current_app.student_data_service.get_student(student_id)
+    if not student or not class_in_scope(student.academic_class):
+        return redirect(url_for("advisor_role.class_summary_page"))
+    return render_template("advisor/student_report.html", student=student, generated_at=datetime.now().strftime("%d/%m/%Y %H:%M"),
+                           advisor_name=session.get("display_name", ""))
 
 
 @bp.route("/reports")
@@ -420,6 +442,91 @@ def get_evaluations():
     except Exception as exc:
         current_app.logger.exception("Lỗi lấy danh sách đánh giá: %s", exc)
         return jsonify({"success": False, "error": "Không thể xử lý yêu cầu lúc này."}), 500
+
+
+def _analyzer():
+    analyzer = getattr(current_app, "progress_risk_analyzer", None)
+    if analyzer:
+        return analyzer
+    from backend.app.services.progress_risk_analyzer import ProgressRiskAnalyzer
+    return ProgressRiskAnalyzer(current_app.recommendation_engine)
+
+
+LOW_GPA = 5.0          # điểm trung bình tích lũy (thang 10) dưới mức này được xem là thấp
+ADVICE_THRESHOLD = 15  # nợ 1 môn hoặc thiếu ít tín chỉ chưa đủ để xếp vào nhóm cần tư vấn
+STATUS_LABELS = {"BEHIND_SCHEDULE": "Chậm tiến độ", "AT_RISK": "Có nguy cơ", "ON_TRACK": "Đúng tiến độ", "UNKNOWN": "Chưa xác định"}
+
+
+def _class_summary_rows(academic_class: str):
+    """Mỗi sinh viên một dòng kèm điểm ưu tiên tư vấn; sinh viên cần tư vấn nhất xếp trước."""
+    students = filter_students(current_app.student_data_service.get_all_students())
+    if academic_class:
+        students = [s for s in students if str(s.academic_class or "").strip() == academic_class]
+    engine, analyzer, rows = current_app.recommendation_engine, _analyzer(), []
+    for s in students:
+        try:
+            risk = analyzer.assess_student(s.__dict__, engine)
+        except Exception:
+            current_app.logger.exception("Không phân tích được tiến độ của một sinh viên")
+            risk = {"progress_status": "UNKNOWN"}
+        status = risk.get("progress_status", "UNKNOWN")
+        failed = len(s.failed_courses or [])
+        blocked = len((risk.get("failed_courses_analysis") or {}).get("blocked_required_courses") or [])
+        gap = (risk.get("credit_progress") or {}).get("credit_gap") or 0
+        gpa = float(getattr(s, "gpa_accumulated", 0) or 0)
+        reasons, score = [], 0
+        if status == "BEHIND_SCHEDULE": reasons.append("Chậm tiến độ"); score += 30
+        elif status == "AT_RISK": reasons.append("Có nguy cơ chậm tiến độ"); score += 20
+        if blocked: reasons.append(f"Thiếu tiên quyết: {blocked} học phần bị chặn"); score += 15
+        if failed >= 2: reasons.append(f"Nợ {failed} học phần"); score += 5 * min(failed, 4)
+        elif failed == 1: reasons.append("Nợ 1 học phần"); score += 3
+        if 0 < gpa < LOW_GPA: reasons.append(f"GPA thấp ({gpa:.2f}/10)"); score += 15
+        if gap >= 10: reasons.append(f"Thiếu {gap} tín chỉ so với khung"); score += 5
+        rows.append({"student_id": s.student_id, "name": s.name, "academic_class": s.academic_class,
+                     "current_semester": s.current_semester, "gpa": round(gpa, 2),
+                     "credits": s.total_credits_accumulated, "failed_count": failed, "blocked_count": blocked,
+                     "status": status, "status_label": STATUS_LABELS.get(status, status),
+                     "needs_advice": score >= ADVICE_THRESHOLD, "priority": score, "reasons": reasons})
+    rows.sort(key=lambda r: (-r["priority"], r["student_id"]))
+    return rows
+
+
+@api_bp.route("/class-summary", methods=["GET"])
+def class_summary():
+    if session.get("role") != "advisor":
+        return jsonify({"success": False, "error": "Advisor role required."}), 403
+    academic_class = str(request.args.get("class") or "").strip()
+    if academic_class and not class_in_scope(academic_class):
+        return jsonify({"success": False, "error": "Lớp này không thuộc phạm vi bạn phụ trách."}), 403
+    rows = _class_summary_rows(academic_class)
+    return jsonify({"success": True, "data": rows, "total": len(rows), "needs_advice": sum(r["needs_advice"] for r in rows)})
+
+
+def _csv_cell(value):
+    """Chặn công thức bảng tính (=, +, -, @) khi mở file CSV bằng Excel."""
+    text = str(value if value is not None else "")
+    return "'" + text if text[:1] in ("=", "+", "-", "@") else text
+
+
+@api_bp.route("/class-summary.csv", methods=["GET"])
+def class_summary_csv():
+    """Xuất báo cáo tư vấn cả lớp (CSV, mở được bằng Excel)."""
+    if session.get("role") != "advisor":
+        return jsonify({"success": False, "error": "Advisor role required."}), 403
+    academic_class = str(request.args.get("class") or "").strip()
+    if academic_class and not class_in_scope(academic_class):
+        return jsonify({"success": False, "error": "Lớp này không thuộc phạm vi bạn phụ trách."}), 403
+    buffer = io.StringIO()
+    writer = csv.writer(buffer)
+    writer.writerow(["Mã sinh viên", "Họ tên", "Lớp", "Học kỳ", "GPA tích lũy", "Tín chỉ tích lũy", "Số học phần nợ",
+                     "Tình trạng tiến độ", "Cần tư vấn", "Lý do"])
+    for r in _class_summary_rows(academic_class):
+        writer.writerow([_csv_cell(v) for v in (r["student_id"], r["name"], r["academic_class"], r["current_semester"], r["gpa"],
+                                                 r["credits"], r["failed_count"], r["status_label"],
+                                                 "Có" if r["needs_advice"] else "Không", "; ".join(r["reasons"]))])
+    filename = f"bao-cao-tu-van-{academic_class or 'tat-ca-lop'}.csv".replace("/", "-")
+    return Response("\ufeff" + buffer.getvalue(), mimetype="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="{filename}"'})
 
 
 @api_bp.route("/risk-analysis/<student_id>", methods=["GET"])

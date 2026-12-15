@@ -80,8 +80,11 @@
         }
       }
       if (editor().isDirty()) {
-        await request(`${api}/courses`, { method: 'PUT',
-          body: JSON.stringify({ courses: editor().collect(), sections: editor().collectSections() }) });
+        const body = JSON.stringify({ courses: editor().collect(), sections: editor().collectSections() });
+        // Kiểm tra (trùng mã, tiên quyết vòng...) và cho xem tác động trước khi ghi vào ontology.
+        const preview = await request(`${api}/courses/preview`, { method: 'POST', body });
+        if (!(await window.ChangePreview.confirm(preview))) return;
+        await request(`${api}/courses`, { method: 'PUT', body });
       }
       await load();
       toast('Đã lưu CTĐT vào ontology.');

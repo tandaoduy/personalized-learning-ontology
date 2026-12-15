@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Phiên bản ontology | Phòng Đào tạo{% endblock %}
+{% block main_class %}training-office-main mx-auto w-full px-4 py-6 sm:px-6 lg:px-8{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/training-office.css', v='13') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-home.css', v='24') }}">
+{% endblock %}
+{% block content %}
+{% from "_page_head.html" import crumbs, hero, icon %}
+<section class="to-dashboard" data-ontology-versions>
+  {{ crumbs([("Phiên bản ontology", none, "branch")]) }}
+  {{ hero("Phiên bản ontology", "Mỗi lần Phòng Đào tạo lưu thay đổi, hệ thống tự sao lưu bản trước đó. Có thể khôi phục về các mốc dưới đây.", "blueprint", class="page-hero--spaced") }}
+  <div class="to-panel">
+    <div class="to-panel__head"><div><div>
+      <h2>Các mốc có thể khôi phục</h2>
+      <p>Mỗi dòng là trạng thái ontology <b>trước</b> thao tác ghi ở cột "Thao tác". Khôi phục sẽ thay toàn bộ ontology hiện tại (bản hiện tại vẫn được sao lưu để hoàn tác).</p>
+    </div></div></div>
+    <div class="to-table-wrap">
+      <table>
+        <thead><tr><th>Thời điểm</th><th>Thao tác</th><th>Người thực hiện</th><th>Dung lượng</th><th></th></tr></thead>
+        <tbody data-versions-body><tr><td colspan="5" class="to-loading">Đang tải...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block extra_scripts %}
+<script defer src="{{ url_for('static', filename='js/training-office/ontology-versions.js', v='1') }}"></script>
+{% endblock %}

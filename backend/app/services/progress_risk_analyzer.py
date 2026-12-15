@@ -275,3 +275,151 @@ class ProgressRiskAnalyzer:
                 "longest_remaining_prerequisite_chain": max_chain,
             },
         }
+
+    # ---- Tiến độ theo nhóm học phần (hiển thị cho sinh viên và cố vấn) ----
+    GROUP_LABELS = (
+        ("general", "Giáo dục đại cương"),
+        ("foundation", "Cơ sở ngành"),
+        ("major", "Bắt buộc của ngành"),
+        ("specialization", "Chuyên ngành"),
+    )
+    ELECTIVE_LABELS = {
+        "general": "Đại cương tự chọn", "physical": "Thể chất tự chọn", "foundation": "Cơ sở ngành tự chọn",
+        "specialization": "Chuyên ngành tự chọn", "major": "Ngành tự chọn",
+    }
+
+    @staticmethod
+    def _group_of(info: Mapping[str, Any]) -> str:
+        if info.get("is_general_education_course"): return "general"
+        if info.get("is_foundation_course"): return "foundation"
+        if info.get("is_required_major"): return "major"
+        return "specialization"
+
+    def progress_by_group(self, student: Any, recommendation_engine=None) -> Dict[str, Any]:
+        """Tín chỉ đã đạt / cần có theo từng nhóm trong CTĐT, học phần nợ, học phần bị chặn và việc cần làm tiếp.
+
+        Mọi con số lấy từ chương trình đào tạo trong ontology (khung của lớp sinh viên) và lịch sử học."""
+        engine = recommendation_engine or self.recommendation_engine
+        if engine is None:
+            return {"available": False, "message": "Chưa nạp được chương trình đào tạo."}
+        attempts = self._attempts(student)
+        passed = self._passed_codes(student, attempts)
+        failed_all = ({str(self._value(a, "course_code", "")).strip().upper() for a in attempts if self._is_failed(a)}
+                      | {str(c).strip().upper() for c in (self._value(student, "failed_courses", []) or [])}) - passed
+        course_data = getattr(engine, "course_data", {}) or {}
+        name = lambda code: str((course_data.get(code) or {}).get("name") or code)
+        credit = lambda code: int((course_data.get(code) or {}).get("credit") or 0)
+        current_semester = int(self._value(student, "current_semester", 1) or 1)
+
+        program = None
+        finder = getattr(engine, "program_curriculum_for", None)
+        if finder:
+            program = finder(self._value(student, "student_id", None), self._value(student, "academic_class", None))
+        if program:
+            return self._progress_from_program(student, engine, program, passed, failed_all, name, credit, current_semester)
+        return self._progress_from_catalog(student, engine, passed, failed_all, name, credit, current_semester)
+
+    def _finish_progress(self, groups, electives, debts, blocking, overdue, name, required_codes_remaining=None):
+        steps = []
+        for debt in debts:
+            hit = next((b for b in blocking if b["code"] == debt["code"]), None)
+            tail = f"; môn này đang chặn {len(hit['blocks'])} học phần phía sau" if hit else ""
+            steps.append(f"Học lại {debt['code']} - {debt['name']} ({debt['credits']} tín chỉ){tail}.")
+        if overdue:
+            shown = ", ".join(f"{c} - {name(c)}" for c in overdue[:3]) + (f" và {len(overdue) - 3} môn khác" if len(overdue) > 3 else "")
+            steps.append(f"Còn {len(overdue)} học phần bắt buộc của các kỳ trước chưa học: {shown}.")
+        steps += [f"Cần thêm {e['missing']:g} {e['unit_label']} nhóm \"{e['label']}\"." for e in electives if e["missing"]]
+        steps.append("Vào mục Lập kế hoạch học tập để hệ thống đề xuất học phần cho kỳ tới.")
+        total_all = sum(g["total_credits"] for g in groups)
+        earned_all = sum(g["earned_credits"] for g in groups)
+        return {"available": True, "groups": groups, "electives": electives,
+                "total": {"earned_credits": earned_all, "required_credits": total_all,
+                          "percent": round(100 * earned_all / total_all) if total_all else 0},
+                "debts": debts, "blocking": blocking, "overdue_count": len(overdue), "next_steps": steps}
+
+    def _progress_from_program(self, student, engine, program, passed, failed_all, name, credit, current_semester):
+        from backend.app.services.training_office_service import TrainingOfficeService as TOS
+        entries = {c: e for c, e in program["courses"].items()
+                   if e["block"] not in TOS.NON_CREDIT_BLOCKS and engine._program_spec_matches(e, student)}
+        sections: Dict[str, Dict[str, Any]] = {}
+        for code, e in entries.items():
+            if e["kind"] == "required":
+                sec = sections.setdefault(e["section"], {"block": e["block"], "spec": e.get("specialization_name"), "codes": []})
+                sec["codes"].append(code)
+        groups = []
+        for sid, sec in sorted(sections.items(), key=lambda kv: kv[0]):
+            codes = sec["codes"]
+            total = sum(credit(c) for c in codes); earned = sum(credit(c) for c in codes if c in passed)
+            pending = sorted((c for c in codes if c not in passed), key=lambda c: (entries[c]["semester"], c))
+            label = f"{sec['block']} {TOS.BLOCK_NAMES.get(sec['block'], '')}".strip() + (f" – {sec['spec']}" if sec["spec"] else "")
+            groups.append({"key": sid, "label": label, "earned_credits": earned, "total_credits": total,
+                           "percent": round(100 * earned / total) if total else 0,
+                           "completed_courses": len(codes) - len(pending), "total_courses": len(codes),
+                           "pending_courses": [{"code": c, "name": name(c), "credits": credit(c), "failed": c in failed_all} for c in pending[:12]]})
+        electives = []
+        satisfied_groups = set()
+        for gid, group in program["groups"].items():
+            spec_entry = {"specialization": group.get("specialization"), "specialization_name": group.get("specialization_name")}
+            if not engine._program_spec_matches(spec_entry, student): continue
+            done = sum(engine._group_weight(group, c) for c in group["courses"] & passed)
+            required = float(group["required"])
+            if done >= required: satisfied_groups.add(gid)
+            electives.append({"key": gid, "label": group["name"], "required": required, "passed": min(done, required),
+                              "missing": max(0.0, required - done),
+                              "unit_label": "học phần" if group["unit"] == "courses" else "tín chỉ"})
+        debts = []
+        for code in sorted(failed_all):
+            e = entries.get(code)
+            if e is None: continue
+            if e["kind"] == "elective" and e.get("group") in satisfied_groups: continue  # đã có môn khác thay thế
+            debts.append({"code": code, "name": name(code), "credits": credit(code), "elective": e["kind"] == "elective"})
+        remaining = {c for c, e in entries.items() if e["kind"] == "required" and c not in passed}
+        blocking = []
+        for debt in debts:
+            blocked = sorted(r for r in remaining if debt["code"] in (engine._effective_prereqs(r, program) or []))
+            if blocked:
+                blocking.append({"code": debt["code"], "name": debt["name"], "blocks": [{"code": b, "name": name(b)} for b in blocked]})
+        overdue = sorted((c for c in remaining if c not in failed_all and entries[c]["semester"] < current_semester),
+                         key=lambda c: (entries[c]["semester"], c))
+        return {**self._finish_progress(groups, electives, debts, blocking, overdue, name), "source": "program"}
+
+    def _progress_from_catalog(self, student, engine, passed, failed_all, name, credit, current_semester):
+        """CTĐT cũ chưa có khung riêng: suy từ cờ loại học phần trong danh mục chung."""
+        curriculum = self._curriculum(engine, student)
+        courses = curriculum["courses"]
+        if not courses:
+            return {"available": False, "message": "Chưa xác định được học phần bắt buộc của chương trình này."}
+        specialization = self._value(student, "specialization", "")
+        course_data = getattr(engine, "course_data", {}) or {}
+        groups = []
+        for key, label in self.GROUP_LABELS:
+            codes = [c for c, info in courses.items() if self._group_of(info) == key]
+            if not codes: continue
+            total = sum(credit(c) for c in codes); earned = sum(credit(c) for c in codes if c in passed)
+            pending = sorted((c for c in codes if c not in passed), key=lambda c: (courses[c].get("recommended_sem") or 99, c))
+            groups.append({"key": key, "label": label, "earned_credits": earned, "total_credits": total,
+                           "percent": round(100 * earned / total) if total else 0,
+                           "completed_courses": len(codes) - len(pending), "total_courses": len(codes),
+                           "pending_courses": [{"code": c, "name": name(c), "credits": credit(c), "failed": c in failed_all} for c in pending[:12]]})
+        quotas = getattr(engine, "elective_quotas", {}) or {}
+        passed_by_group: Dict[str, Set[str]] = defaultdict(set)
+        for code in passed:
+            info = course_data.get(code) or {}
+            group = self._elective_group(info, specialization) if isinstance(info, Mapping) else ""
+            if group: passed_by_group[group].add(code)
+        electives = [{"key": g, "label": self.ELECTIVE_LABELS.get(g, g), "required": int(n),
+                      "passed": min(len(passed_by_group.get(g, ())), int(n)),
+                      "missing": max(0, int(n) - len(passed_by_group.get(g, ()))), "unit_label": "học phần"}
+                     for g, n in quotas.items() if int(n or 0) > 0]
+        unresolved = self._resolved_elective_failures(failed_all, passed, engine, specialization)
+        debts = [{"code": c, "name": name(c), "credits": credit(c), "elective": c not in courses}
+                 for c in sorted((failed_all & set(courses)) | unresolved)]
+        remaining = set(courses) - passed
+        blocking = []
+        for debt in debts:
+            blocked = sorted(r for r in remaining if debt["code"] in (courses[r].get("prereqs") or []))
+            if blocked:
+                blocking.append({"code": debt["code"], "name": debt["name"], "blocks": [{"code": b, "name": name(b)} for b in blocked]})
+        overdue = sorted((c for c in remaining if c not in failed_all and 0 < int(courses[c].get("recommended_sem") or 0) < current_semester),
+                         key=lambda c: (courses[c].get("recommended_sem"), c))
+        return {**self._finish_progress(groups, electives, debts, blocking, overdue, name), "source": "catalog"}

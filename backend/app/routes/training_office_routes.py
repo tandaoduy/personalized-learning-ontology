@@ -145,6 +145,31 @@ def set_program_courses(program_id):
     except ValueError as exc:
         return jsonify(success=False, error=str(exc)), 404 if str(exc) == "PROGRAM_NOT_FOUND" else 400
 
+@bp.post("/programs/<program_id>/courses/preview")
+def preview_program_courses(program_id):
+    """Xem trước thay đổi khung CTĐT (không ghi ontology): học phần thêm/bỏ/đổi và số lớp, sinh viên bị ảnh hưởng."""
+    if session.get("role") not in ALLOWED_ROLES: return _deny()
+    try:
+        body = request.get_json(silent=True) or {}
+        return jsonify(success=True, data=_service().preview_program_courses(
+            program_id, body.get("courses"), body.get("sections"), current_app.student_data_service))
+    except ValueError as exc:
+        return jsonify(success=False, error=str(exc)), 404 if str(exc) == "PROGRAM_NOT_FOUND" else 400
+
+@bp.get("/ontology-versions")
+def ontology_versions():
+    if session.get("role") not in ALLOWED_ROLES: return _deny()
+    return jsonify(success=True, data=_service().list_versions())
+
+@bp.post("/ontology-versions/<version_id>/restore")
+def restore_ontology_version(version_id):
+    if session.get("role") not in ALLOWED_ROLES: return _deny()
+    try:
+        record = _service().restore_version(session["username"], version_id); _reload()
+        return jsonify(success=True, data={"restored_version": version_id, "backup_of_previous": record["backup"].replace("\\", "/").split("/")[-1]})
+    except ValueError as exc:
+        return jsonify(success=False, error=str(exc)), 404 if str(exc) == "VERSION_NOT_FOUND" else 400
+
 @bp.put("/programs/<program_id>")
 def update_program(program_id):
     if session.get("role") not in ALLOWED_ROLES: return _deny()

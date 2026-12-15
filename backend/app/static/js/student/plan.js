@@ -1016,8 +1016,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
         // 1. Thống kê (Summary Cards)
         renderMetrics(data);
-        const opt1 = document.getElementById("opt1Credits");
-        if (opt1) opt1.textContent = data.total_recommended_credits || 0;
 
         // Sắp xếp dữ liệu trước khi render
         const nextSem = data.next_semester || 99;
@@ -1110,19 +1108,6 @@ document.addEventListener("DOMContentLoaded", () => {
         // const today = new Date();
         // const dateStr = `Ngày ${today.getDate().toString().padStart(2, '0')} tháng ${(today.getMonth() + 1).toString().padStart(2, '0')} năm ${today.getFullYear()}`;
         // document.getElementById("printDateString").innerHTML = `<i>${dateStr}</i>`;
-    }
-
-    // Modal Logic
-    const modals = {
-        compare: document.getElementById("compareModal")
-    };
-
-    function openModal(id) {
-        if(modals[id]) modals[id].classList.remove("hidden");
-    }
-
-    function closeModal(id) {
-        if(modals[id]) modals[id].classList.add("hidden");
     }
 
     // Event Listeners

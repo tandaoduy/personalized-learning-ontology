@@ -77,11 +77,9 @@ def test_recommendation_api_requires_authentication():
     assert response.get_json()["success"] is False
 
 
-def test_registration_rejects_weak_or_malformed_credentials():
-    response = app.test_client().post(
-        "/api/auth/register",
-        json={"role": "student", "username": "bad user", "password": "short"},
-    )
+def test_self_registration_is_not_available():
+    client = app.test_client()
+    payload = {"role": "advisor", "username": "tuy_dang_ky", "password": "Matkhau123"}
 
-    assert response.status_code == 400
-    assert response.get_json()["success"] is False
+    assert client.post("/api/auth/register", json=payload).status_code in {404, 405}
+    assert client.get("/register").status_code == 404

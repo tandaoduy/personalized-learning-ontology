@@ -166,8 +166,10 @@ def create_app():
 
     advisor_student_paths = (
         re.compile(r"^/api/students/([^/]+)$"),
+        re.compile(r"^/api/students/([^/]+)/progress$"),
         re.compile(r"^/api/advisor/(?:consultations|risk-analysis)/([^/]+)$"),
         re.compile(r"^/students/([^/]+)/[^/]+$"),
+        re.compile(r"^/advisor/student-report/([^/]+)$"),
     )
     advisor_body_paths = {
         "/api/recommendations", "/api/recommend", "/api/agent/recommendations",
@@ -250,6 +252,7 @@ def create_app():
             }
             if not (
                 (path == own_student_path and request.method in {"GET", "PUT"})
+                or (path == own_student_path + "/progress" and request.method == "GET")
                 or (path in catalog_paths and request.method == "GET")
             ):
                 return jsonify({"success": False, "error": "Bạn không có quyền truy cập dữ liệu sinh viên này."}), 403
@@ -268,11 +271,6 @@ def create_app():
         if session.get("role") == "admin":
             return redirect("/admin")
         return render_template("index.html")
-
-    @app.route("/register")
-    def register_page():
-        """Trang đăng ký tài khoản."""
-        return render_template("register.html")
 
     @app.route("/account")
     def account_page():
@@ -309,6 +307,12 @@ def create_app():
         if session.get("role") != "training_office":
             return redirect(url_for("index"))
         return render_template("training_office/home.html")
+
+    @app.route("/training-office/versions")
+    def training_office_versions():
+        if session.get("role") not in {"training_office", "admin"}:
+            return redirect(url_for("index"))
+        return render_template("training_office/versions.html")
 
     @app.route("/training-office/<workspace>")
     def training_office_workspace(workspace):

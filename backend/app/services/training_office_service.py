@@ -1408,6 +1408,86 @@ class TrainingOfficeService:
         self._publish(graph, actor, "program_courses_updated", summary)
         return summary
 
+    def preview_program_courses(self, program_id: str, courses, sections, student_service) -> dict:
+        """Xem trước thay đổi khung CTĐT: kiểm tra như khi lưu nhưng KHÔNG ghi ontology.
+
+        Trả về học phần thêm/bỏ/đổi và số lớp, sinh viên đang theo CTĐT này (sẽ chịu ảnh hưởng khi lưu)."""
+        graph = self._graph(); program = self._program(graph, str(program_id or "").strip())
+        if str(graph.value(program, BASE.isArchived) or "false").lower() == "true": raise ValueError("PROGRAM_ARCHIVED")
+        limit = self._semester_limit(graph.value(program, BASE.trainingDuration))
+        rows, secs = self._normalize_program_courses(graph, courses, sections, limit, self._allowed_specializations(graph, program))
+        new = {r["code"]: r for r in rows}
+        old = {c["code"]: c for sem in self.program_detail(program_id).get("semesters", []) for c in sem.get("courses", [])}
+        name_of = lambda code: str(graph.value(self._course(graph, code), BASE.courseName) or "") if code in new or code in old else ""
+        def item(code, **extra): return {"code": code, "name": old.get(code, {}).get("name") or name_of(code), **extra}
+        added = [item(c, semester=new[c]["semester"], kind=new[c]["kind"]) for c in sorted(set(new) - set(old))]
+        removed = [item(c, semester=old[c].get("semester"), kind=old[c].get("kind")) for c in sorted(set(old) - set(new))]
+        changed = []
+        for code in sorted(set(new) & set(old)):
+            diffs = []
+            if old[code].get("semester") != new[code]["semester"]:
+                diffs.append(f"học kỳ {old[code].get('semester')} → {new[code]['semester']}")
+            if old[code].get("kind") != new[code]["kind"]:
+                label = {"required": "bắt buộc", "elective": "tự chọn"}
+                diffs.append(f"{label.get(old[code].get('kind'), old[code].get('kind'))} → {label.get(new[code]['kind'])}")
+            if (old[code].get("block") or None) != new[code]["block"]:
+                diffs.append(f"khối {old[code].get('block') or '—'} → {new[code]['block']}")
+            if sorted(old[code].get("prerequisites") or []) != sorted(new[code]["prerequisites"]) and new[code]["prerequisite_mode"] != "catalog":
+                diffs.append("tiên quyết riêng thay đổi")
+            if diffs: changed.append(item(code, changes=diffs))
+        pid = self._program_code(graph, program)
+        classes = [{"academic_class": row["academic_class"], "student_count": row["student_count"]}
+                   for row in self.list_classes(student_service) if (row.get("program") or {}).get("program_id") == pid]
+        total_new = sum(r["credits"] for r in rows if r["block"] not in self.NON_CREDIT_BLOCKS)
+        return {"program_id": pid, "added": added, "removed": removed, "changed": changed,
+                "course_count": {"before": len(old), "after": len(new)},
+                "credits_after": total_new,
+                "affected_classes": classes, "affected_students": sum(c["student_count"] for c in classes),
+                "has_changes": bool(added or removed or changed)}
+
+    # ---- Phiên bản ontology: mỗi lần lưu đều sao lưu bản trước đó; có thể khôi phục về các bản này ----
+    VERSION_PATTERN = re.compile(r"^\d{8}T\d{6}Z_[0-9a-f]{64}$")
+
+    def list_versions(self) -> list[dict]:
+        """Các mốc khôi phục (mới nhất trước). Mỗi mốc là trạng thái ontology TRƯỚC một thao tác đã ghi nhật ký."""
+        rows = []
+        for record in self._json(self.audit_path, []):
+            backup = record.get("backup")
+            if not backup: continue
+            stem = Path(str(backup).replace("\\", "/")).stem
+            path = self.artifact_dir / f"{stem}.rdf"
+            if not self.VERSION_PATTERN.fullmatch(stem) or not path.exists(): continue
+            payload = record.get("payload") or {}
+            rows.append({"version_id": stem, "at": record.get("at"), "actor": record.get("actor"),
+                         "action": record.get("action"), "size_bytes": path.stat().st_size,
+                         "detail": {k: v for k, v in payload.items() if isinstance(v, (str, int, float, bool)) or v is None},
+                         "is_current": record.get("before_hash") == self._hash()})
+        return list(reversed(rows))
+
+    def restore_version(self, actor: str, version_id: str) -> dict:
+        """Khôi phục ontology về một bản sao lưu; bản hiện tại được sao lưu lại nên thao tác này cũng hoàn tác được."""
+        version_id = str(version_id or "").strip()
+        if not self.VERSION_PATTERN.fullmatch(version_id): raise ValueError("VERSION_NOT_FOUND")
+        path = self.artifact_dir / f"{version_id}.rdf"
+        if not path.exists(): raise ValueError("VERSION_NOT_FOUND")
+        data = path.read_bytes()
+        try: graph = Graph().parse(data=data, format="xml")  # bản hỏng thì không thay file đang dùng
+        except Exception: raise ValueError("VERSION_CORRUPTED")
+        before = self._hash()
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        backup = self.artifact_dir / f"{stamp}_{before.removeprefix('sha256:')}.rdf"
+        with exclusive_source_lock(self.ontology_path):
+            backup.write_bytes(self.ontology_path.read_bytes())
+            with NamedTemporaryFile(dir=self.ontology_path.parent, delete=False) as handle:
+                handle.write(data); temp = Path(handle.name)
+            os.replace(temp, self.ontology_path)
+        self._graph_cache = graph; self._course_cache = None
+        record = {"at": datetime.now(timezone.utc).isoformat(), "actor": actor, "action": "ontology_restored",
+                  "before_hash": before, "after_hash": self._hash(), "backup": str(backup),
+                  "payload": {"restored_version": version_id}}
+        audit = self._json(self.audit_path, []); audit.append(record); self._write_json(self.audit_path, audit)
+        return record
+
     def create_program(self, actor: str, program_id: str, name: str, info: dict | None = None) -> dict:
         """Tạo CTĐT hoàn toàn trống (khung riêng, 0 học phần) kèm thông tin chung (đơn vị, ngành, mã ngành,
         trình độ, hình thức, thời gian, ngôn ngữ, văn bằng, thời gian cập nhật); học phần thêm sau."""

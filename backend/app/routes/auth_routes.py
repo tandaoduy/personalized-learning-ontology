@@ -53,14 +53,6 @@ def _json_payload():
     return payload if isinstance(payload, dict) else None
 
 
-def _validate_credentials(username: str, password: str):
-    if not USERNAME_PATTERN.fullmatch(username):
-        return "Mã đăng nhập chỉ gồm chữ, số, dấu gạch dưới hoặc gạch ngang (3-64 ký tự)."
-    if not MIN_PASSWORD_LENGTH <= len(password) <= MAX_PASSWORD_LENGTH:
-        return f"Mật khẩu phải có từ {MIN_PASSWORD_LENGTH} đến {MAX_PASSWORD_LENGTH} ký tự."
-    return None
-
-
 @bp.route("/login", methods=["POST"])
 def login():
     """Authenticate by checking the local JSON account store."""
@@ -110,64 +102,6 @@ def login():
             "username": username,
             "display_name": session["display_name"],
             "redirect_url": {"student": "/student", "advisor": "/advisor", "training_office": "/training-office", "admin": "/admin"}[role] + "?login=success",
-        },
-    })
-
-
-@bp.route("/register", methods=["POST"])
-def register():
-    """Create an approved demo account in the local JSON account store."""
-    payload = _json_payload()
-    if payload is None:
-        return jsonify({"success": False, "error": "Dữ liệu JSON không hợp lệ."}), 400
-    role = str(payload.get("role") or "").strip()
-    username = str(payload.get("username") or "").strip()
-    full_name = str(payload.get("full_name") or "").strip()
-    password = str(payload.get("password") or "")
-
-    credential_error = _validate_credentials(username, password)
-    if role not in {"student", "advisor"} or credential_error:
-        return jsonify({
-            "success": False,
-            "error": credential_error or "Vui lòng chọn vai trò và nhập đầy đủ thông tin đăng ký.",
-        }), 400
-    if len(full_name) > MAX_DISPLAY_NAME_LENGTH:
-        return jsonify({"success": False, "error": "Họ và tên không được vượt quá 120 ký tự."}), 400
-
-    existing_account, data = _find_account(username)
-    if existing_account:
-        return jsonify({
-            "success": False,
-            "error": "Mã đăng nhập này đã tồn tại. Vui lòng dùng mã khác hoặc đăng nhập.",
-        }), 409
-
-    role_label = "Sinh viên" if role == "student" else "Cố vấn học tập"
-    display_name = full_name or f"{role_label} {username}"
-    data.setdefault("accounts", []).append({
-        "username": username,
-        "password_hash": generate_password_hash(password),
-        "role": role,
-        "display_name": display_name,
-        "full_name": full_name,
-        "status": "approved",
-        "created_at": datetime.now().isoformat(timespec="seconds"),
-    })
-    _save_accounts(data)
-
-    session.clear()
-    session.permanent = True
-    session["role"] = role
-    session["username"] = username
-    session["display_name"] = display_name
-
-    return jsonify({
-        "success": True,
-        "message": "Đăng ký tài khoản thành công.",
-        "data": {
-            "role": role,
-            "username": username,
-            "display_name": display_name,
-            "redirect_url": "/student?login=success" if role == "student" else "/advisor?login=success",
         },
     })
 
