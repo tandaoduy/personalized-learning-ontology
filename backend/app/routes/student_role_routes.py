@@ -77,6 +77,31 @@ def dashboard():
     )
 
 
+@bp.route("/progress")
+def progress():
+    """Tiến độ học tập: tỷ lệ tín chỉ và tiến độ theo nhóm học phần trong CTĐT."""
+    if session.get("role") != "student":
+        return redirect(url_for("index"))
+
+    student_id = session.get("username", "")
+    student = current_app.student_data_service.get_student(student_id)
+    student_data = student.to_dict() if student else None
+
+    course_catalog = []
+    engine = current_app.recommendation_engine
+    if engine:
+        from backend.app.routes.student_routes import _get_course_catalog
+        catalog_dict = _get_course_catalog(engine)
+        course_catalog = sorted(catalog_dict.values(), key=lambda item: (item["code"], item["name"]))
+
+    return render_template(
+        "student/progress.html",
+        username=student_id,
+        student_data=student_data,
+        course_catalog=course_catalog,
+    )
+
+
 @bp.route("/profile")
 def profile():
     """Student profile and course-history entry page."""

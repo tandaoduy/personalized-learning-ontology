@@ -40,6 +40,11 @@ def main():
     print("\nDựa trên Ontology và thuật toán Beam Search")
     print("Mục tiêu: hỗ trợ sinh viên lập kế hoạch học tập cá nhân hóa\n")
 
+    # Cổng chọn qua biến môi trường PORT (mặc định 5000). Trên macOS, AirPlay Receiver chiếm cổng 5000
+    # và trả về 403, nên có thể chạy: PORT=5001 python run_app.py
+    port = int(os.environ.get("PORT", "5000"))
+    base_url = f"http://localhost:{port}"
+
     print("Đang kiểm tra cấu hình...")
     try:
         from backend.app.config import Config
@@ -51,8 +56,8 @@ def main():
         service = StudentDataService(Config.STUDENT_DATA_JSON, Config.STUDENT_DATA_CSV)
         students = service.get_all_students()
         print(f"  Đã nạp dữ liệu sinh viên: {len(students)} sinh viên")
-        print("  Kiểm tra trạng thái: http://localhost:5000/api/health")
-        print("  Gỡ lỗi luồng: http://localhost:5000/api/debug/pipeline/SV0001\n")
+        print(f"  Kiểm tra trạng thái: {base_url}/api/health")
+        print(f"  Gỡ lỗi luồng: {base_url}/api/debug/pipeline/SV0001\n")
     except Exception as exc:
         print(f"  Kiểm tra cấu hình thất bại: {exc}\n")
         print("Vui lòng chạy chẩn đoán trước khi khởi động máy chủ.")
@@ -60,8 +65,8 @@ def main():
 
     print("Đang khởi động ứng dụng Flask...")
     print("=" * 70)
-    print("Địa chỉ ứng dụng: http://localhost:5000")
-    print("Đầu mối API: http://localhost:5000/api")
+    print(f"Địa chỉ ứng dụng: {base_url}")
+    print(f"Đầu mối API: {base_url}/api")
     print("\nCác API chính:")
     print("  - GET /api/students")
     print("  - GET /api/students/<id>")
@@ -80,7 +85,7 @@ def main():
         from backend.app.app import app
         # The auto-reloader imports the whole app twice (parent + child), i.e. parses the 35 MB
         # ontology twice before the server answers. Enable it only on demand: FLASK_RELOAD=1.
-        app.run(debug=Config.DEBUG, port=5000, use_reloader=Config.DEBUG and os.environ.get("FLASK_RELOAD") == "1")
+        app.run(debug=Config.DEBUG, port=port, use_reloader=Config.DEBUG and os.environ.get("FLASK_RELOAD") == "1")
     except KeyboardInterrupt:
         print("\nMáy chủ đã dừng")
     except Exception as exc:

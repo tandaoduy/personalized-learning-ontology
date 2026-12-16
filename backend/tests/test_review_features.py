@@ -1,4 +1,5 @@
 """Xem trước/khôi phục phiên bản ontology, tiến độ theo nhóm học phần, tổng hợp theo lớp cho cố vấn, và đã bỏ tự đăng ký."""
+import io
 import pytest
 from rdflib import Graph, Literal, Namespace, RDF
 
@@ -93,6 +94,11 @@ def test_advisor_class_summary_is_scoped_and_exportable():
     assert priorities == sorted(priorities, reverse=True)
     csv_response = client.get("/api/advisor/class-summary.csv", query_string={"class": one})
     assert csv_response.status_code == 200 and csv_response.data.startswith("﻿".encode("utf-8"))
+    xlsx_response = client.get("/api/advisor/class-summary.xlsx", query_string={"class": one})
+    assert xlsx_response.status_code == 200 and xlsx_response.data[:2] == b"PK"
+    from openpyxl import load_workbook
+    sheet = load_workbook(io.BytesIO(xlsx_response.data)).active
+    assert sheet.cell(row=4, column=1).value == "Mã sinh viên" and sheet.max_row - 4 == len(data["data"])
     assert client.get("/api/advisor/class-summary", query_string={"class": "99.KHONG-CO"}).status_code == 403
 
 

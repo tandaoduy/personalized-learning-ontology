@@ -134,7 +134,7 @@ function renderProgress(studentData, courseCatalog) {
 
     document.getElementById("chartCenterText").innerHTML = `
         <span class="chart-center-value">${passedCredits}</span>
-        <span class="chart-center-label">TC Đã đạt</span>
+        <span class="chart-center-label">TC đã đạt</span>
     `;
 
     // Only draw if Chart.js is loaded
@@ -157,7 +157,7 @@ function renderProgress(studentData, courseCatalog) {
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-                cutout: '75%',
+                cutout: '78%',
                 plugins: {
                     legend: {
                         display: false // Hide legend to save space

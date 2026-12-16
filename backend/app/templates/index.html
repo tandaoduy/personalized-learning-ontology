@@ -5,8 +5,71 @@
 
 {% block extra_head %}
 <style>
+    #authPage {
+        background-image:
+            url('/static/images/background.jpg');
+    }
+
+    .auth-layout { display: flex; justify-content: center; }
+    .auth-layout .auth-enter-panel { justify-content: center; }
+    @media (min-width: 1024px) {
+        .auth-layout { justify-content: flex-end; padding-right: 6vw; }
+        .auth-layout .auth-enter-panel { justify-content: flex-end; }
+    }
+
+    #authPage { padding-left: 1.25rem; padding-right: 1.25rem; }
+    @media (min-width: 1024px) { #authPage { padding-left: 4rem; padding-right: 4rem; } }
+    .auth-card-wrap { max-width: 28rem; }
+
+
+    /* ---- Card (right) ---- */
     #authPage .ui-auth-card {
-        background: rgba(255, 255, 255, 0.90);
+        width: 100%;
+        padding: 2.5rem 2.25rem 2rem;
+        border: 1px solid rgba(255, 255, 255, 0.6);
+        border-radius: 1.5rem;
+        background: rgba(255, 255, 255, 0.94);
+        backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+        box-shadow: 0 30px 70px rgba(2, 12, 40, 0.35);
+    }
+    #authPage .ui-auth-card__header { margin-bottom: 1.75rem; text-align: left; }
+    #authPage .ui-auth-card__header::before {
+        content: ""; display: block; width: 56px; height: 56px; margin-bottom: 1.1rem; border-radius: 999px;
+        background: #fff url('/static/images/Logo_NTU.png') center / 88% no-repeat;
+        box-shadow: 0 6px 18px rgba(30, 64, 175, 0.18);
+    }
+    #authPage .ui-auth-card__badge {
+        margin-bottom: 0.6rem; padding: 0.3rem 0.75rem; font-size: 0.75rem;
+        letter-spacing: 0.04em; background: #eff6ff; color: #1d4ed8; border: 1px solid #dbeafe;
+    }
+    #authPage .ui-auth-card__title { font-size: clamp(1.75rem, 2.4vw, 2.1rem); color: #0f172a; }
+    #authPage .ui-auth-card__description { font-size: 0.95rem; }
+    #authPage .ui-auth-card__form { gap: 1.1rem; }
+    #authPage .ui-field label { font-size: 0.9rem; color: #334155; }
+    #authPage .ui-field input {
+        min-height: 3.1rem; padding: 0.8rem 1rem; border-color: #cbd5e1; border-radius: 0.8rem;
+        background: #f8fafc; transition: border-color .15s, background .15s, box-shadow .15s;
+    }
+    #authPage .ui-field input:hover { border-color: #94a3b8; }
+    #authPage .ui-field input:focus {
+        outline: none; background: #fff; border-color: #2563eb; box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.15);
+    }
+    #authPage .ui-auth-card__form .ui-btn {
+        margin-top: 0.5rem; min-height: 3.1rem; border-radius: 0.8rem; font-size: 1rem; font-weight: 700;
+        background: linear-gradient(135deg, #2563eb, #1d4ed8);
+        box-shadow: 0 10px 24px rgba(37, 99, 235, 0.35);
+        transition: transform .15s, box-shadow .15s, filter .15s;
+    }
+    #authPage .ui-auth-card__form .ui-btn:hover {
+        transform: translateY(-1px); filter: brightness(1.05); box-shadow: 0 14px 30px rgba(37, 99, 235, 0.42);
+    }
+    #authPage .ui-auth-card__form .ui-btn:active { transform: translateY(0); }
+    .auth-card-note { margin-top: 1.25rem; text-align: center; font-size: 0.8rem; color: #fff; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6); }
+
+    @media (max-width: 1023px) {
+        #authPage { background-image:
+            url('/static/images/background.jpg'); }
+        #authPage .ui-auth-card { padding: 2rem 1.5rem 1.75rem; }
     }
 </style>
 {% endblock %}
@@ -14,14 +77,16 @@
 {% block content %}
 <section
     id="authPage"
-    class="relative flex min-h-screen items-center justify-center overflow-hidden bg-center bg-cover px-6 py-8 lg:justify-end lg:px-16"
-    style="background-image: linear-gradient(rgba(15, 23, 42, 0.28), rgba(15, 23, 42, 0.28)), url('{{ url_for('static', filename='images/background.jpg') }}');"
+    class="relative flex min-h-screen items-center justify-center overflow-hidden bg-center bg-cover py-10"
 >
-    <aside class="auth-enter-panel relative z-10 flex w-full items-center justify-center lg:max-w-xl">
-        <div class="w-full max-w-xl">
-            <div id="loginAuthCard" class="animate-auth-fade-up animate-auth-soft-pulse transition duration-300 hover:-translate-y-1"></div>
-        </div>
-    </aside>
+    <div class="auth-layout relative z-10 mx-auto w-full">
+        <aside class="auth-enter-panel flex w-full justify-center">
+            <div class="auth-card-wrap w-full">
+                <div id="loginAuthCard" class="animate-auth-fade-up"></div>
+                <p class="auth-card-note">© Trường Đại học Nha Trang · Hệ thống cố vấn học tập</p>
+            </div>
+        </aside>
+    </div>
 </section>
 {% endblock %}
 

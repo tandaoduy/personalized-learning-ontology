@@ -59,6 +59,9 @@ main:has(.page-crumbs) { width: 100%; min-width: 0; }
 
 /* ===== Phòng Đào tạo ===== */
 /* Quản lý học phần: mạng quan hệ tiên quyết */
+/* Tiến độ học tập: vòng hoàn thành và thanh tiến độ theo nhóm */
+.page-hero--progress { --ink: #431407; --muted: #9a3412; --label: #c2410c; border: 1px solid #fed7aa; background: radial-gradient(circle at 86% 30%, #fed7aa 0, transparent 38%), linear-gradient(100deg, #fff7ed, #ffedd5); }
+.page-hero--progress .page-hero__art { width: 220px; }
 .page-hero--graph { --label: #67e8f9; background: radial-gradient(rgba(103, 232, 249, .16) 1px, transparent 1px) 0 0 / 16px 16px, #083344; }
 .page-hero--graph .page-hero__art { width: 240px; }
 /* Danh mục chương trình: chồng sách */

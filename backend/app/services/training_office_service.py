@@ -630,14 +630,22 @@ class TrainingOfficeService:
         "PhysicalEducationCourse": "Giáo dục thể chất",
     }
 
+    @staticmethod
+    def _is_student_node(graph, node) -> bool:
+        """Sinh viên cũng có followsTrainingProgram; nhận diện bằng rdf:type chứ không theo tiền tố IRI (vd. SV0010)."""
+        return ((node, RDF.type, BASE.Student) in graph or (node, RDF.type, BASE.RegularStudent) in graph
+                or str(node).split("#")[-1].startswith("SV_"))
+
     def list_programs(self) -> list[dict]:
         graph = self._graph(); rows = []
         catalog = None  # chỉ cần cho CTĐT cũ chưa có khung riêng
         for subject in graph.subjects(RDF.type, BASE.TrainingProgram):
             prog_id = self._program_code(graph, subject)
             followers = list(graph.subjects(BASE.followsTrainingProgram, subject))
-            classes_count = len([s for s in followers if not str(s).split("#")[-1].startswith("SV_")])
-            students_count = len([s for s in followers if str(s).split("#")[-1].startswith("SV_")])
+            students_count = sum(1 for s in followers if self._is_student_node(graph, s))
+            classes_count = len({str(graph.value(s, BASE.classCode) or graph.value(s, RDFS.label)
+                                     or str(s).split("#")[-1].replace("Class_", "").replace("_", "."))
+                                 for s in followers if not self._is_student_node(graph, s)})
             own = self._own_curriculum_rows(graph, subject)
             if own is not None:
                 course_count = len(own)
@@ -712,9 +720,15 @@ class TrainingOfficeService:
         prog_code = self._program_code(graph, node)
 
         followers = list(graph.subjects(BASE.followsTrainingProgram, node))
-        raw_classes = [str(s).split("#")[-1] for s in followers if not str(s).split("#")[-1].startswith("SV_")]
-        students_count = len([s for s in followers if str(s).split("#")[-1].startswith("SV_")])
-        classes = [{"code": c, "name": c.replace("Class_", "").replace("_", ".")} for c in sorted(raw_classes)]
+        class_nodes = [s for s in followers if not self._is_student_node(graph, s)]
+        students_count = len(followers) - len(class_nodes)
+        # Một lớp có thể có hai node (Class_<mã> và node cũ nhập tay): gộp theo mã lớp để không hiện trùng.
+        by_name = {}
+        for n in class_nodes:
+            label = str(graph.value(n, BASE.classCode) or graph.value(n, RDFS.label)
+                        or str(n).split("#")[-1].replace("Class_", "").replace("_", "."))
+            by_name.setdefault(label, {"code": str(n).split("#")[-1], "name": label})
+        classes = sorted(by_name.values(), key=lambda c: c["name"])
 
         own = self._own_curriculum_rows(graph, node)
         sections = self._own_sections(graph, node) if own is not None else []
@@ -1631,9 +1645,21 @@ class TrainingOfficeService:
         match = re.match(r"(\d{2})\.", code)
         return int(match.group(1)) if match else None
 
+    @staticmethod
+    def _class_nodes(graph: Graph, academic_class: str) -> list:
+        """Mọi node đại diện cho một lớp hành chính: node chuẩn Class_<mã> và node AcademicClass cũ
+        đặt tên khác nhưng có classCode/nhãn trùng mã lớp (ví dụ #67.KHMT nhập tay trong ontology)."""
+        canonical = BASE["Class_" + re.sub(r"[^A-Za-z0-9]", "_", academic_class)]
+        nodes = [canonical]
+        for node in graph.subjects(RDF.type, BASE.AcademicClass):
+            code = str(graph.value(node, BASE.classCode) or graph.value(node, RDFS.label) or "").strip()
+            if node != canonical and code == academic_class:
+                nodes.append(node)
+        return nodes
+
     def _class_program(self, graph: Graph, academic_class: str) -> dict | None:
-        node = BASE["Class_" + re.sub(r"[^A-Za-z0-9]", "_", academic_class)]
-        program = graph.value(node, BASE.followsTrainingProgram)
+        nodes = self._class_nodes(graph, academic_class)
+        program = next((p for n in nodes for p in [graph.value(n, BASE.followsTrainingProgram)] if p is not None), None)
         if program is None: return None
         return {"program_id": self._program_code(graph, program), "name": str(graph.value(program, BASE.programName) or "")}
 
@@ -1745,14 +1771,17 @@ class TrainingOfficeService:
         graph = self._graph()
         program = self._program(graph, program_id)
         if str(graph.value(program, BASE.isArchived) or "false").lower() == "true": raise ValueError("PROGRAM_ARCHIVED")
-        class_node = BASE["Class_" + re.sub(r"[^A-Za-z0-9]", "_", academic_class)]
+        class_nodes = self._class_nodes(graph, academic_class)
+        class_node = class_nodes[0]
         registered = any(row["academic_class"] == academic_class for row in self.class_registry())
-        if not registered and (class_node, None, None) not in graph and (None, BASE.belongsToAcademicClass, class_node) not in graph:
+        if not registered and len(class_nodes) == 1 and (class_node, None, None) not in graph \
+                and (None, BASE.belongsToAcademicClass, class_node) not in graph:
             raise ValueError("CLASS_NOT_FOUND")
         previous = self._class_program(graph, academic_class)
-        members = sorted(set(graph.subjects(BASE.belongsToAcademicClass, class_node)), key=str)
-        # Graph.set thay giá trị cũ: mỗi lớp (và sinh viên của lớp) chỉ theo đúng một CTĐT.
-        for node in [class_node, *members]:
+        members = sorted({m for n in class_nodes for m in graph.subjects(BASE.belongsToAcademicClass, n)}, key=str)
+        # Graph.set thay giá trị cũ: mỗi lớp (mọi node của lớp, kể cả node cũ đặt tên khác) và sinh viên
+        # của lớp chỉ theo đúng một CTĐT; nếu chỉ gán node chuẩn thì lớp sẽ hiện ở hai CTĐT.
+        for node in [*class_nodes, *members]:
             graph.set((node, BASE.followsTrainingProgram, program))
         prog_code = str(graph.value(program, BASE.programCode) or program).split("#")[-1]
         record = {"program_id": prog_code, "academic_class": academic_class, "students_updated": len(members),

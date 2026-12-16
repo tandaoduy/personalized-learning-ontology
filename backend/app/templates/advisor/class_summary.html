@@ -2,7 +2,7 @@
 {% block title %}Tổng hợp theo lớp - Cố Vấn Học Tập{% endblock %}
 {% block extra_head %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/advisor/dashboard.css', v='home-3') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/advisor/class-summary.css', v='1') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/advisor/class-summary.css', v='4') }}">
 {% endblock %}
 {% block content %}
 {% from "_page_head.html" import crumbs, hero, icon %}
@@ -14,22 +14,21 @@
     <p class="cs-empty">Bạn chưa được Phòng Đào tạo phân công lớp nào.</p>
     {% else %}
     <div class="cs-toolbar">
-        <label>Lớp
+        <label class="cs-field">Lớp
             <select id="csClass" class="form-control">
                 {% for c in classes %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
             </select>
         </label>
-        <label class="cs-check"><input type="checkbox" id="csOnlyAdvice"> Chỉ hiện sinh viên cần tư vấn</label>
-        <span class="cs-count" id="csCount"></span>
-        <a class="btn btn-primary" id="csExport" href="#">Xuất báo cáo lớp (CSV)</a>
+        <div class="cs-count" id="csCount"></div>
+        <a class="btn btn-primary cs-export" id="csExport" href="#">{{ icon("download") }} Xuất Excel</a>
     </div>
     <div class="cs-table-wrap">
-        <table class="advisor-table" data-pagination="off">
-            <thead><tr><th>Mã SV</th><th>Họ tên</th><th>HK</th><th>GPA</th><th>Tín chỉ</th><th>Nợ</th><th>Tiến độ</th><th>Lý do cần tư vấn</th><th></th></tr></thead>
-            <tbody id="csBody"><tr><td colspan="9">Đang tải...</td></tr></tbody>
+        <table class="advisor-table cs-table">
+            <thead><tr><th class="cs-num">STT</th><th>Sinh viên</th><th class="cs-num">HK</th><th class="cs-num">GPA</th><th class="cs-num">Tín chỉ</th><th class="cs-num">Nợ</th><th>Tiến độ</th><th>Lý do cần tư vấn</th><th class="cs-actions-h">Thao tác</th></tr></thead>
+            <tbody id="csBody"><tr><td colspan="9" class="cs-msg">Đang tải...</td></tr></tbody>
         </table>
     </div>
     {% endif %}
 </section>
-<script src="{{ url_for('static', filename='js/advisor/class-summary.js', v='1') }}" defer></script>
+<script src="{{ url_for('static', filename='js/advisor/class-summary.js', v='5') }}" defer></script>
 {% endblock %}

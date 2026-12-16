@@ -125,6 +125,26 @@ def test_apply_program_to_class_reaches_all_class_students_only(tmp_path):
     assert service.assignments() == [] and json.loads(service.audit_path.read_text(encoding="utf-8"))[-1]["action"] == "program_applied_to_class"
 
 
+def test_apply_program_also_moves_legacy_class_node_with_same_code(tmp_path):
+    """Lớp nhập tay trong ontology với URI khác (#67.KHMT) không được để lại ở CTĐT cũ."""
+    graph = Graph()
+    for code in ("OLD", "NEW"):
+        graph.add((BASE[code], RDF.type, BASE.TrainingProgram)); graph.add((BASE[code], BASE.programCode, Literal(code)))
+    legacy = BASE["67.KHMT"]
+    graph.add((legacy, RDF.type, BASE.AcademicClass)); graph.add((legacy, BASE.classCode, Literal("67.KHMT")))
+    graph.add((legacy, BASE.followsTrainingProgram, BASE["OLD"]))
+    graph.add((BASE["SV_9"], BASE.belongsToAcademicClass, legacy))
+    ontology = tmp_path / "ontology.rdf"
+    graph.serialize(ontology, format="xml")
+    service = TrainingOfficeService(ontology, tmp_path / "data", tmp_path / "artifacts")
+
+    record = service.apply_program_to_class("pdt", "NEW", "67.KHMT")
+    assert record["previous_program_id"] == "OLD" and record["students_updated"] == 1
+    assert service.program_detail("OLD")["classes_count"] == 0
+    assert [c["name"] for c in service.program_detail("NEW")["classes"]] == ["67.KHMT"]
+    assert service.class_program_name("67.KHMT") is not None
+
+
 def test_apply_program_rejects_archived_unknown_class_and_bad_code(tmp_path):
     service = _program_service(tmp_path)
     with pytest.raises(ValueError, match="PROGRAM_ARCHIVED"):

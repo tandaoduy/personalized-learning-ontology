@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Báo cáo tư vấn {{ student.student_id }}{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/student/dashboard.css', v='gp-1') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/student/dashboard.css', v='gp-6') }}">
 <style>
   .rp { max-width: 860px; margin: 0 auto; padding: 24px 16px 48px; color: #0f172a; }
   .rp h1 { font-size: 1.5rem; margin: 0 0 4px; } .rp h2 { font-size: 1.05rem; margin: 22px 0 8px; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px; }
@@ -30,6 +30,6 @@
   <h2>Tiến độ theo nhóm học phần</h2><div id="groupProgress" data-student-id="{{ student.student_id }}">Đang tải...</div>
   <h2>Lịch sử tư vấn</h2><div id="rpConsults">Đang tải...</div>
 </section>
-<script src="{{ url_for('static', filename='js/student/progress-groups.js', v='1') }}" defer></script>
+<script src="{{ url_for('static', filename='js/student/progress-groups.js', v='5') }}" defer></script>
 <script src="{{ url_for('static', filename='js/advisor/student-report.js', v='1') }}" defer></script>
 {% endblock %}

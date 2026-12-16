@@ -1,6 +1,20 @@
 (function () {
     const PAGE_SIZES = [10, 20, 50, 100, "all"];
     const states = new WeakMap();
+    // Trang/kích thước trang theo phần tử cha: khi trang web dựng lại cả bảng (thay <table>) vẫn giữ được trang đang xem.
+    const memory = new WeakMap();
+    // Thời điểm người dùng gõ tìm kiếm/đổi bộ lọc (ngoài hộp thoại và ngoài thanh phân trang): khi đó mới về trang 1.
+    let lastFilterAt = 0;
+    const FILTER_WINDOW_MS = 2000;
+    document.addEventListener("input", markFilter, true);
+    document.addEventListener("change", markFilter, true);
+    function markFilter(event) {
+        const target = event.target;
+        if (!(target instanceof Element)) return;
+        if (target.closest(".app-pagination, .ui-modal-backdrop, .ui-modal, dialog, [role='dialog']")) return;
+        lastFilterAt = Date.now();
+    }
+    const filterJustChanged = () => Date.now() - lastFilterAt < FILTER_WINDOW_MS;
 
     function getRows(table) {
         const body = table.tBodies[0];
@@ -34,6 +48,7 @@
         const rows = getRows(state.table);
         const totalPages = Math.max(1, Math.ceil(rows.length / state.pageSize));
         state.page = Math.min(Math.max(1, state.page), totalPages);
+        if (state.table.parentElement) memory.set(state.table.parentElement, { page: state.page, pageSize: state.pageSize });
         const first = (state.page - 1) * state.pageSize;
         const last = first + state.pageSize;
 
@@ -67,16 +82,19 @@
             </div>`;
 
         table.insertAdjacentElement("afterend", controls);
+        const remembered = (!filterJustChanged() && table.parentElement && memory.get(table.parentElement)) || null;
         const state = {
             table,
             controls,
-            page: 1,
-            pageSize: 10,
+            page: remembered ? remembered.page : 1,
+            pageSize: remembered ? remembered.pageSize : 10,
             pages: controls.querySelector(".app-pagination__pages"),
             previous: controls.querySelector('[data-page="previous"]'),
             next: controls.querySelector('[data-page="next"]'),
         };
         states.set(table, state);
+        const sizeSelect = controls.querySelector("select");
+        sizeSelect.value = state.pageSize === Infinity ? "all" : String(state.pageSize);
 
         controls.querySelector("select").addEventListener("change", (event) => {
             state.pageSize = event.target.value === "all" ? Infinity : Number(event.target.value);
@@ -85,8 +103,10 @@
         });
         state.previous.addEventListener("click", () => { state.page -= 1; render(state); });
         state.next.addEventListener("click", () => { state.page += 1; render(state); });
+        // Dòng bảng được dựng lại sau thao tác (sửa/xóa/khóa...): giữ trang hiện tại (render tự kẹp nếu vượt số trang).
+        // Chỉ về trang 1 khi việc dựng lại đến từ tìm kiếm/bộ lọc.
         new MutationObserver(() => {
-            state.page = 1;
+            if (filterJustChanged()) state.page = 1;
             render(state);
         }).observe(body, { childList: true });
         render(state);

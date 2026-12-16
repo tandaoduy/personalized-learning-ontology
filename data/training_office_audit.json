@@ -14914,5 +14914,228 @@
       "students_updated": 5,
       "previous_program_id": "IT_TrainingProgram"
     }
+  },
+  {
+    "at": "2026-12-15T13:32:45.533466+00:00",
+    "actor": "phongdaotao",
+    "action": "program_applied_to_class",
+    "before_hash": "sha256:c714531330bda62793b83ff9cc5f0317255f9d5553559dac7d3ad858b6e10c9e",
+    "after_hash": "sha256:94e8933177d5433a37bbdf66de4d596eb36542efdd3a82dae06cae330a6a11bc",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261215T133245Z_c714531330bda62793b83ff9cc5f0317255f9d5553559dac7d3ad858b6e10c9e.rdf",
+    "payload": {
+      "program_id": "CNTT_2023",
+      "academic_class": "65.HTTT",
+      "students_updated": 0,
+      "previous_program_id": "IT_TrainingProgram"
+    }
+  },
+  {
+    "at": "2026-12-15T13:32:53.118827+00:00",
+    "actor": "phongdaotao",
+    "action": "program_applied_to_class",
+    "before_hash": "sha256:94e8933177d5433a37bbdf66de4d596eb36542efdd3a82dae06cae330a6a11bc",
+    "after_hash": "sha256:94e8933177d5433a37bbdf66de4d596eb36542efdd3a82dae06cae330a6a11bc",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261215T133253Z_94e8933177d5433a37bbdf66de4d596eb36542efdd3a82dae06cae330a6a11bc.rdf",
+    "payload": {
+      "program_id": "CNTT_2023",
+      "academic_class": "65.HTTT",
+      "students_updated": 0,
+      "previous_program_id": "CNTT_2023"
+    }
+  },
+  {
+    "at": "2026-12-15T13:33:00.888474+00:00",
+    "actor": "phongdaotao",
+    "action": "program_applied_to_class",
+    "before_hash": "sha256:94e8933177d5433a37bbdf66de4d596eb36542efdd3a82dae06cae330a6a11bc",
+    "after_hash": "sha256:89a27cd12292bf77b086c4eabe478e4b792b7371ed065e887aa8599babf46e2b",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261215T133300Z_94e8933177d5433a37bbdf66de4d596eb36542efdd3a82dae06cae330a6a11bc.rdf",
+    "payload": {
+      "program_id": "CNTT_2023",
+      "academic_class": "65.TTMMT",
+      "students_updated": 0,
+      "previous_program_id": "IT_TrainingProgram"
+    }
+  },
+  {
+    "at": "2026-12-15T13:33:08.505021+00:00",
+    "actor": "phongdaotao",
+    "action": "program_applied_to_class",
+    "before_hash": "sha256:89a27cd12292bf77b086c4eabe478e4b792b7371ed065e887aa8599babf46e2b",
+    "after_hash": "sha256:e101c2eb169cde0b1c247dcb6d1eeaf1c91cf82ad7c542c1d89d2f0b425f2f8e",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261215T133308Z_89a27cd12292bf77b086c4eabe478e4b792b7371ed065e887aa8599babf46e2b.rdf",
+    "payload": {
+      "program_id": "CNTT_2023",
+      "academic_class": "66.CNPM",
+      "students_updated": 0,
+      "previous_program_id": "IT_TrainingProgram"
+    }
+  },
+  {
+    "at": "2026-12-15T13:45:25.194114+00:00",
+    "actor": "phongdaotao",
+    "action": "program_applied_to_class",
+    "before_hash": "sha256:e101c2eb169cde0b1c247dcb6d1eeaf1c91cf82ad7c542c1d89d2f0b425f2f8e",
+    "after_hash": "sha256:a4be209dfb20def43f63126f3c31da33077ab9464d660850dba59d6efce80da9",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261215T134525Z_e101c2eb169cde0b1c247dcb6d1eeaf1c91cf82ad7c542c1d89d2f0b425f2f8e.rdf",
+    "payload": {
+      "program_id": "CNTT_2023",
+      "academic_class": "66.HTTT",
+      "students_updated": 0,
+      "previous_program_id": "IT_TrainingProgram"
+    }
+  },
+  {
+    "at": "2026-12-15T13:48:50.780686+00:00",
+    "actor": "phongdaotao",
+    "action": "program_applied_to_class",
+    "before_hash": "sha256:a4be209dfb20def43f63126f3c31da33077ab9464d660850dba59d6efce80da9",
+    "after_hash": "sha256:ce0f36dd22237dda3d7204f8572c40971d63981c8b3fc5d4cc7498b84eba331f",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261215T134850Z_a4be209dfb20def43f63126f3c31da33077ab9464d660850dba59d6efce80da9.rdf",
+    "payload": {
+      "program_id": "CNTT_2023",
+      "academic_class": "66.TTMMT",
+      "students_updated": 0,
+      "previous_program_id": "IT_TrainingProgram"
+    }
+  },
+  {
+    "at": "2026-12-15T13:55:19.927917+00:00",
+    "actor": "phongdaotao",
+    "action": "program_applied_to_class",
+    "before_hash": "sha256:ce0f36dd22237dda3d7204f8572c40971d63981c8b3fc5d4cc7498b84eba331f",
+    "after_hash": "sha256:519e2e831825be035c8b7ed23b4dc67e64aac3cc725b0b30904b6e9ce99f83e6",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261215T135519Z_ce0f36dd22237dda3d7204f8572c40971d63981c8b3fc5d4cc7498b84eba331f.rdf",
+    "payload": {
+      "program_id": "CNTT_2023",
+      "academic_class": "67.CNTT-3",
+      "students_updated": 55,
+      "previous_program_id": "IT_TrainingProgram"
+    }
+  },
+  {
+    "at": "2026-12-15T13:55:28.250530+00:00",
+    "actor": "phongdaotao",
+    "action": "program_applied_to_class",
+    "before_hash": "sha256:519e2e831825be035c8b7ed23b4dc67e64aac3cc725b0b30904b6e9ce99f83e6",
+    "after_hash": "sha256:cade5e10341a25959e8a354a648c6bf31e3d642ccb2bd1e70b2e68fd9d918647",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261215T135528Z_519e2e831825be035c8b7ed23b4dc67e64aac3cc725b0b30904b6e9ce99f83e6.rdf",
+    "payload": {
+      "program_id": "CNTT_2023",
+      "academic_class": "67.CNTT-2",
+      "students_updated": 55,
+      "previous_program_id": "IT_TrainingProgram"
+    }
+  },
+  {
+    "at": "2026-12-15T13:55:35.466578+00:00",
+    "actor": "phongdaotao",
+    "action": "program_applied_to_class",
+    "before_hash": "sha256:cade5e10341a25959e8a354a648c6bf31e3d642ccb2bd1e70b2e68fd9d918647",
+    "after_hash": "sha256:ab23a00929d8bec99d2ddf1d54a6197d82d12e1d52e0c4027abb09c09c34d4bd",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261215T135535Z_cade5e10341a25959e8a354a648c6bf31e3d642ccb2bd1e70b2e68fd9d918647.rdf",
+    "payload": {
+      "program_id": "CNTT_2023",
+      "academic_class": "67.CNTT-1",
+      "students_updated": 55,
+      "previous_program_id": "IT_TrainingProgram"
+    }
+  },
+  {
+    "at": "2026-12-16T13:51:44.342103+00:00",
+    "actor": "admin",
+    "action": "class_updated",
+    "payload": {
+      "academic_class": "67.KHMT",
+      "unit_id": "KhoaCNTT",
+      "cohort": 67
+    }
+  },
+  {
+    "at": "2026-12-16T13:51:49.167352+00:00",
+    "actor": "admin",
+    "action": "class_updated",
+    "payload": {
+      "academic_class": "66.TTMMT",
+      "unit_id": "KhoaCNTT",
+      "cohort": 66
+    }
+  },
+  {
+    "at": "2026-12-16T13:51:53.131414+00:00",
+    "actor": "admin",
+    "action": "class_updated",
+    "payload": {
+      "academic_class": "66.KHMT",
+      "unit_id": "KhoaCNTT",
+      "cohort": 66
+    }
+  },
+  {
+    "at": "2026-12-16T13:51:57.990816+00:00",
+    "actor": "admin",
+    "action": "class_updated",
+    "payload": {
+      "academic_class": "66.HTTT",
+      "unit_id": "KhoaCNTT",
+      "cohort": 66
+    }
+  },
+  {
+    "at": "2026-12-16T13:52:30.434077+00:00",
+    "actor": "phongdaotao",
+    "action": "program_applied_to_class",
+    "before_hash": "sha256:ab23a00929d8bec99d2ddf1d54a6197d82d12e1d52e0c4027abb09c09c34d4bd",
+    "after_hash": "sha256:644f6cb16b5d54b8aa31efaaf420fce1e374d680ea15aa65bb1d176be81e278f",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261216T135230Z_ab23a00929d8bec99d2ddf1d54a6197d82d12e1d52e0c4027abb09c09c34d4bd.rdf",
+    "payload": {
+      "program_id": "CNTT_2023",
+      "academic_class": "67.KHMT",
+      "students_updated": 0,
+      "previous_program_id": null
+    }
+  },
+  {
+    "at": "2026-12-16T13:54:03.264551+00:00",
+    "actor": "phongdaotao",
+    "action": "program_applied_to_class",
+    "before_hash": "sha256:644f6cb16b5d54b8aa31efaaf420fce1e374d680ea15aa65bb1d176be81e278f",
+    "after_hash": "sha256:94362a399bf34555549d8988108ef22504951ee0bab566e2ba575ce06f75912a",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261216T135403Z_644f6cb16b5d54b8aa31efaaf420fce1e374d680ea15aa65bb1d176be81e278f.rdf",
+    "payload": {
+      "program_id": "CNTT_2023",
+      "academic_class": "66.KHMT",
+      "students_updated": 47,
+      "previous_program_id": null
+    }
+  },
+  {
+    "at": "2026-12-16T13:57:25.565688+00:00",
+    "actor": "phongdaotao",
+    "action": "program_applied_to_class",
+    "before_hash": "sha256:94362a399bf34555549d8988108ef22504951ee0bab566e2ba575ce06f75912a",
+    "after_hash": "sha256:7d1028dc732195c8b1ebd0a747c173b49fcf9d3f01276e013a5d22799bb475c2",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261216T135725Z_94362a399bf34555549d8988108ef22504951ee0bab566e2ba575ce06f75912a.rdf",
+    "payload": {
+      "program_id": "CNTT_2023",
+      "academic_class": "67.KHMT",
+      "students_updated": 0,
+      "previous_program_id": "CNTT_2023"
+    }
+  },
+  {
+    "at": "2026-12-16T13:57:41.843243+00:00",
+    "actor": "phongdaotao",
+    "action": "program_deleted",
+    "before_hash": "sha256:7d1028dc732195c8b1ebd0a747c173b49fcf9d3f01276e013a5d22799bb475c2",
+    "after_hash": "sha256:7624bbebb5a2954f2669a8fb036a80bae82bcf08431c7c28f306435207e3ab22",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261216T135741Z_7d1028dc732195c8b1ebd0a747c173b49fcf9d3f01276e013a5d22799bb475c2.rdf",
+    "payload": {
+      "program_id": "IT_TrainingProgram",
+      "name": "Công nghệ thông tin (Công nghệ phần mềm, Hệ thống thông tin, Truyền thông và Mạng máy tính)",
+      "removed_curricula": [
+        "Curriculum_IT"
+      ]
+    }
   }
 ]

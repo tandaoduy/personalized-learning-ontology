@@ -338,8 +338,8 @@ Cần cài sẵn Python, Node.js và Git. Chạy các lệnh sau trong PowerShel
 
 ```powershell
 # 1. Tạo và kích hoạt môi trường ảo
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
+python3 -m venv .venv
+source .venv/bin/activate
 
 # 2. Cài thư viện Python
 python -m pip install --upgrade pip

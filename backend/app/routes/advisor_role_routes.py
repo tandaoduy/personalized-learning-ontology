@@ -463,6 +463,13 @@ def _class_summary_rows(academic_class: str):
     if academic_class:
         students = [s for s in students if str(s.academic_class or "").strip() == academic_class]
     engine, analyzer, rows = current_app.recommendation_engine, _analyzer(), []
+    from backend.app.services.recommendation.constants import EQUIVALENT_COURSES
+    course_data = getattr(engine, "course_data", {}) or {}
+
+    def info(code):
+        data = course_data.get(code) or course_data.get(EQUIVALENT_COURSES.get(code, "")) or {}
+        return {"code": code, "name": str(data.get("name") or code), "credits": int(data.get("credit") or 0)}
+
     for s in students:
         try:
             risk = analyzer.assess_student(s.__dict__, engine)
@@ -470,8 +477,12 @@ def _class_summary_rows(academic_class: str):
             current_app.logger.exception("Không phân tích được tiến độ của một sinh viên")
             risk = {"progress_status": "UNKNOWN"}
         status = risk.get("progress_status", "UNKNOWN")
-        failed = len(s.failed_courses or [])
-        blocked = len((risk.get("failed_courses_analysis") or {}).get("blocked_required_courses") or [])
+        failed_codes = sorted({str(c).strip().upper() for c in (s.failed_courses or []) if str(c).strip()})
+        blocked_codes = (risk.get("failed_courses_analysis") or {}).get("blocked_required_courses") or []
+        failed, blocked = len(s.failed_courses or []), len(blocked_codes)
+        failed_courses = [info(c) for c in failed_codes]
+        blocked_courses = [{**info(c), "blocked_by": sorted(set((course_data.get(c) or {}).get("prereqs") or []) & set(failed_codes))}
+                           for c in blocked_codes]
         gap = (risk.get("credit_progress") or {}).get("credit_gap") or 0
         gpa = float(getattr(s, "gpa_accumulated", 0) or 0)
         reasons, score = [], 0
@@ -486,7 +497,8 @@ def _class_summary_rows(academic_class: str):
                      "current_semester": s.current_semester, "gpa": round(gpa, 2),
                      "credits": s.total_credits_accumulated, "failed_count": failed, "blocked_count": blocked,
                      "status": status, "status_label": STATUS_LABELS.get(status, status),
-                     "needs_advice": score >= ADVICE_THRESHOLD, "priority": score, "reasons": reasons})
+                     "needs_advice": score >= ADVICE_THRESHOLD, "priority": score, "reasons": reasons,
+                     "failed_courses": failed_courses, "blocked_courses": blocked_courses})
     rows.sort(key=lambda r: (-r["priority"], r["student_id"]))
     return rows
 
@@ -526,6 +538,112 @@ def class_summary_csv():
                                                  "Có" if r["needs_advice"] else "Không", "; ".join(r["reasons"]))])
     filename = f"bao-cao-tu-van-{academic_class or 'tat-ca-lop'}.csv".replace("/", "-")
     return Response("\ufeff" + buffer.getvalue(), mimetype="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="{filename}"'})
+
+
+@api_bp.route("/class-summary.xlsx", methods=["GET"])
+def class_summary_xlsx():
+    """Xuất báo cáo tư vấn cả lớp ra file Excel (.xlsx) có định dạng sẵn."""
+    if session.get("role") != "advisor":
+        return jsonify({"success": False, "error": "Advisor role required."}), 403
+    academic_class = str(request.args.get("class") or "").strip()
+    if academic_class and not class_in_scope(academic_class):
+        return jsonify({"success": False, "error": "Lớp này không thuộc phạm vi bạn phụ trách."}), 403
+    from openpyxl import Workbook
+    from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+    from openpyxl.utils import get_column_letter
+
+    rows = _class_summary_rows(academic_class)
+    wb = Workbook()
+    ws = wb.active
+    ws.title = (academic_class or "Tất cả lớp")[:31].replace("/", "-")
+    headers = ["Mã sinh viên", "Họ tên", "Lớp", "Học kỳ", "GPA tích lũy", "Tín chỉ tích lũy", "Số học phần nợ",
+               "Tình trạng tiến độ", "Cần tư vấn", "Lý do", "Học phần nợ", "Học phần bị chặn (do nợ tiên quyết)"]
+    widths = [14, 26, 14, 9, 13, 15, 15, 22, 12, 48, 44, 52]
+    need = sum(r["needs_advice"] for r in rows)
+    course_line = lambda c: f"{c['code']} – {c['name']} ({c['credits']} TC)"
+
+    ws.append([f"BÁO CÁO TƯ VẤN HỌC TẬP – LỚP {academic_class or 'TẤT CẢ'}"])
+    ws.append([f"Ngày xuất: {datetime.now().strftime('%d/%m/%Y %H:%M')} · {need}/{len(rows)} sinh viên cần tư vấn"])
+    ws.append([])
+    ws.append(headers)
+    ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=len(headers))
+    ws.merge_cells(start_row=2, start_column=1, end_row=2, end_column=len(headers))
+    ws["A1"].font = Font(bold=True, size=14, color="1E3A8A")
+    ws["A2"].font = Font(italic=True, color="64748B")
+
+    thin = Side(style="thin", color="E2E8F0")
+    border = Border(left=thin, right=thin, top=thin, bottom=thin)
+    head_fill, head_font = PatternFill("solid", fgColor="3B6FF5"), Font(bold=True, color="FFFFFF")
+    head_row = 4
+
+    def style_header(sheet, row, col_widths):
+        for col, width in enumerate(col_widths, start=1):
+            sheet.column_dimensions[get_column_letter(col)].width = width
+            cell = sheet.cell(row=row, column=col)
+            cell.font, cell.fill, cell.border = head_font, head_fill, border
+            cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+        sheet.row_dimensions[row].height = 30
+
+    style_header(ws, head_row, widths)
+    wrap_cols = {10, 11, 12}
+    status_fill = {"BEHIND_SCHEDULE": "FEE2E2", "AT_RISK": "FEF3C7", "ON_TRACK": "DCFCE7"}
+    for r in rows:
+        blocked_lines = [course_line(c) + (f" ← nợ {', '.join(c['blocked_by'])}" if c["blocked_by"] else "") for c in r["blocked_courses"]]
+        ws.append([r["student_id"], r["name"], r["academic_class"], r["current_semester"], r["gpa"] or None,
+                   r["credits"], r["failed_count"], r["status_label"], "Có" if r["needs_advice"] else "Không",
+                   "\n".join(r["reasons"]), "\n".join(course_line(c) for c in r["failed_courses"]), "\n".join(blocked_lines)])
+        i = ws.max_row
+        for col in range(1, len(headers) + 1):
+            cell = ws.cell(row=i, column=col)
+            cell.border = border
+            cell.alignment = Alignment(vertical="top", wrap_text=col in wrap_cols,
+                                       horizontal="center" if col in (1, 3, 4, 5, 6, 7, 9) else "left")
+        ws.cell(row=i, column=1).number_format = "@"
+        ws.cell(row=i, column=5).number_format = "0.00"
+        if r["failed_count"]:
+            ws.cell(row=i, column=7).font = Font(bold=True, color="DC2626")
+            ws.cell(row=i, column=11).font = Font(color="B91C1C")
+        if r["status"] in status_fill:
+            ws.cell(row=i, column=8).fill = PatternFill("solid", fgColor=status_fill[r["status"]])
+        if r["needs_advice"]:
+            ws.cell(row=i, column=9).font = Font(bold=True, color="DC2626")
+        lines = max(len(r["reasons"]), len(r["failed_courses"]), len(blocked_lines), 1)
+        ws.row_dimensions[i].height = max(20, 15 * lines + 4)
+
+    # Sheet 2: mỗi học phần một dòng để lọc/sắp xếp.
+    detail = wb.create_sheet("Chi tiết học phần")
+    detail_headers = ["Mã sinh viên", "Họ tên", "Loại", "Mã học phần", "Tên học phần", "Số TC", "Ghi chú"]
+    detail.append(detail_headers)
+    style_header(detail, 1, [14, 26, 14, 14, 44, 9, 40])
+    kind_fill = {"Nợ": PatternFill("solid", fgColor="FEE2E2"), "Bị chặn": PatternFill("solid", fgColor="FFEDD5")}
+    for r in rows:
+        items = [("Nợ", c, "Chưa đạt, cần học lại") for c in r["failed_courses"]]
+        items += [("Bị chặn", c, f"Chưa học được do nợ tiên quyết {', '.join(c['blocked_by'])}" if c["blocked_by"] else "Chưa đủ tiên quyết")
+                  for c in r["blocked_courses"]]
+        for kind_label, c, note in items:
+            detail.append([r["student_id"], r["name"], kind_label, c["code"], c["name"], c["credits"], note])
+            i = detail.max_row
+            for col in range(1, len(detail_headers) + 1):
+                cell = detail.cell(row=i, column=col)
+                cell.border = border
+                cell.alignment = Alignment(vertical="center", horizontal="center" if col in (1, 3, 4, 6) else "left")
+            detail.cell(row=i, column=1).number_format = "@"
+            detail.cell(row=i, column=3).fill = kind_fill[kind_label]
+    detail.freeze_panes = "C2"
+    detail.auto_filter.ref = f"A1:{get_column_letter(len(detail_headers))}{max(detail.max_row, 1)}"
+
+    ws.freeze_panes = ws.cell(row=head_row + 1, column=3)
+    ws.auto_filter.ref = f"A{head_row}:{get_column_letter(len(headers))}{max(ws.max_row, head_row)}"
+    ws.page_setup.orientation = "landscape"
+    ws.page_setup.fitToWidth = 1
+    ws.sheet_properties.pageSetUpPr.fitToPage = True
+    ws.page_setup.fitToHeight = 0
+
+    buffer = io.BytesIO()
+    wb.save(buffer)
+    filename = f"bao-cao-tu-van-{academic_class or 'tat-ca-lop'}.xlsx".replace("/", "-")
+    return Response(buffer.getvalue(), mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     headers={"Content-Disposition": f'attachment; filename="{filename}"'})
 
 

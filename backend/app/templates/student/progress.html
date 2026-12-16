@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block title %}Tiến độ học tập{% endblock %}
+
+{% block main_class %}mx-auto w-full px-4 py-6 sm:px-6 lg:px-8{% endblock %}
+
+{% block content %}
+{% from "_page_head.html" import crumbs, hero %}
+<section class="student-progress-page">
+    {{ crumbs([("Tiến độ học tập", none, "chart")]) }}
+    {{ hero("Tiến độ học tập", "Tín chỉ đã tích lũy và mức hoàn thành từng nhóm học phần trong chương trình đào tạo.", "progress") }}
+
+    <div class="progress-dashboard-container reveal-up">
+        <div class="ui-card group-progress reveal-up">
+            <div class="ui-card__body">
+                <h3 class="progress-card-title">Tiến độ theo nhóm học phần</h3>
+                <div id="groupProgress" data-student-id="{{ username }}"><p class="gp-muted">Đang tải...</p></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<link rel="stylesheet" href="{{ url_for('static', filename='css/student/dashboard.css', v='gp-10') }}">
+<script src="{{ url_for('static', filename='js/student/progress-groups.js', v='5') }}" defer></script>
+{% endblock %}

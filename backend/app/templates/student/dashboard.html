@@ -19,6 +19,42 @@
             {% endfor %}
         </div>
     </section>
+    <!-- Tổng quan tín chỉ -->
+    <div class="progress-dashboard-container reveal-up" id="progressDashboard" data-student-id="{{ username }}">
+        <div class="credit-overview__head">
+            <h2 class="progress-dashboard-title">Tổng quan</h2>
+        </div>
+        <div class="ui-card credit-overview">
+            <div class="credit-overview__chart">
+                <div class="chart-wrapper">
+                    <canvas id="progressChart" aria-label="Biểu đồ tỷ lệ hoàn thành tín chỉ"></canvas>
+                    <div class="chart-center-text" id="chartCenterText"></div>
+                </div>
+                <ul class="credit-legend">
+                    <li><i style="background:#16a34a"></i>Đã đạt / Miễn</li>
+                    <li><i style="background:#dc2626"></i>Chưa đạt</li>
+                    <li><i style="background:#e2e8f0"></i>Chưa học</li>
+                </ul>
+            </div>
+            <div class="credit-overview__stats">
+                <div class="credit-stat credit-stat--green">
+                    <span class="credit-stat__icon"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"></path><path d="m9 12 2 2 4-4"></path></svg></span>
+                    <span class="credit-stat__label">Tín chỉ đã đạt &amp; miễn</span>
+                    <span class="credit-stat__value" id="statPassedCredits">0</span>
+                </div>
+                <div class="credit-stat credit-stat--red">
+                    <span class="credit-stat__icon"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg></span>
+                    <span class="credit-stat__label">Tín chỉ chưa đạt</span>
+                    <span class="credit-stat__value" id="statFailedCredits">0</span>
+                </div>
+                <div class="credit-stat credit-stat--blue">
+                    <span class="credit-stat__icon"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg></span>
+                    <span class="credit-stat__label">Điểm trung bình (GPA)</span>
+                    <span class="credit-stat__value" id="statGpa">0.00</span>
+                </div>
+            </div>
+        </div>
+    </div>
     <div class="home-grid">
         <a class="ui-card home-card home-card--profile reveal-up delay-100" href="/student/profile">
             <div class="ui-card__body">
@@ -60,78 +96,29 @@
                 <h2 class="ui-card__title">Lập kế hoạch học tập</h2>
             </div>
         </a>
-    </div>
-
-    <!-- Progress Dashboard Section -->
-    <div class="progress-dashboard-container reveal-up" id="progressDashboard" data-student-id="{{ username }}">
-        <h2 class="progress-dashboard-title">Tiến độ học tập</h2>
-        <div class="progress-dashboard-grid">
-            
-            <div class="progress-chart-card ui-card reveal-up delay-100">
-                <div class="ui-card__body">
-                    <h3 class="progress-card-title">Tỷ lệ hoàn thành tín chỉ</h3>
-                    <div class="chart-wrapper">
-                        <canvas id="progressChart"></canvas>
-                        <div class="chart-center-text" id="chartCenterText"></div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="progress-stats-column">
-                <div class="progress-stat-card ui-card border-left-green reveal-up delay-200">
-                    <div class="ui-card__body">
-                        <div class="stat-icon bg-green-100 text-green-600">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"></path><path d="m9 12 2 2 4-4"></path></svg>
-                        </div>
-                        <div class="stat-content">
-                            <div class="stat-label">Tín chỉ đã đạt & miễn</div>
-                            <div class="stat-value text-green-600" id="statPassedCredits">0</div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="progress-stat-card ui-card border-left-red reveal-up delay-300">
-                    <div class="ui-card__body">
-                        <div class="stat-icon bg-red-100 text-red-600">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>
-                        </div>
-                        <div class="stat-content">
-                            <div class="stat-label">Tín chỉ chưa đạt</div>
-                            <div class="stat-value text-red-600" id="statFailedCredits">0</div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="progress-stat-card ui-card border-left-blue reveal-up delay-400">
-                    <div class="ui-card__body">
-                        <div class="stat-icon bg-blue-100 text-blue-600">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
-                        </div>
-                        <div class="stat-content">
-                            <div class="stat-label">Điểm trung bình (GPA)</div>
-                            <div class="stat-value text-blue-600" id="statGpa">0.00</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-        </div>
-
-        <div class="ui-card group-progress reveal-up">
+        <a class="ui-card home-card home-card--progress reveal-up delay-400" href="/student/progress">
             <div class="ui-card__body">
-                <h3 class="progress-card-title">Tiến độ theo nhóm học phần</h3>
-                <div id="groupProgress" data-student-id="{{ username }}"><p class="gp-muted">Đang tải...</p></div>
+                <span class="home-card__icon home-card__icon--orange" aria-hidden="true">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+                        <circle cx="32" cy="33" r="21" fill="#FFEDD5"/>
+                        <circle cx="32" cy="33" r="15" stroke="#FED7AA" stroke-width="5"/>
+                        <path d="M32 18a15 15 0 0 1 14.3 19.6" stroke="#F97316" stroke-width="5" stroke-linecap="round"/>
+                        <path d="m26 33 4 4 8-8" stroke="#2563EB" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </span>
+                <h2 class="ui-card__title">Tiến độ học tập</h2>
             </div>
-        </div>
+        </a>
     </div>
+
+
 </section>
 
 <script id="initialDashboardStudentData" type="application/json">{{ student_data | tojson | safe if student_data else 'null' }}</script>
 <script id="initialDashboardCourseData" type="application/json">{{ course_catalog | tojson | safe if course_catalog else '[]' }}</script>
 
-<link rel="stylesheet" href="{{ url_for('static', filename='css/student/dashboard.css') }}">
-<script src="{{ url_for('static', filename='js/student/dashboard.js', v='2') }}" defer></script>
-<script src="{{ url_for('static', filename='js/student/progress-groups.js', v='1') }}" defer></script>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/student/dashboard.css', v='gp-10') }}">
+<script src="{{ url_for('static', filename='js/student/dashboard.js', v='3') }}" defer></script>
 <script>
 document.addEventListener('DOMContentLoaded', () => {
     const carousel = document.querySelector('.dashboard-carousel');
@@ -156,14 +143,4 @@ document.addEventListener('DOMContentLoaded', () => {
     start();
 });
 </script>
-{% endblock %}
-
-{% block extra_scripts %}
-{% if request.args.get('login') == 'success' %}
-<script>
-    document.addEventListener("DOMContentLoaded", () => {
-        window.UIComponents?.showAlert("Đăng nhập thành công.", { type: "success", duration: 2200 });
-    });
-</script>
-{% endif %}
 {% endblock %}

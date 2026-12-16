@@ -65,5 +65,33 @@
     "unit_id": "KhoaCNTT",
     "created_by": "admin",
     "created_at": "2026-12-11T03:17:32.509202+00:00"
+  },
+  {
+    "academic_class": "67.KHMT",
+    "created_by": "admin",
+    "created_at": "2026-12-16T13:51:44.331725+00:00",
+    "unit_id": "KhoaCNTT",
+    "cohort": 67
+  },
+  {
+    "academic_class": "66.TTMMT",
+    "created_by": "admin",
+    "created_at": "2026-12-16T13:51:49.162552+00:00",
+    "unit_id": "KhoaCNTT",
+    "cohort": 66
+  },
+  {
+    "academic_class": "66.KHMT",
+    "created_by": "admin",
+    "created_at": "2026-12-16T13:51:53.127449+00:00",
+    "unit_id": "KhoaCNTT",
+    "cohort": 66
+  },
+  {
+    "academic_class": "66.HTTT",
+    "created_by": "admin",
+    "created_at": "2026-12-16T13:51:57.986450+00:00",
+    "unit_id": "KhoaCNTT",
+    "cohort": 66
   }
 ]

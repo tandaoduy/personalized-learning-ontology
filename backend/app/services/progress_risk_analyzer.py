@@ -308,8 +308,16 @@ class ProgressRiskAnalyzer:
         failed_all = ({str(self._value(a, "course_code", "")).strip().upper() for a in attempts if self._is_failed(a)}
                       | {str(c).strip().upper() for c in (self._value(student, "failed_courses", []) or [])}) - passed
         course_data = getattr(engine, "course_data", {}) or {}
-        name = lambda code: str((course_data.get(code) or {}).get("name") or code)
-        credit = lambda code: int((course_data.get(code) or {}).get("credit") or 0)
+        # Mã phụ (vd. SOT348) bị gộp vào mã chính (INT6900) khi nạp ontology nhưng CTĐT vẫn có thể ghi mã phụ:
+        # tra tên/tín chỉ theo mã chính và coi đạt một trong hai mã là đạt cả hai.
+        from backend.app.services.recommendation.constants import EQUIVALENT_COURSES
+        info = lambda code: course_data.get(code) or course_data.get(EQUIVALENT_COURSES.get(code, "")) or {}
+        name = lambda code: str(info(code).get("name") or code)
+        credit = lambda code: int(info(code).get("credit") or 0)
+        for alias, canonical in EQUIVALENT_COURSES.items():
+            if alias in passed or canonical in passed:
+                passed |= {alias, canonical}
+        failed_all -= passed
         current_semester = int(self._value(student, "current_semester", 1) or 1)
 
         program = None
