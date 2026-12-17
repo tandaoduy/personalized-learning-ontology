@@ -700,7 +700,11 @@
 
 /* Bảng học phần theo mẫu văn bản CTĐT — màu tươi */
 .pce-page .pc-structure { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 14px; box-shadow: 0 8px 24px -18px rgba(79, 70, 229, .45); }
-.pc-t-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid #c7d2fe; }
+.pc-t-wrap { overflow: scroll; max-height: 75vh; border-radius: 12px; border: 1px solid #c7d2fe; scrollbar-width: auto; scrollbar-color: #94a3b8 #e2e8f0; }
+.pc-t-wrap::-webkit-scrollbar { width: 12px; height: 12px; }
+.pc-t-wrap::-webkit-scrollbar-track { background: #e2e8f0; border-radius: 8px; }
+.pc-t-wrap::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 8px; border: 2px solid #e2e8f0; }
+.pc-t-wrap::-webkit-scrollbar-thumb:hover { background: #64748b; }
 .pc-t { width: 100%; border-collapse: collapse; font-size: .83rem; }
 .pc-t th, .pc-t td { border: 1px solid #e2e8f0; padding: 5px 7px; vertical-align: middle; }
 .pc-t thead th { background: #eef2ff; color: #3730a3; border-color: #c7d2fe;

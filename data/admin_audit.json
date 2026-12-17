@@ -21,5 +21,17 @@
       "mode": "fixed",
       "unit_id": "KhoaCNTT"
     }
+  },
+  {
+    "at": "2026-12-17T08:27:41.131297+00:00",
+    "actor": "admin",
+    "action": "student_accounts_created",
+    "payload": {
+      "created": [
+        "SV365"
+      ],
+      "skipped": [],
+      "mode": "fixed"
+    }
   }
 ]
