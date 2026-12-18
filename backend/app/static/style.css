@@ -1262,9 +1262,9 @@ footer {
     .toast-container {
         top: max(0.85rem, env(safe-area-inset-top));
         right: 0.75rem;
-        left: 0.75rem;
+        left: auto;
         bottom: auto;
-        margin: 0 auto;
+        margin: 0;
         width: min(420px, calc(100vw - 1.5rem));
     }
 

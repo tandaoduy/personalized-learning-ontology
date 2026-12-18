@@ -1927,10 +1927,17 @@
         }
 
         // Tải lại quan hệ toàn hệ thống để cập nhật đồ thị
+        // Vẽ lại danh sách/chi tiết nhưng giữ nguyên vị trí cuộn, để người dùng không bị nhảy về đầu trang.
+        const scrollers = [document.scrollingElement, ...$$('[data-course-results], [data-course-detail]')]
+          .filter(Boolean).map(el => [el, el.scrollTop]);
+        const pageTop = window.scrollY;
+        const restoreScroll = () => { scrollers.forEach(([el, top]) => { el.scrollTop = top; }); window.scrollTo(0, pageTop); };
         await load('relations', '/relations');
         updateRelationsKPIs();
         renderCourseResults();
         renderCourseDetail(data);
+        restoreScroll();
+        requestAnimationFrame(restoreScroll);
 
         // Chỉ có khi cờ "không tính tích lũy" thay đổi; null = học phần đã lưu nhưng chưa tính lại được hồ sơ.
         const recalculated = data.students_recalculated;

@@ -55,24 +55,65 @@
     return payload.data;
   }
 
-  // Chọn nhiều học phần: ô chọn + danh sách thẻ đã chọn.
+  // Chọn nhiều học phần: một ô chọn xổ xuống, bên trong có ô tìm kiếm + lọc theo đơn vị quản lý + danh sách.
   function multiPicker(name, label, placeholder, taken) {
     const wrap = document.createElement('div');
     wrap.className = 'toh-field';
+    const unitOptions = units.top.flatMap((u) => [[u.id, u.name], ...(units.children[u.id] || []).map((k) => [k.id, `\u00a0\u00a0\u00a0${k.name}`])]);
     wrap.innerHTML = `<span>${esc(label)}</span><div class="toh-chips" data-chips></div>
-      <select name="${name}"></select>`;
-    const select = wrap.querySelector('select'), chips = wrap.querySelector('[data-chips]');
+      <div class="tpk">
+        <button type="button" class="tpk__trigger" name="${name}" aria-haspopup="listbox" aria-expanded="false"><span>${esc(placeholder)}</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+        <div class="tpk__panel" hidden>
+          <div class="tpk__tools">
+            <input type="search" class="tpk__search" placeholder="Tìm theo mã hoặc tên học phần..." autocomplete="off">
+            <select class="tpk__unit"><option value="">Tất cả đơn vị quản lý</option>${unitOptions.map(([id, n]) => `<option value="${esc(id)}">${esc(n)}</option>`).join('')}</select>
+          </div>
+          <ul class="tpk__list" role="listbox"></ul>
+        </div>
+      </div>`;
+    const chips = wrap.querySelector('[data-chips]'), trigger = wrap.querySelector('.tpk__trigger');
+    const panel = wrap.querySelector('.tpk__panel'), list = wrap.querySelector('.tpk__list');
+    const search = wrap.querySelector('.tpk__search'), unitFilter = wrap.querySelector('.tpk__unit');
     const picked = [];
+    const fold = (text) => String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
+    const inUnit = (c, id) => !id || c.unit?.id === id || c.unit?.parent_id === id;
+    const renderList = () => {
+      const q = fold(search.value.trim());
+      const items = catalog.filter((c) => !picked.includes(c.code) && !taken().includes(c.code)
+        && inUnit(c, unitFilter.value) && (!q || fold(`${c.code} ${c.name} ${c.name_en || ''}`).includes(q)));
+      list.innerHTML = items.length
+        ? items.slice(0, 200).map((c) => `<li role="option" data-code="${esc(c.code)}"><strong>${esc(c.code)}</strong> ${esc(c.name)}</li>`).join('')
+          + (items.length > 200 ? `<li class="tpk__more">Còn ${items.length - 200} học phần nữa, hãy gõ thêm để thu hẹp.</li>` : '')
+        : '<li class="tpk__empty">Không có học phần phù hợp</li>';
+    };
+    const setOpen = (open) => {
+      panel.hidden = !open; trigger.setAttribute('aria-expanded', String(open));
+      if (open) { renderList(); search.focus(); }
+    };
     const refresh = () => {
-      select.innerHTML = `<option value="">${esc(placeholder)}</option>` + catalog
-        .filter((c) => !picked.includes(c.code) && !taken().includes(c.code))
-        .map((c) => `<option value="${esc(c.code)}">${esc(c.code)} - ${esc(c.name)}</option>`).join('');
+      renderList();
       chips.innerHTML = picked.map((code) => {
         const c = catalog.find((x) => x.code === code);
         return `<span class="toh-chipx"><strong>${esc(code)}</strong> ${esc(c?.name || '')}<button type="button" data-remove="${esc(code)}" aria-label="Bỏ ${esc(code)}">&times;</button></span>`;
       }).join('');
     };
-    select.addEventListener('change', () => { if (select.value) { picked.push(select.value); refresh(); wrap.dispatchEvent(new CustomEvent('picked', { bubbles: true })); } });
+    trigger.addEventListener('click', () => setOpen(panel.hidden));
+    search.addEventListener('input', () => { if (!search.isComposing) renderList(); });
+    search.addEventListener('compositionend', renderList);
+    unitFilter.addEventListener('change', renderList);
+    search.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') { event.stopPropagation(); setOpen(false); trigger.focus(); }
+      if (event.key === 'Enter') { event.preventDefault(); list.querySelector('[data-code]')?.click(); }
+    });
+    list.addEventListener('click', (event) => {
+      const item = event.target.closest('[data-code]');
+      if (!item) return;
+      picked.push(item.dataset.code); refresh();
+      search.value = ''; renderList(); search.focus();   // giữ danh sách mở để chọn tiếp nhiều học phần
+      wrap.dispatchEvent(new CustomEvent('picked', { bubbles: true }));
+    });
+    document.addEventListener('click', (event) => { if (!panel.hidden && !event.composedPath().includes(wrap)) setOpen(false); });
     chips.addEventListener('click', (event) => {
       const button = event.target.closest('[data-remove]');
       if (button) { picked.splice(picked.indexOf(button.dataset.remove), 1); refresh(); wrap.dispatchEvent(new CustomEvent('picked', { bubbles: true })); }

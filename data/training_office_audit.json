@@ -16364,5 +16364,1845 @@
       "prerequisites": [],
       "corequisites": []
     }
+  },
+  {
+    "at": "2026-12-18T08:16:55.583321+00:00",
+    "actor": "phongdaotao",
+    "action": "program_courses_updated",
+    "before_hash": "sha256:53821f585481243b8fabeaf8c49173479b4de9d944f6f7d8b5fe8e2d2aa10aad",
+    "after_hash": "sha256:a79ca9f38725fea192ead2451ef47901114c51da8956b48ce3d59b1b86bee907",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T081655Z_53821f585481243b8fabeaf8c49173479b4de9d944f6f7d8b5fe8e2d2aa10aad.rdf",
+    "payload": {
+      "program_id": "KHMT_2026",
+      "course_count": 42,
+      "total_credits": 41.0,
+      "required_credits": 33.0,
+      "elective_credits": 8.0,
+      "common_credits": 41.0,
+      "totals_by_specialization": {},
+      "sections": [
+        {
+          "section_id": "I_1",
+          "block": "I.1",
+          "block_name": "Xã hội, Nhân văn và Nghệ thuật",
+          "part": "I",
+          "specialization": null,
+          "specialization_name": null,
+          "counts_toward_total": true,
+          "label": "I.1 Xã hội, Nhân văn và Nghệ thuật",
+          "required_credits": 13.0,
+          "elective_required": null,
+          "elective_unit": null,
+          "elective_option_credits": 0,
+          "elective_option_count": 0,
+          "start_semester": null,
+          "required_courses": [
+            "POL307",
+            "POL308",
+            "POL309",
+            "POL310",
+            "POL333",
+            "SSH313"
+          ],
+          "elective_courses": []
+        },
+        {
+          "section_id": "I_2",
+          "block": "I.2",
+          "block_name": "Toán, Tin học, Tự nhiên, Công nghệ và Môi trường",
+          "part": "I",
+          "specialization": null,
+          "specialization_name": null,
+          "counts_toward_total": true,
+          "label": "I.2 Toán, Tin học, Tự nhiên, Công nghệ và Môi trường",
+          "required_credits": 14.0,
+          "elective_required": 8.0,
+          "elective_unit": "credits",
+          "elective_option_credits": 18.0,
+          "elective_option_count": 9,
+          "start_semester": 2,
+          "required_courses": [
+            "CHE6003",
+            "INT6001",
+            "MAT6000",
+            "MAT6001",
+            "MAT6004",
+            "PHY6000"
+          ],
+          "elective_courses": [
+            "BUA319",
+            "DEE6000",
+            "ECS372",
+            "MKT372",
+            "PHY6001",
+            "SSH379",
+            "SSH380",
+            "SSH381",
+            "SSH6003"
+          ]
+        },
+        {
+          "section_id": "I_3",
+          "block": "I.3",
+          "block_name": "Ngoại ngữ",
+          "part": "I",
+          "specialization": null,
+          "specialization_name": null,
+          "counts_toward_total": true,
+          "label": "I.3 Ngoại ngữ",
+          "required_credits": 6.0,
+          "elective_required": null,
+          "elective_unit": null,
+          "elective_option_credits": 0,
+          "elective_option_count": 0,
+          "start_semester": null,
+          "required_courses": [
+            "ENL6010",
+            "ENL6013"
+          ],
+          "elective_courses": []
+        },
+        {
+          "section_id": "I_4",
+          "block": "I.4",
+          "block_name": "Thể chất và Quốc phòng – An ninh",
+          "part": "I",
+          "specialization": null,
+          "specialization_name": null,
+          "counts_toward_total": false,
+          "label": "I.4 Thể chất và Quốc phòng – An ninh",
+          "required_credits": 9.0,
+          "elective_required": 2.0,
+          "elective_unit": "credits",
+          "elective_option_credits": 14.0,
+          "elective_option_count": 14,
+          "start_semester": 2,
+          "required_courses": [
+            "PHE6000",
+            "QPAD011",
+            "QPAD02",
+            "QPAD033",
+            "QPAD044"
+          ],
+          "elective_courses": [
+            "PHE6001",
+            "PHE6002",
+            "PHE6003",
+            "PHE6004",
+            "PHE6005",
+            "PHE6006",
+            "PHE6007",
+            "PHE6008",
+            "PHE6009",
+            "PHE6010",
+            "PHE6011",
+            "PHE6012",
+            "PHE6013",
+            "PHE6014"
+          ]
+        }
+      ],
+      "courses": [
+        {
+          "course_code": "POL307",
+          "semester": 1,
+          "kind": "required",
+          "block": "I.1",
+          "specialization": null,
+          "credits": 3.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "INT6001",
+          "semester": 1,
+          "kind": "required",
+          "block": "I.2",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "MAT6000",
+          "semester": 1,
+          "kind": "required",
+          "block": "I.2",
+          "specialization": null,
+          "credits": 3.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "ENL6010",
+          "semester": 1,
+          "kind": "required",
+          "block": "I.3",
+          "specialization": null,
+          "credits": 3.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "POL309",
+          "semester": 2,
+          "kind": "required",
+          "block": "I.1",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "CHE6003",
+          "semester": 2,
+          "kind": "required",
+          "block": "I.2",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "MAT6001",
+          "semester": 2,
+          "kind": "required",
+          "block": "I.2",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "ENL6013",
+          "semester": 2,
+          "kind": "required",
+          "block": "I.3",
+          "specialization": null,
+          "credits": 3.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "POL308",
+          "semester": 3,
+          "kind": "required",
+          "block": "I.1",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "PHY6000",
+          "semester": 3,
+          "kind": "required",
+          "block": "I.2",
+          "specialization": null,
+          "credits": 3.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "POL333",
+          "semester": 4,
+          "kind": "required",
+          "block": "I.1",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "MAT6004",
+          "semester": 4,
+          "kind": "required",
+          "block": "I.2",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "POL310",
+          "semester": 5,
+          "kind": "required",
+          "block": "I.1",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "SSH313",
+          "semester": 6,
+          "kind": "required",
+          "block": "I.1",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "SSH380",
+          "semester": 2,
+          "kind": "elective",
+          "block": "I.2",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "ECS372",
+          "semester": 2,
+          "kind": "elective",
+          "block": "I.2",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "MKT372",
+          "semester": 3,
+          "kind": "elective",
+          "block": "I.2",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "BUA319",
+          "semester": 3,
+          "kind": "elective",
+          "block": "I.2",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "DEE6000",
+          "semester": 4,
+          "kind": "elective",
+          "block": "I.2",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "PHY6001",
+          "semester": 4,
+          "kind": "elective",
+          "block": "I.2",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "SSH379",
+          "semester": 5,
+          "kind": "elective",
+          "block": "I.2",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "SSH381",
+          "semester": 5,
+          "kind": "elective",
+          "block": "I.2",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "SSH6003",
+          "semester": 5,
+          "kind": "elective",
+          "block": "I.2",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "PHE6000",
+          "semester": 1,
+          "kind": "required",
+          "block": "I.4",
+          "specialization": null,
+          "credits": 1.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "QPAD011",
+          "semester": 2,
+          "kind": "required",
+          "block": "I.4",
+          "specialization": null,
+          "credits": 3.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "QPAD02",
+          "semester": 2,
+          "kind": "required",
+          "block": "I.4",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "QPAD033",
+          "semester": 2,
+          "kind": "required",
+          "block": "I.4",
+          "specialization": null,
+          "credits": 1.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "QPAD044",
+          "semester": 2,
+          "kind": "required",
+          "block": "I.4",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "PHE6001",
+          "semester": 2,
+          "kind": "elective",
+          "block": "I.4",
+          "specialization": null,
+          "credits": 1.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "PHE6002",
+          "semester": 2,
+          "kind": "elective",
+          "block": "I.4",
+          "specialization": null,
+          "credits": 1.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "PHE6003",
+          "semester": 2,
+          "kind": "elective",
+          "block": "I.4",
+          "specialization": null,
+          "credits": 1.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "PHE6004",
+          "semester": 2,
+          "kind": "elective",
+          "block": "I.4",
+          "specialization": null,
+          "credits": 1.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "PHE6005",
+          "semester": 2,
+          "kind": "elective",
+          "block": "I.4",
+          "specialization": null,
+          "credits": 1.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "PHE6006",
+          "semester": 2,
+          "kind": "elective",
+          "block": "I.4",
+          "specialization": null,
+          "credits": 1.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "PHE6007",
+          "semester": 2,
+          "kind": "elective",
+          "block": "I.4",
+          "specialization": null,
+          "credits": 1.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "PHE6008",
+          "semester": 2,
+          "kind": "elective",
+          "block": "I.4",
+          "specialization": null,
+          "credits": 1.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "PHE6009",
+          "semester": 2,
+          "kind": "elective",
+          "block": "I.4",
+          "specialization": null,
+          "credits": 1.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "PHE6010",
+          "semester": 2,
+          "kind": "elective",
+          "block": "I.4",
+          "specialization": null,
+          "credits": 1.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "PHE6011",
+          "semester": 2,
+          "kind": "elective",
+          "block": "I.4",
+          "specialization": null,
+          "credits": 1.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "PHE6012",
+          "semester": 2,
+          "kind": "elective",
+          "block": "I.4",
+          "specialization": null,
+          "credits": 1.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "PHE6013",
+          "semester": 2,
+          "kind": "elective",
+          "block": "I.4",
+          "specialization": null,
+          "credits": 1.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "PHE6014",
+          "semester": 2,
+          "kind": "elective",
+          "block": "I.4",
+          "specialization": null,
+          "credits": 1.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        }
+      ]
+    }
+  },
+  {
+    "at": "2026-12-18T08:31:32.270487+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:a79ca9f38725fea192ead2451ef47901114c51da8956b48ce3d59b1b86bee907",
+    "after_hash": "sha256:3e1551fefe4c5e5c1ffbe76708852737ce116d2f63db9239d19c4fa009102b80",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T083131Z_a79ca9f38725fea192ead2451ef47901114c51da8956b48ce3d59b1b86bee907.rdf",
+    "payload": {
+      "course_code": "INT6221",
+      "name": "Lập trình Python cho học máy",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [
+        "INT6300"
+      ],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T08:32:03.395543+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:3e1551fefe4c5e5c1ffbe76708852737ce116d2f63db9239d19c4fa009102b80",
+    "after_hash": "sha256:dcda987cfdbfaf6ebd514aaa8403da9232cba44cc722a33da7e49c60d916327a",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T083203Z_3e1551fefe4c5e5c1ffbe76708852737ce116d2f63db9239d19c4fa009102b80.rdf",
+    "payload": {
+      "course_code": "INS326",
+      "name": "Cấu trúc dữ liệu và giải thuật",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [
+        "SOT315",
+        "INT6300"
+      ],
+      "corequisites": [
+        "SOT320"
+      ]
+    }
+  },
+  {
+    "at": "2026-12-18T08:32:50.561162+00:00",
+    "actor": "phongdaotao",
+    "action": "course_created",
+    "before_hash": "sha256:dcda987cfdbfaf6ebd514aaa8403da9232cba44cc722a33da7e49c60d916327a",
+    "after_hash": "sha256:1da9f01086dcc5c7f395058d8c246a0dadebc1d14d8901cd130eb82781e063d1",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T083250Z_dcda987cfdbfaf6ebd514aaa8403da9232cba44cc722a33da7e49c60d916327a.rdf",
+    "payload": {
+      "course_code": "INT6301",
+      "name": "Kiến trúc máy tính",
+      "name_en": "",
+      "credits": 3.0,
+      "level": "Đại học",
+      "unit_id": "KhoaCNTT",
+      "excluded_from_accumulation": false,
+      "prerequisites": [
+        "INT6001"
+      ],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T08:33:15.884837+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:1da9f01086dcc5c7f395058d8c246a0dadebc1d14d8901cd130eb82781e063d1",
+    "after_hash": "sha256:ba5a9ad6326c4c17a8ab21f60c6283b69264ea1649d1a8aa77c996b9af26f463",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T083315Z_1da9f01086dcc5c7f395058d8c246a0dadebc1d14d8901cd130eb82781e063d1.rdf",
+    "payload": {
+      "course_code": "SOT331",
+      "name": "Lập trình hướng đối tượng",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [
+        "SOT315",
+        "INT6300"
+      ],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T08:34:38.201100+00:00",
+    "actor": "phongdaotao",
+    "action": "course_created",
+    "before_hash": "sha256:ba5a9ad6326c4c17a8ab21f60c6283b69264ea1649d1a8aa77c996b9af26f463",
+    "after_hash": "sha256:f5034bf312ee643674ab312bc295ba90b26630a76b263fdcfd38ea792d81b24e",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T083437Z_ba5a9ad6326c4c17a8ab21f60c6283b69264ea1649d1a8aa77c996b9af26f463.rdf",
+    "payload": {
+      "course_code": "COS6201",
+      "name": "Phân tích dữ liệu",
+      "name_en": "",
+      "credits": 3.0,
+      "level": "Đại học",
+      "unit_id": "KhoaCNTT",
+      "excluded_from_accumulation": false,
+      "prerequisites": [
+        "INT6221"
+      ],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T08:35:12.984573+00:00",
+    "actor": "phongdaotao",
+    "action": "course_created",
+    "before_hash": "sha256:f5034bf312ee643674ab312bc295ba90b26630a76b263fdcfd38ea792d81b24e",
+    "after_hash": "sha256:a9a379105bafdd78c9b0ad9c2697dbb3d43db261847cb2adb5925f2dadfaa70a",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T083512Z_f5034bf312ee643674ab312bc295ba90b26630a76b263fdcfd38ea792d81b24e.rdf",
+    "payload": {
+      "course_code": "MIS6206",
+      "name": "Hệ điều hành",
+      "name_en": "",
+      "credits": 3.0,
+      "level": "Đại học",
+      "unit_id": "KhoaCNTT",
+      "excluded_from_accumulation": false,
+      "prerequisites": [
+        "INT6001"
+      ],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T08:36:01.810628+00:00",
+    "actor": "phongdaotao",
+    "action": "course_created",
+    "before_hash": "sha256:a9a379105bafdd78c9b0ad9c2697dbb3d43db261847cb2adb5925f2dadfaa70a",
+    "after_hash": "sha256:69f1ae591c9b52d0338a3f645092a993b6951375f915a05d45ecf514d6d3dc89",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T083601Z_a9a379105bafdd78c9b0ad9c2697dbb3d43db261847cb2adb5925f2dadfaa70a.rdf",
+    "payload": {
+      "course_code": "COS6202",
+      "name": "Cơ sở dữ liệu ứng dụng",
+      "name_en": "",
+      "credits": 4.0,
+      "level": "Đại học",
+      "unit_id": "KhoaCNTT",
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T08:36:45.327063+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:69f1ae591c9b52d0338a3f645092a993b6951375f915a05d45ecf514d6d3dc89",
+    "after_hash": "sha256:9b6b63634c51485a860249a76b663ce3306671cd2d1d1f8585b559eb80b84cbb",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T083644Z_69f1ae591c9b52d0338a3f645092a993b6951375f915a05d45ecf514d6d3dc89.rdf",
+    "payload": {
+      "course_code": "NEC329",
+      "name": "Mạng máy tính",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [
+        "INS325",
+        "NEC321",
+        "SOT381",
+        "INT6301"
+      ],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T08:37:18.477657+00:00",
+    "actor": "phongdaotao",
+    "action": "course_created",
+    "before_hash": "sha256:9b6b63634c51485a860249a76b663ce3306671cd2d1d1f8585b559eb80b84cbb",
+    "after_hash": "sha256:12c4751c77d8441a3c83161c0c59a7a30acc58c7f5d56033cab26d4d98e819f4",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T083718Z_9b6b63634c51485a860249a76b663ce3306671cd2d1d1f8585b559eb80b84cbb.rdf",
+    "payload": {
+      "course_code": "COS6203",
+      "name": "Toán cho học máy",
+      "name_en": "",
+      "credits": 3.0,
+      "level": "Đại học",
+      "unit_id": "KhoaCNTT",
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T08:38:39.561259+00:00",
+    "actor": "phongdaotao",
+    "action": "course_created",
+    "before_hash": "sha256:12c4751c77d8441a3c83161c0c59a7a30acc58c7f5d56033cab26d4d98e819f4",
+    "after_hash": "sha256:71a2426b143e04940759e726334909ae94888f25096cc55fbf8244b190e3907a",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T083839Z_12c4751c77d8441a3c83161c0c59a7a30acc58c7f5d56033cab26d4d98e819f4.rdf",
+    "payload": {
+      "course_code": "COS6204",
+      "name": "Hệ thống IoT thông minh",
+      "name_en": "",
+      "credits": 3.0,
+      "level": "Đại học",
+      "unit_id": "KhoaCNTT",
+      "excluded_from_accumulation": false,
+      "prerequisites": [
+        "INT6301"
+      ],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T08:39:38.083347+00:00",
+    "actor": "phongdaotao",
+    "action": "program_courses_updated",
+    "before_hash": "sha256:71a2426b143e04940759e726334909ae94888f25096cc55fbf8244b190e3907a",
+    "after_hash": "sha256:09d5df5a86b0358c9ae433d0923b7ffb1eb71341a1f3df7756b89bc1c1c20179",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T083937Z_71a2426b143e04940759e726334909ae94888f25096cc55fbf8244b190e3907a.rdf",
+    "payload": {
+      "program_id": "KHMT_2026",
+      "course_count": 43,
+      "total_credits": 45.0,
+      "required_credits": 37.0,
+      "elective_credits": 8.0,
+      "common_credits": 45.0,
+      "totals_by_specialization": {},
+      "sections": [
+        {
+          "section_id": "II_1",
+          "block": "II.1",
+          "block_name": "Cơ sở ngành",
+          "part": "II",
+          "specialization": null,
+          "specialization_name": null,
+          "counts_toward_total": true,
+          "label": "II.1 Cơ sở ngành",
+          "required_credits": 4.0,
+          "elective_required": null,
+          "elective_unit": null,
+          "elective_option_credits": 0,
+          "elective_option_count": 0,
+          "start_semester": null,
+          "required_courses": [
+            "INT6300"
+          ],
+          "elective_courses": []
+        },
+        {
+          "section_id": "I_1",
+          "block": "I.1",
+          "block_name": "Xã hội, Nhân văn và Nghệ thuật",
+          "part": "I",
+          "specialization": null,
+          "specialization_name": null,
+          "counts_toward_total": true,
+          "label": "I.1 Xã hội, Nhân văn và Nghệ thuật",
+          "required_credits": 13.0,
+          "elective_required": null,
+          "elective_unit": null,
+          "elective_option_credits": 0,
+          "elective_option_count": 0,
+          "start_semester": null,
+          "required_courses": [
+            "POL307",
+            "POL308",
+            "POL309",
+            "POL310",
+            "POL333",
+            "SSH313"
+          ],
+          "elective_courses": []
+        },
+        {
+          "section_id": "I_2",
+          "block": "I.2",
+          "block_name": "Toán, Tin học, Tự nhiên, Công nghệ và Môi trường",
+          "part": "I",
+          "specialization": null,
+          "specialization_name": null,
+          "counts_toward_total": true,
+          "label": "I.2 Toán, Tin học, Tự nhiên, Công nghệ và Môi trường",
+          "required_credits": 14.0,
+          "elective_required": 8.0,
+          "elective_unit": "credits",
+          "elective_option_credits": 18.0,
+          "elective_option_count": 9,
+          "start_semester": 2,
+          "required_courses": [
+            "CHE6003",
+            "INT6001",
+            "MAT6000",
+            "MAT6001",
+            "MAT6004",
+            "PHY6000"
+          ],
+          "elective_courses": [
+            "BUA319",
+            "DEE6000",
+            "ECS372",
+            "MKT372",
+            "PHY6001",
+            "SSH379",
+            "SSH380",
+            "SSH381",
+            "SSH6003"
+          ]
+        },
+        {
+          "section_id": "I_3",
+          "block": "I.3",
+          "block_name": "Ngoại ngữ",
+          "part": "I",
+          "specialization": null,
+          "specialization_name": null,
+          "counts_toward_total": true,
+          "label": "I.3 Ngoại ngữ",
+          "required_credits": 6.0,
+          "elective_required": null,
+          "elective_unit": null,
+          "elective_option_credits": 0,
+          "elective_option_count": 0,
+          "start_semester": null,
+          "required_courses": [
+            "ENL6010",
+            "ENL6013"
+          ],
+          "elective_courses": []
+        },
+        {
+          "section_id": "I_4",
+          "block": "I.4",
+          "block_name": "Thể chất và Quốc phòng – An ninh",
+          "part": "I",
+          "specialization": null,
+          "specialization_name": null,
+          "counts_toward_total": false,
+          "label": "I.4 Thể chất và Quốc phòng – An ninh",
+          "required_credits": 9.0,
+          "elective_required": 2.0,
+          "elective_unit": "credits",
+          "elective_option_credits": 14.0,
+          "elective_option_count": 14,
+          "start_semester": 2,
+          "required_courses": [
+            "PHE6000",
+            "QPAD011",
+            "QPAD02",
+            "QPAD033",
+            "QPAD044"
+          ],
+          "elective_courses": [
+            "PHE6001",
+            "PHE6002",
+            "PHE6003",
+            "PHE6004",
+            "PHE6005",
+            "PHE6006",
+            "PHE6007",
+            "PHE6008",
+            "PHE6009",
+            "PHE6010",
+            "PHE6011",
+            "PHE6012",
+            "PHE6013",
+            "PHE6014"
+          ]
+        }
+      ],
+      "courses": [
+        {
+          "course_code": "POL307",
+          "semester": 1,
+          "kind": "required",
+          "block": "I.1",
+          "specialization": null,
+          "credits": 3.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "INT6001",
+          "semester": 1,
+          "kind": "required",
+          "block": "I.2",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "MAT6000",
+          "semester": 1,
+          "kind": "required",
+          "block": "I.2",
+          "specialization": null,
+          "credits": 3.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "ENL6010",
+          "semester": 1,
+          "kind": "required",
+          "block": "I.3",
+          "specialization": null,
+          "credits": 3.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "PHE6000",
+          "semester": 1,
+          "kind": "required",
+          "block": "I.4",
+          "specialization": null,
+          "credits": 1.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "POL309",
+          "semester": 2,
+          "kind": "required",
+          "block": "I.1",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "CHE6003",
+          "semester": 2,
+          "kind": "required",
+          "block": "I.2",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "ECS372",
+          "semester": 2,
+          "kind": "elective",
+          "block": "I.2",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "MAT6001",
+          "semester": 2,
+          "kind": "required",
+          "block": "I.2",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "SSH380",
+          "semester": 2,
+          "kind": "elective",
+          "block": "I.2",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "ENL6013",
+          "semester": 2,
+          "kind": "required",
+          "block": "I.3",
+          "specialization": null,
+          "credits": 3.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "PHE6001",
+          "semester": 2,
+          "kind": "elective",
+          "block": "I.4",
+          "specialization": null,
+          "credits": 1.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "PHE6002",
+          "semester": 2,
+          "kind": "elective",
+          "block": "I.4",
+          "specialization": null,
+          "credits": 1.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "PHE6003",
+          "semester": 2,
+          "kind": "elective",
+          "block": "I.4",
+          "specialization": null,
+          "credits": 1.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "PHE6004",
+          "semester": 2,
+          "kind": "elective",
+          "block": "I.4",
+          "specialization": null,
+          "credits": 1.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "PHE6005",
+          "semester": 2,
+          "kind": "elective",
+          "block": "I.4",
+          "specialization": null,
+          "credits": 1.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "PHE6006",
+          "semester": 2,
+          "kind": "elective",
+          "block": "I.4",
+          "specialization": null,
+          "credits": 1.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "PHE6007",
+          "semester": 2,
+          "kind": "elective",
+          "block": "I.4",
+          "specialization": null,
+          "credits": 1.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "PHE6008",
+          "semester": 2,
+          "kind": "elective",
+          "block": "I.4",
+          "specialization": null,
+          "credits": 1.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "PHE6009",
+          "semester": 2,
+          "kind": "elective",
+          "block": "I.4",
+          "specialization": null,
+          "credits": 1.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "PHE6010",
+          "semester": 2,
+          "kind": "elective",
+          "block": "I.4",
+          "specialization": null,
+          "credits": 1.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "PHE6011",
+          "semester": 2,
+          "kind": "elective",
+          "block": "I.4",
+          "specialization": null,
+          "credits": 1.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "PHE6012",
+          "semester": 2,
+          "kind": "elective",
+          "block": "I.4",
+          "specialization": null,
+          "credits": 1.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "PHE6013",
+          "semester": 2,
+          "kind": "elective",
+          "block": "I.4",
+          "specialization": null,
+          "credits": 1.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "PHE6014",
+          "semester": 2,
+          "kind": "elective",
+          "block": "I.4",
+          "specialization": null,
+          "credits": 1.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "QPAD011",
+          "semester": 2,
+          "kind": "required",
+          "block": "I.4",
+          "specialization": null,
+          "credits": 3.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "QPAD02",
+          "semester": 2,
+          "kind": "required",
+          "block": "I.4",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "QPAD033",
+          "semester": 2,
+          "kind": "required",
+          "block": "I.4",
+          "specialization": null,
+          "credits": 1.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "QPAD044",
+          "semester": 2,
+          "kind": "required",
+          "block": "I.4",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "POL308",
+          "semester": 3,
+          "kind": "required",
+          "block": "I.1",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "BUA319",
+          "semester": 3,
+          "kind": "elective",
+          "block": "I.2",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "MKT372",
+          "semester": 3,
+          "kind": "elective",
+          "block": "I.2",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "PHY6000",
+          "semester": 3,
+          "kind": "required",
+          "block": "I.2",
+          "specialization": null,
+          "credits": 3.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "POL333",
+          "semester": 4,
+          "kind": "required",
+          "block": "I.1",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "DEE6000",
+          "semester": 4,
+          "kind": "elective",
+          "block": "I.2",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "MAT6004",
+          "semester": 4,
+          "kind": "required",
+          "block": "I.2",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "PHY6001",
+          "semester": 4,
+          "kind": "elective",
+          "block": "I.2",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "POL310",
+          "semester": 5,
+          "kind": "required",
+          "block": "I.1",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "SSH379",
+          "semester": 5,
+          "kind": "elective",
+          "block": "I.2",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "SSH381",
+          "semester": 5,
+          "kind": "elective",
+          "block": "I.2",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "SSH6003",
+          "semester": 5,
+          "kind": "elective",
+          "block": "I.2",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "SSH313",
+          "semester": 6,
+          "kind": "required",
+          "block": "I.1",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "INT6300",
+          "semester": 1,
+          "kind": "required",
+          "block": "II.1",
+          "specialization": null,
+          "credits": 4.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        }
+      ]
+    }
+  },
+  {
+    "at": "2026-12-18T08:40:07.540184+00:00",
+    "actor": "phongdaotao",
+    "action": "course_created",
+    "before_hash": "sha256:09d5df5a86b0358c9ae433d0923b7ffb1eb71341a1f3df7756b89bc1c1c20179",
+    "after_hash": "sha256:90cdf6849442d47316e25e75a383f3bea5ec8a2bd230a5eaf6c4210bee220696",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T084007Z_09d5df5a86b0358c9ae433d0923b7ffb1eb71341a1f3df7756b89bc1c1c20179.rdf",
+    "payload": {
+      "course_code": "INT6225",
+      "name": "Hệ hỗ trợ quyết định (LT+TH)",
+      "name_en": "",
+      "credits": 3.0,
+      "level": "Đại học",
+      "unit_id": "KhoaCNTT",
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T08:42:27.831827+00:00",
+    "actor": "phongdaotao",
+    "action": "course_created",
+    "before_hash": "sha256:90cdf6849442d47316e25e75a383f3bea5ec8a2bd230a5eaf6c4210bee220696",
+    "after_hash": "sha256:c9dec2b99f9acea5f1903d5ff7c56e8f6c15dfb63074e82826be08651c0662ce",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T084227Z_90cdf6849442d47316e25e75a383f3bea5ec8a2bd230a5eaf6c4210bee220696.rdf",
+    "payload": {
+      "course_code": "CCN6202",
+      "name": "An ninh mạng",
+      "name_en": "",
+      "credits": 3.0,
+      "level": "Đại học",
+      "unit_id": "KhoaCNTT",
+      "excluded_from_accumulation": false,
+      "prerequisites": [
+        "NEC329"
+      ],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T08:42:54.340599+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:c9dec2b99f9acea5f1903d5ff7c56e8f6c15dfb63074e82826be08651c0662ce",
+    "after_hash": "sha256:aa09d07706089b792c40549df91035a9e304510269503d2a616c123d650ef4e3",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T084253Z_c9dec2b99f9acea5f1903d5ff7c56e8f6c15dfb63074e82826be08651c0662ce.rdf",
+    "payload": {
+      "course_code": "85097",
+      "name": "Giáo dục thể chất (Bóng đá)",
+      "credits": 1.0,
+      "excluded_from_accumulation": true,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T08:43:06.692511+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:aa09d07706089b792c40549df91035a9e304510269503d2a616c123d650ef4e3",
+    "after_hash": "sha256:489ee83569711d38797622153e4e8b20b49359e19d20f8792092573252d813f9",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T084306Z_aa09d07706089b792c40549df91035a9e304510269503d2a616c123d650ef4e3.rdf",
+    "payload": {
+      "course_code": "85098",
+      "name": "Giáo dục thể chất (Bóng chuyền)",
+      "credits": 1.0,
+      "excluded_from_accumulation": true,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T08:43:21.123128+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:489ee83569711d38797622153e4e8b20b49359e19d20f8792092573252d813f9",
+    "after_hash": "sha256:8f214e1a2f01a7d1f550366013255d8b86471ccf86e00999f7b26464e868a5f7",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T084320Z_489ee83569711d38797622153e4e8b20b49359e19d20f8792092573252d813f9.rdf",
+    "payload": {
+      "course_code": "85105",
+      "name": "Giáo dục thể chất (Cầu lông)",
+      "credits": 1.0,
+      "excluded_from_accumulation": true,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T08:43:32.233400+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:8f214e1a2f01a7d1f550366013255d8b86471ccf86e00999f7b26464e868a5f7",
+    "after_hash": "sha256:0037527dc539f332d506acda46ac5eab8c4da556454488a0f5edd7fb0c86588d",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T084331Z_8f214e1a2f01a7d1f550366013255d8b86471ccf86e00999f7b26464e868a5f7.rdf",
+    "payload": {
+      "course_code": "85108",
+      "name": "Giáo dục thể chất (Taekwondo)",
+      "credits": 1.0,
+      "excluded_from_accumulation": true,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T08:43:44.055484+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:0037527dc539f332d506acda46ac5eab8c4da556454488a0f5edd7fb0c86588d",
+    "after_hash": "sha256:7f5547d26826b8cf8890d3d1699075a8ae8971ee9b9b8ec67a8587ef030e40c1",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T084343Z_0037527dc539f332d506acda46ac5eab8c4da556454488a0f5edd7fb0c86588d.rdf",
+    "payload": {
+      "course_code": "851111",
+      "name": "Giáo dục thể chất (Aerobic)",
+      "credits": 1.0,
+      "excluded_from_accumulation": true,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T08:44:19.161880+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:7f5547d26826b8cf8890d3d1699075a8ae8971ee9b9b8ec67a8587ef030e40c1",
+    "after_hash": "sha256:46f57d79da1720c956b391539bfaacd49e3491ca12df59f45f57507eae125493",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T084418Z_7f5547d26826b8cf8890d3d1699075a8ae8971ee9b9b8ec67a8587ef030e40c1.rdf",
+    "payload": {
+      "course_code": "AUE319",
+      "name": "Nhập môn ngành Kỹ thuật ô tô",
+      "credits": 1.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T08:44:38.816601+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:46f57d79da1720c956b391539bfaacd49e3491ca12df59f45f57507eae125493",
+    "after_hash": "sha256:55db6faa92391c765e5312eaf6ec415e194b3595c6fb8510543f9f85cc82c0f5",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T084438Z_46f57d79da1720c956b391539bfaacd49e3491ca12df59f45f57507eae125493.rdf",
+    "payload": {
+      "course_code": "BUA319",
+      "name": "Nhập môn Quản trị học",
+      "credits": 2.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T08:44:53.244270+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:55db6faa92391c765e5312eaf6ec415e194b3595c6fb8510543f9f85cc82c0f5",
+    "after_hash": "sha256:4f272ff03d28d78186a4eab6aae55209af6b9aaa3472fe99876e3364b0e300c2",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T084452Z_55db6faa92391c765e5312eaf6ec415e194b3595c6fb8510543f9f85cc82c0f5.rdf",
+    "payload": {
+      "course_code": "CCN6203",
+      "name": "Nguyên lý máy học",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [
+        "MAT322",
+        "SOT315"
+      ],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T08:45:08.151796+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:4f272ff03d28d78186a4eab6aae55209af6b9aaa3472fe99876e3364b0e300c2",
+    "after_hash": "sha256:efe89549f98cce8af9667c66f81ee43ec1b4bb9943c3e1f266fce1218e700424",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T084507Z_4f272ff03d28d78186a4eab6aae55209af6b9aaa3472fe99876e3364b0e300c2.rdf",
+    "payload": {
+      "course_code": "COS6200",
+      "name": "Nhập môn ngành Khoa học máy tính",
+      "credits": 1.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T08:47:16.387204+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:efe89549f98cce8af9667c66f81ee43ec1b4bb9943c3e1f266fce1218e700424",
+    "after_hash": "sha256:332d4de0b0dd815d902073c6126268f75735dcdbb5bbf640500ad1a4cc2b10ed",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T084716Z_efe89549f98cce8af9667c66f81ee43ec1b4bb9943c3e1f266fce1218e700424.rdf",
+    "payload": {
+      "course_code": "EPM320",
+      "name": "Con người và môi trường",
+      "credits": 2.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T08:47:57.787555+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:332d4de0b0dd815d902073c6126268f75735dcdbb5bbf640500ad1a4cc2b10ed",
+    "after_hash": "sha256:cc29daf5958a0ad366b1eff386d1bed698794a7a76f3a18e9ae7331711122f6d",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T084757Z_332d4de0b0dd815d902073c6126268f75735dcdbb5bbf640500ad1a4cc2b10ed.rdf",
+    "payload": {
+      "course_code": "FLS310",
+      "name": "Tiếng Anh A1",
+      "credits": 4.0,
+      "excluded_from_accumulation": true,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T08:48:25.542595+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:cc29daf5958a0ad366b1eff386d1bed698794a7a76f3a18e9ae7331711122f6d",
+    "after_hash": "sha256:7d55819228ed44c8b7ce26d9928e79f0cec2829ba85236f386f81680aeec6e79",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T084825Z_cc29daf5958a0ad366b1eff386d1bed698794a7a76f3a18e9ae7331711122f6d.rdf",
+    "payload": {
+      "course_code": "FLS312",
+      "name": "Tiếng Anh A2.1",
+      "credits": 4.0,
+      "excluded_from_accumulation": true,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T08:48:41.074372+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:7d55819228ed44c8b7ce26d9928e79f0cec2829ba85236f386f81680aeec6e79",
+    "after_hash": "sha256:5743522f47cd373d5e176bcacf9660734ef3a1d4084e50f1890df23f09e649ce",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T084840Z_7d55819228ed44c8b7ce26d9928e79f0cec2829ba85236f386f81680aeec6e79.rdf",
+    "payload": {
+      "course_code": "FLS313",
+      "name": "Tiếng Anh A2.2",
+      "credits": 4.0,
+      "excluded_from_accumulation": true,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T08:48:59.298499+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:5743522f47cd373d5e176bcacf9660734ef3a1d4084e50f1890df23f09e649ce",
+    "after_hash": "sha256:add71fea55bb750019921aced6dd9e7e4b38f2e6721a10c28b8eff0400dd826b",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T084859Z_5743522f47cd373d5e176bcacf9660734ef3a1d4084e50f1890df23f09e649ce.rdf",
+    "payload": {
+      "course_code": "FLS314",
+      "name": "Tiếng Anh B1.1",
+      "credits": 4.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T08:53:08.016582+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:add71fea55bb750019921aced6dd9e7e4b38f2e6721a10c28b8eff0400dd826b",
+    "after_hash": "sha256:529ed29847d499a246885ae596d1150813925cff8019dc88cdd5f01d8e3b3e20",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T085307Z_add71fea55bb750019921aced6dd9e7e4b38f2e6721a10c28b8eff0400dd826b.rdf",
+    "payload": {
+      "course_code": "FLS315",
+      "name": "Tiếng Anh B1.2",
+      "credits": 4.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [
+        "FLS314"
+      ],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T08:53:26.027498+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:529ed29847d499a246885ae596d1150813925cff8019dc88cdd5f01d8e3b3e20",
+    "after_hash": "sha256:44263d5dad1e6462a18839091b97fae731a381ff85c5f7c96df624c2647f3cd8",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T085325Z_529ed29847d499a246885ae596d1150813925cff8019dc88cdd5f01d8e3b3e20.rdf",
+    "payload": {
+      "course_code": "INS304",
+      "name": "Phân tích số liệu và Kinh doanh thông minh",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T08:53:35.912441+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:44263d5dad1e6462a18839091b97fae731a381ff85c5f7c96df624c2647f3cd8",
+    "after_hash": "sha256:6c0f7a2f692281826ed382258dd0947612e52560ab3994b749c52f28fec70d24",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T085335Z_44263d5dad1e6462a18839091b97fae731a381ff85c5f7c96df624c2647f3cd8.rdf",
+    "payload": {
+      "course_code": "INS305",
+      "name": "Hệ hỗ trợ quyết định",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
   }
 ]

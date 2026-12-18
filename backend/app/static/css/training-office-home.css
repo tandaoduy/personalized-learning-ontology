@@ -164,3 +164,20 @@
 .toh-tbtn--assign:hover { background: #047857; }
 .toh-tbtn--swap { background: #d97706; }
 .toh-tbtn--swap:hover { background: #b45309; }
+
+/* Ô chọn học phần có tìm kiếm + lọc theo đơn vị nằm ngay trong phần xổ xuống */
+.tpk { position: relative; }
+.tpk__trigger { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; height: 42px; padding: 0 12px;
+  border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; color: #0f172a; font-size: .95rem; font-weight: 500; text-align: left; cursor: pointer; }
+.tpk__trigger:focus-visible, .tpk__trigger[aria-expanded="true"] { outline: 3px solid #2563eb26; border-color: #2563eb; }
+.tpk__panel { position: absolute; z-index: 40; left: 0; right: 0; top: calc(100% + 4px); background: #fff; border: 1px solid #cbd5e1;
+  border-radius: 12px; box-shadow: 0 16px 32px -12px rgba(15, 23, 42, .3); overflow: hidden; }
+.tpk__panel[hidden] { display: none; }
+.tpk__tools { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px; border-bottom: 1px solid #e2e8f0; background: #f8fafc; }
+.tpk__tools input, .tpk__tools select { height: 38px; min-width: 0; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; font-size: .9rem; }
+.tpk__list { list-style: none; margin: 0; padding: 4px; max-height: 260px; overflow-y: auto; }
+.tpk__list li { padding: 8px 10px; border-radius: 8px; font-size: .9rem; cursor: pointer; color: #0f172a; }
+.tpk__list li:hover { background: #eff6ff; }
+.tpk__list li strong { color: #1d4ed8; margin-right: 4px; }
+.tpk__list li.tpk__empty, .tpk__list li.tpk__more { cursor: default; color: #64748b; }
+.tpk__list li.tpk__empty:hover, .tpk__list li.tpk__more:hover { background: none; }

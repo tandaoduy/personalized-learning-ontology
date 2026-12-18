@@ -64,11 +64,27 @@
         });
     }
 
-    function alertDialog(message, title = 'Thông báo') {
-        return new Promise((resolve) => {
-            const ctx = open({ title, body: message, size: 'sm', actions: [{ label: 'Đã hiểu', onClick: () => resolve() }] });
-            ctx.onDismiss = resolve;
-        });
+    /**
+     * Thông báo dạng alert (toast) sát góc phải màn hình, thay cho hộp thoại có nút "Đã hiểu".
+     * Trả về Promise để mã gọi cũ (`await UIDialogs.alert(...)`) vẫn chạy; promise xong sau một nhịp ngắn
+     * để các trang tải lại ngay sau khi báo không làm mất thông báo quá nhanh.
+     * Thông báo chứa mật khẩu mặc định (cần đọc/chép) vẫn dùng hộp thoại: truyền { modal: true } hoặc tự nhận diện.
+     */
+    function alertDialog(message, title = 'Thông báo', options = {}) {
+        const text = String(message ?? '');
+        const needsModal = options.modal || /mật khẩu/i.test(text);
+        if (needsModal || !window.UIComponents?.showAlert) {
+            return new Promise((resolve) => {
+                const ctx = open({ title, body: message, size: 'sm', actions: [{ label: 'Đã hiểu', onClick: () => resolve() }] });
+                ctx.onDismiss = resolve;
+            });
+        }
+        const isError = /thất bại|không (?:thực hiện|xoá|xóa|thể|thành công)|lỗi/i.test(`${title} ${text}`);
+        const isWarn = !isError && /^(?:cảnh báo|lưu ý)/i.test(title);
+        const type = isError ? 'error' : isWarn ? 'warning' : (/thành công|đã (?:lưu|tạo|thêm|xoá|xóa|cập nhật)/i.test(`${title} ${text}`) ? 'success' : 'info');
+        const duration = options.duration ?? Math.min(15000, Math.max(4500, text.length * 70));
+        window.UIComponents.showAlert(title && title !== 'Thông báo' ? `${title}: ${text}` : text, { type, duration });
+        return new Promise((resolve) => setTimeout(resolve, 1200));
     }
 
     /** Lỗi hiển thị ngay dưới ô nhập (ô nằm trong .toh-field, có thuộc tính name). */
