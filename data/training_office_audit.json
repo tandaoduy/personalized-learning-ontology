@@ -18204,5 +18204,1251 @@
       "prerequisites": [],
       "corequisites": []
     }
+  },
+  {
+    "at": "2026-12-18T14:10:30.609599+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:6c0f7a2f692281826ed382258dd0947612e52560ab3994b749c52f28fec70d24",
+    "after_hash": "sha256:840eb5a79bb39f791d029feba471e318aa7e71a719fd61f100d1a4e0ff92d720",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141030Z_6c0f7a2f692281826ed382258dd0947612e52560ab3994b749c52f28fec70d24.rdf",
+    "payload": {
+      "course_code": "INS360",
+      "name": "Phân tích thiết kế hệ thống thông tin",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [
+        "INS330"
+      ],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:10:40.890390+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:840eb5a79bb39f791d029feba471e318aa7e71a719fd61f100d1a4e0ff92d720",
+    "after_hash": "sha256:cfc4bc00e93307e8a568ab9019e0e09466eabcb2fda48369c0d6c7e93190e4be",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141040Z_840eb5a79bb39f791d029feba471e318aa7e71a719fd61f100d1a4e0ff92d720.rdf",
+    "payload": {
+      "course_code": "INS361",
+      "name": "Cơ sở dữ liệu phân tán",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:10:47.438463+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:cfc4bc00e93307e8a568ab9019e0e09466eabcb2fda48369c0d6c7e93190e4be",
+    "after_hash": "sha256:3e6717dd38205abe837b3b6fc166a10042509ea177579aa1a633dec51df8b956",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141047Z_cfc4bc00e93307e8a568ab9019e0e09466eabcb2fda48369c0d6c7e93190e4be.rdf",
+    "payload": {
+      "course_code": "INS362",
+      "name": "Khai phá dữ liệu",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:11:02.754432+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:3e6717dd38205abe837b3b6fc166a10042509ea177579aa1a633dec51df8b956",
+    "after_hash": "sha256:b6490d93e775e87a8891623dc7997f889629a19ae88c1283dbe8071683389542",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141102Z_3e6717dd38205abe837b3b6fc166a10042509ea177579aa1a633dec51df8b956.rdf",
+    "payload": {
+      "course_code": "INT6201",
+      "name": "Học sâu ứng dụng",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:11:28.953135+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:b6490d93e775e87a8891623dc7997f889629a19ae88c1283dbe8071683389542",
+    "after_hash": "sha256:d716b8a8f93495b0b5cbe73ff10d6586a9ca221f60c82efdecfc6e266524368d",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141128Z_b6490d93e775e87a8891623dc7997f889629a19ae88c1283dbe8071683389542.rdf",
+    "payload": {
+      "course_code": "INT6202",
+      "name": "Dữ liệu đa phương tiện",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:11:35.925232+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:d716b8a8f93495b0b5cbe73ff10d6586a9ca221f60c82efdecfc6e266524368d",
+    "after_hash": "sha256:5c5128176b9ef7d3050d1bffd11255bef06cfdb177028d79775377a2fde4c187",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141135Z_d716b8a8f93495b0b5cbe73ff10d6586a9ca221f60c82efdecfc6e266524368d.rdf",
+    "payload": {
+      "course_code": "INT6204",
+      "name": "Hệ thống hoạch định nguồn lực doanh nghiệp",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:11:41.855523+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:5c5128176b9ef7d3050d1bffd11255bef06cfdb177028d79775377a2fde4c187",
+    "after_hash": "sha256:b19046db3e67ba638c647962f4150046175579eb26174f61d58bb18b8770d2e2",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141141Z_5c5128176b9ef7d3050d1bffd11255bef06cfdb177028d79775377a2fde4c187.rdf",
+    "payload": {
+      "course_code": "INT6205",
+      "name": "Linux server và quản trị mạng",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:11:49.711360+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:b19046db3e67ba638c647962f4150046175579eb26174f61d58bb18b8770d2e2",
+    "after_hash": "sha256:f55cf5c599359753d6db09fa334f8dfe2e4b9b0a652149f21acb7f85ac228689",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141149Z_b19046db3e67ba638c647962f4150046175579eb26174f61d58bb18b8770d2e2.rdf",
+    "payload": {
+      "course_code": "INT6206",
+      "name": "Lý thuyết đồ thị trong Hệ thống mạng",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:11:57.095487+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:f55cf5c599359753d6db09fa334f8dfe2e4b9b0a652149f21acb7f85ac228689",
+    "after_hash": "sha256:a5b5d85cf698c1ad2baa9753977ce7c03abd76bbde6d394b4b38e91d1c0340c1",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141157Z_f55cf5c599359753d6db09fa334f8dfe2e4b9b0a652149f21acb7f85ac228689.rdf",
+    "payload": {
+      "course_code": "INT6207",
+      "name": "IoT và Ứng dụng",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:12:04.317067+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:a5b5d85cf698c1ad2baa9753977ce7c03abd76bbde6d394b4b38e91d1c0340c1",
+    "after_hash": "sha256:899be8acaa25b1d79721cf88f67ecd73171691c31662f53f04249113d8bbe666",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141204Z_a5b5d85cf698c1ad2baa9753977ce7c03abd76bbde6d394b4b38e91d1c0340c1.rdf",
+    "payload": {
+      "course_code": "INT6209",
+      "name": "Các chủ đề nâng cao trong công nghệ phần mềm",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [
+        "SOT349"
+      ],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:12:11.031209+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:899be8acaa25b1d79721cf88f67ecd73171691c31662f53f04249113d8bbe666",
+    "after_hash": "sha256:eb81444b85bd0e74fb6db51fd32ee1e8b306b2bdc17994f31db9b8e26f617bce",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141211Z_899be8acaa25b1d79721cf88f67ecd73171691c31662f53f04249113d8bbe666.rdf",
+    "payload": {
+      "course_code": "INT6210",
+      "name": "Quản lý rủi ro",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:12:18.243650+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:eb81444b85bd0e74fb6db51fd32ee1e8b306b2bdc17994f31db9b8e26f617bce",
+    "after_hash": "sha256:b88ec3114d695e73e58b89d64a42168217be61ec8923242a69ab99910b9b82a4",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141218Z_eb81444b85bd0e74fb6db51fd32ee1e8b306b2bdc17994f31db9b8e26f617bce.rdf",
+    "payload": {
+      "course_code": "INT6211",
+      "name": "Ứng dụng cơ sở dữ liệu",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [
+        "INS330"
+      ],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:12:24.306435+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:b88ec3114d695e73e58b89d64a42168217be61ec8923242a69ab99910b9b82a4",
+    "after_hash": "sha256:e7c0c13ea0c50bdf635588a016f0ca1a67e21761aa4c82f1112fa2502b97976c",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141224Z_b88ec3114d695e73e58b89d64a42168217be61ec8923242a69ab99910b9b82a4.rdf",
+    "payload": {
+      "course_code": "INT6212",
+      "name": "Xử lý tín hiệu số",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:12:30.127290+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:e7c0c13ea0c50bdf635588a016f0ca1a67e21761aa4c82f1112fa2502b97976c",
+    "after_hash": "sha256:841fc3ef811feec3aed4a908d41a280308a75849c507427f5db4ee9eef8db17a",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141230Z_e7c0c13ea0c50bdf635588a016f0ca1a67e21761aa4c82f1112fa2502b97976c.rdf",
+    "payload": {
+      "course_code": "INT6213",
+      "name": "Chuyên đề Truyền thông và Mạng máy tính",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:12:37.916771+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:841fc3ef811feec3aed4a908d41a280308a75849c507427f5db4ee9eef8db17a",
+    "after_hash": "sha256:11f1104dc1f19e1724cc01d59d0a11197a52f3e81f9b922794ff8b3fc593cda7",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141237Z_841fc3ef811feec3aed4a908d41a280308a75849c507427f5db4ee9eef8db17a.rdf",
+    "payload": {
+      "course_code": "INT6214",
+      "name": "Mạng thế hệ mới",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:12:44.878706+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:11f1104dc1f19e1724cc01d59d0a11197a52f3e81f9b922794ff8b3fc593cda7",
+    "after_hash": "sha256:414d5b31cb5909d1f11851325e01523c045e10513bd645a39a4356e4ffcb45c2",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141244Z_11f1104dc1f19e1724cc01d59d0a11197a52f3e81f9b922794ff8b3fc593cda7.rdf",
+    "payload": {
+      "course_code": "INT6215",
+      "name": "Kỹ thuật phát hiện và tấn công mạng",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:12:55.021383+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:414d5b31cb5909d1f11851325e01523c045e10513bd645a39a4356e4ffcb45c2",
+    "after_hash": "sha256:b2b8f602179c1f5999672945332a4212993fbf006aadcdac7794abd0dc645442",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141254Z_414d5b31cb5909d1f11851325e01523c045e10513bd645a39a4356e4ffcb45c2.rdf",
+    "payload": {
+      "course_code": "INT6220",
+      "name": "Phát triển phần mềm hướng đối tượng",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [
+        "SOT331"
+      ],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:13:02.316857+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:b2b8f602179c1f5999672945332a4212993fbf006aadcdac7794abd0dc645442",
+    "after_hash": "sha256:6afbff8e0c5e62a70a59d85490b8eb4df5ae9246515bab3fcef3b06a186a2f67",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141302Z_b2b8f602179c1f5999672945332a4212993fbf006aadcdac7794abd0dc645442.rdf",
+    "payload": {
+      "course_code": "INT6221",
+      "name": "Lập trình Python cho học máy",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [
+        "INT6300"
+      ],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:13:12.085392+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:6afbff8e0c5e62a70a59d85490b8eb4df5ae9246515bab3fcef3b06a186a2f67",
+    "after_hash": "sha256:ba7ed7dc075a44cde30e5b9045cdad4fd40a6ff72fb1e76179d0e1511f776551",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141312Z_6afbff8e0c5e62a70a59d85490b8eb4df5ae9246515bab3fcef3b06a186a2f67.rdf",
+    "payload": {
+      "course_code": "INT6236",
+      "name": "Nhập môn trí tuệ nhân tạo",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:13:27.968363+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:ba7ed7dc075a44cde30e5b9045cdad4fd40a6ff72fb1e76179d0e1511f776551",
+    "after_hash": "sha256:2fcc30d7976520c4c89a01abe5d5b76f437d73b3d153b5b7b44d1557c698b952",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141327Z_ba7ed7dc075a44cde30e5b9045cdad4fd40a6ff72fb1e76179d0e1511f776551.rdf",
+    "payload": {
+      "course_code": "INT6900",
+      "name": "Thực tập ngành nghề",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:13:33.621486+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:2fcc30d7976520c4c89a01abe5d5b76f437d73b3d153b5b7b44d1557c698b952",
+    "after_hash": "sha256:a489ba68a51c5b69b0ef7d0fc4cca57f616ef1134a85e1a0072f61fe9b1ed530",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141333Z_2fcc30d7976520c4c89a01abe5d5b76f437d73b3d153b5b7b44d1557c698b952.rdf",
+    "payload": {
+      "course_code": "INT6901",
+      "name": "Đồ án tốt nghiệp(CNTT)",
+      "credits": 10.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:13:38.702102+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:a489ba68a51c5b69b0ef7d0fc4cca57f616ef1134a85e1a0072f61fe9b1ed530",
+    "after_hash": "sha256:45e1a0c1907486458a8364558d9c1faafff8b971b34b31b40fbfa8c8c910433c",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141338Z_a489ba68a51c5b69b0ef7d0fc4cca57f616ef1134a85e1a0072f61fe9b1ed530.rdf",
+    "payload": {
+      "course_code": "INT6902",
+      "name": "Chuyên đề tốt nghiệp (CNTT)",
+      "credits": 5.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:13:44.704982+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:45e1a0c1907486458a8364558d9c1faafff8b971b34b31b40fbfa8c8c910433c",
+    "after_hash": "sha256:6afb4ab6134a42725dcc0d161c9a6132e586e66c25073b8a9b3ec4260beb0255",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141344Z_45e1a0c1907486458a8364558d9c1faafff8b971b34b31b40fbfa8c8c910433c.rdf",
+    "payload": {
+      "course_code": "MAE3098",
+      "name": "Nhập môn ngành KT Cơ khí động lực",
+      "credits": 0.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:14:24.874068+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:6afb4ab6134a42725dcc0d161c9a6132e586e66c25073b8a9b3ec4260beb0255",
+    "after_hash": "sha256:638590dd8b3fec644a516c8bcba9be8af3b776e93bb7657a7267ffe181d6ee3e",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141424Z_6afb4ab6134a42725dcc0d161c9a6132e586e66c25073b8a9b3ec4260beb0255.rdf",
+    "payload": {
+      "course_code": "MAT322",
+      "name": "Xác suất - Thống kê",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:14:37.195385+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:638590dd8b3fec644a516c8bcba9be8af3b776e93bb7657a7267ffe181d6ee3e",
+    "after_hash": "sha256:d6f2fcccbe9083bb63c8b44c8adc58d080ef84a2ca829544cd017ce19e2163e0",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141437Z_638590dd8b3fec644a516c8bcba9be8af3b776e93bb7657a7267ffe181d6ee3e.rdf",
+    "payload": {
+      "course_code": "MAT327",
+      "name": "Toán 1",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:14:46.196333+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:d6f2fcccbe9083bb63c8b44c8adc58d080ef84a2ca829544cd017ce19e2163e0",
+    "after_hash": "sha256:8d83fcfda783af2d11b908a29fcd3a056b7e088deb907894d689c04435a21123",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141446Z_d6f2fcccbe9083bb63c8b44c8adc58d080ef84a2ca829544cd017ce19e2163e0.rdf",
+    "payload": {
+      "course_code": "MAT328",
+      "name": "Toán 2",
+      "credits": 2.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [
+        "MAT327"
+      ],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:15:22.740985+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:8d83fcfda783af2d11b908a29fcd3a056b7e088deb907894d689c04435a21123",
+    "after_hash": "sha256:302f1395c3059178e824ef7bac74a0fce313089306ce21f7a4871a1ce1ec5bb3",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141522Z_8d83fcfda783af2d11b908a29fcd3a056b7e088deb907894d689c04435a21123.rdf",
+    "payload": {
+      "course_code": "MKT372",
+      "name": "Nhập môn Marketing",
+      "credits": 2.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:15:28.680031+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:302f1395c3059178e824ef7bac74a0fce313089306ce21f7a4871a1ce1ec5bb3",
+    "after_hash": "sha256:9bbe43ba0ca6ce6d919cafe61032aef6bc8edce199e27b150321ee4d93518760",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141528Z_302f1395c3059178e824ef7bac74a0fce313089306ce21f7a4871a1ce1ec5bb3.rdf",
+    "payload": {
+      "course_code": "NEC311",
+      "name": "Lập trình Python",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [
+        "SOT315",
+        "SOT331"
+      ],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:15:35.894766+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:9bbe43ba0ca6ce6d919cafe61032aef6bc8edce199e27b150321ee4d93518760",
+    "after_hash": "sha256:b301d160ddc949517dce24adf45acbac5d1961ef00d41610e8133b64d7b7411c",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141535Z_9bbe43ba0ca6ce6d919cafe61032aef6bc8edce199e27b150321ee4d93518760.rdf",
+    "payload": {
+      "course_code": "NEC321",
+      "name": "Kiến trúc máy tính",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:15:44.773089+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:b301d160ddc949517dce24adf45acbac5d1961ef00d41610e8133b64d7b7411c",
+    "after_hash": "sha256:437f24f1a68ffa9378214130173276f05e44d48aae415cb65f6318de7eced65d",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141544Z_b301d160ddc949517dce24adf45acbac5d1961ef00d41610e8133b64d7b7411c.rdf",
+    "payload": {
+      "course_code": "NEC324",
+      "name": "Mạng không dây và di động",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [
+        "NEC329"
+      ],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:16:01.290119+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:437f24f1a68ffa9378214130173276f05e44d48aae415cb65f6318de7eced65d",
+    "after_hash": "sha256:49ae86ae61311753cb320a5fad8ca4fe656d8b4252cbee4365db11a2800a2a1d",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141601Z_437f24f1a68ffa9378214130173276f05e44d48aae415cb65f6318de7eced65d.rdf",
+    "payload": {
+      "course_code": "NEC326",
+      "name": "An toàn và bảo mật thông tin",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [
+        "NEC329",
+        "SOT320"
+      ],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:16:14.961477+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:49ae86ae61311753cb320a5fad8ca4fe656d8b4252cbee4365db11a2800a2a1d",
+    "after_hash": "sha256:597369f054c082efc1c79f47f38d3268c5fec1c51eb58e2ab124f500eacce8b7",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141614Z_49ae86ae61311753cb320a5fad8ca4fe656d8b4252cbee4365db11a2800a2a1d.rdf",
+    "payload": {
+      "course_code": "NEC329",
+      "name": "Mạng máy tính",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [
+        "INS325",
+        "INT6301",
+        "NEC321",
+        "SOT381"
+      ],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:16:23.564046+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:597369f054c082efc1c79f47f38d3268c5fec1c51eb58e2ab124f500eacce8b7",
+    "after_hash": "sha256:88dbb9f0db5d7af98c21f1337412165edefbcfa45d8728a24ceea92e32d1a003",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141623Z_597369f054c082efc1c79f47f38d3268c5fec1c51eb58e2ab124f500eacce8b7.rdf",
+    "payload": {
+      "course_code": "NEC331",
+      "name": "Lập trình Java",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [
+        "SOT315"
+      ],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:16:37.218760+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:88dbb9f0db5d7af98c21f1337412165edefbcfa45d8728a24ceea92e32d1a003",
+    "after_hash": "sha256:95488478d62e744ff7508a568a68a729962091bc7b5648988b7b7f369450e58a",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141637Z_88dbb9f0db5d7af98c21f1337412165edefbcfa45d8728a24ceea92e32d1a003.rdf",
+    "payload": {
+      "course_code": "NEC350",
+      "name": "Thiết kế và cài đặt mạng",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [
+        "NEC329"
+      ],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:16:45.019509+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:95488478d62e744ff7508a568a68a729962091bc7b5648988b7b7f369450e58a",
+    "after_hash": "sha256:748869807634b8c74a7b672d1c9ef8a1189e7a793f3ec6908ff483a75bae67d4",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141644Z_95488478d62e744ff7508a568a68a729962091bc7b5648988b7b7f369450e58a.rdf",
+    "payload": {
+      "course_code": "NEC355",
+      "name": "An toàn mạng",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [
+        "NEC321",
+        "NEC329"
+      ],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:17:02.413124+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:748869807634b8c74a7b672d1c9ef8a1189e7a793f3ec6908ff483a75bae67d4",
+    "after_hash": "sha256:9f1318763c617d70892df1c11d56b760bd7aea33a92daa9172de11e3a3ff8379",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141702Z_748869807634b8c74a7b672d1c9ef8a1189e7a793f3ec6908ff483a75bae67d4.rdf",
+    "payload": {
+      "course_code": "PHY310",
+      "name": "Vật lý đại cương 1",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:17:12.217146+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:9f1318763c617d70892df1c11d56b760bd7aea33a92daa9172de11e3a3ff8379",
+    "after_hash": "sha256:59b9636e576cceba320121f3dee4b47df05e018875a6749ac0e609fff32cd857",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141712Z_9f1318763c617d70892df1c11d56b760bd7aea33a92daa9172de11e3a3ff8379.rdf",
+    "payload": {
+      "course_code": "PHY311",
+      "name": "T.Hành Vật lý đại cương 1",
+      "credits": 1.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": [
+        "PHY310"
+      ]
+    }
+  },
+  {
+    "at": "2026-12-18T14:17:21.416507+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:59b9636e576cceba320121f3dee4b47df05e018875a6749ac0e609fff32cd857",
+    "after_hash": "sha256:f75b108cbcd3cfa51ef6e7311868bb1efc2e7cce48bb57db27fa3df8b5468e04",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141721Z_59b9636e576cceba320121f3dee4b47df05e018875a6749ac0e609fff32cd857.rdf",
+    "payload": {
+      "course_code": "POL307",
+      "name": "Triết học Mác-Lênin",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:17:30.864854+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:f75b108cbcd3cfa51ef6e7311868bb1efc2e7cce48bb57db27fa3df8b5468e04",
+    "after_hash": "sha256:d6723e749e7f373acd7ee0640b6e8472c105e4d141965f977b984bf7c31a74b9",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141730Z_f75b108cbcd3cfa51ef6e7311868bb1efc2e7cce48bb57db27fa3df8b5468e04.rdf",
+    "payload": {
+      "course_code": "POL308",
+      "name": "Chủ nghĩa xã hội khoa học",
+      "credits": 2.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [
+        "POL307"
+      ],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:17:42.632716+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:d6723e749e7f373acd7ee0640b6e8472c105e4d141965f977b984bf7c31a74b9",
+    "after_hash": "sha256:09944edf3e266d3616ef87cd09fc6fff2b6204f991148b0c3c6dd944ae7e8afe",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141742Z_d6723e749e7f373acd7ee0640b6e8472c105e4d141965f977b984bf7c31a74b9.rdf",
+    "payload": {
+      "course_code": "POL309",
+      "name": "Kinh tế Chính trị Mác - Lênin",
+      "credits": 2.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [
+        "POL307"
+      ],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:18:00.249857+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:09944edf3e266d3616ef87cd09fc6fff2b6204f991148b0c3c6dd944ae7e8afe",
+    "after_hash": "sha256:7bcbf2d8d9155bb78c5d1ed6b64935e84de8e435c955409a7b694016ddedcbef",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141800Z_09944edf3e266d3616ef87cd09fc6fff2b6204f991148b0c3c6dd944ae7e8afe.rdf",
+    "payload": {
+      "course_code": "POL310",
+      "name": "Lịch sử Đảng Cộng sản Việt Nam",
+      "credits": 2.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [
+        "POL308",
+        "POL309"
+      ],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:18:08.750219+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:7bcbf2d8d9155bb78c5d1ed6b64935e84de8e435c955409a7b694016ddedcbef",
+    "after_hash": "sha256:9b8b8513b1ae1633c9219fa8371c04afa5751d7da249412aea03fa3e3a1d81c9",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141808Z_7bcbf2d8d9155bb78c5d1ed6b64935e84de8e435c955409a7b694016ddedcbef.rdf",
+    "payload": {
+      "course_code": "POL333",
+      "name": "Tư tưởng Hồ Chí Minh",
+      "credits": 2.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [
+        "POL308",
+        "POL309"
+      ],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:18:26.316706+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:9b8b8513b1ae1633c9219fa8371c04afa5751d7da249412aea03fa3e3a1d81c9",
+    "after_hash": "sha256:85ca16a3d4c972faf11774dc45c564cf3a3c2f5ad1d7b4169a542f9ac6956cd4",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141826Z_9b8b8513b1ae1633c9219fa8371c04afa5751d7da249412aea03fa3e3a1d81c9.rdf",
+    "payload": {
+      "course_code": "QPAD011",
+      "name": "Giáo dục Quốc phòng - An ninh 1 (Đường lối quốc phòng của Đảng Cộng sản Việt Nam)",
+      "credits": 0.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:18:35.012824+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:85ca16a3d4c972faf11774dc45c564cf3a3c2f5ad1d7b4169a542f9ac6956cd4",
+    "after_hash": "sha256:28c4fa7eaf8b85792a6fca69b704f5ba3e34971d3d165ddf97454c5736f83923",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141834Z_85ca16a3d4c972faf11774dc45c564cf3a3c2f5ad1d7b4169a542f9ac6956cd4.rdf",
+    "payload": {
+      "course_code": "QPAD02",
+      "name": "Giáo dục Quốc phòng - An ninh 2 (Công tác quốc phòng và an ninh)",
+      "credits": 0.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:18:44.561024+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:28c4fa7eaf8b85792a6fca69b704f5ba3e34971d3d165ddf97454c5736f83923",
+    "after_hash": "sha256:cf07a17e0241d8db46d7033cf84ebb324b37ed947aa277c04f7cbd9a6cb5ed78",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141844Z_28c4fa7eaf8b85792a6fca69b704f5ba3e34971d3d165ddf97454c5736f83923.rdf",
+    "payload": {
+      "course_code": "QPAD033",
+      "name": "Giáo dục Quốc phòng - An ninh 3 (Quân sự chung)",
+      "credits": 0.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:18:55.152030+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:cf07a17e0241d8db46d7033cf84ebb324b37ed947aa277c04f7cbd9a6cb5ed78",
+    "after_hash": "sha256:dea96990edc3d1d7b9f13865d556cb74fcd5466ef3263a16a023fae018c77c55",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141855Z_cf07a17e0241d8db46d7033cf84ebb324b37ed947aa277c04f7cbd9a6cb5ed78.rdf",
+    "payload": {
+      "course_code": "QPAD044",
+      "name": "Giáo dục Quốc phòng - An ninh 4 (Kỹ thuật chiến đấu bộ binh và chiến thuật)",
+      "credits": 0.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:19:01.299708+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:dea96990edc3d1d7b9f13865d556cb74fcd5466ef3263a16a023fae018c77c55",
+    "after_hash": "sha256:b0e338be12a70833c6226430af2032599d739ebc079e43ddbaef51f3338d6b9a",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141901Z_dea96990edc3d1d7b9f13865d556cb74fcd5466ef3263a16a023fae018c77c55.rdf",
+    "payload": {
+      "course_code": "SOT301",
+      "name": "Nhập môn ngành Công nghệ thông tin",
+      "credits": 0.0,
+      "excluded_from_accumulation": true,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:19:12.013210+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:b0e338be12a70833c6226430af2032599d739ebc079e43ddbaef51f3338d6b9a",
+    "after_hash": "sha256:18cbea08631eea07e5941c1ea0c6d0273cbf359035d53cacd74fb0fb393978b5",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141911Z_b0e338be12a70833c6226430af2032599d739ebc079e43ddbaef51f3338d6b9a.rdf",
+    "payload": {
+      "course_code": "SOT315",
+      "name": "Nhập môn lập trình",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:19:21.797450+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:18cbea08631eea07e5941c1ea0c6d0273cbf359035d53cacd74fb0fb393978b5",
+    "after_hash": "sha256:5ee1a1860ee5896c4d40b7b0e61154b084bfdc93f9ec1ab3de96d08a0bb450b6",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141921Z_18cbea08631eea07e5941c1ea0c6d0273cbf359035d53cacd74fb0fb393978b5.rdf",
+    "payload": {
+      "course_code": "SOT320",
+      "name": "Kỹ thuật lập trình (2LT + 1LT)",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [
+        "SOT315"
+      ],
+      "corequisites": [
+        "INS326"
+      ]
+    }
+  },
+  {
+    "at": "2026-12-18T14:19:31.951585+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:5ee1a1860ee5896c4d40b7b0e61154b084bfdc93f9ec1ab3de96d08a0bb450b6",
+    "after_hash": "sha256:2213d8b345a502ed0f930a123717b7bf45809f33ba430ace1faf80b7f8bc146a",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141931Z_5ee1a1860ee5896c4d40b7b0e61154b084bfdc93f9ec1ab3de96d08a0bb450b6.rdf",
+    "payload": {
+      "course_code": "SOT331",
+      "name": "Lập trình hướng đối tượng",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [
+        "INT6300",
+        "SOT315"
+      ],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:19:40.995866+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:2213d8b345a502ed0f930a123717b7bf45809f33ba430ace1faf80b7f8bc146a",
+    "after_hash": "sha256:2f401611c3ad511f8ebcd134a3ad2e4b329d29aa2f18742b912d22c927225ec7",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141940Z_2213d8b345a502ed0f930a123717b7bf45809f33ba430ace1faf80b7f8bc146a.rdf",
+    "payload": {
+      "course_code": "SOT332",
+      "name": "Toán rời rạc",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:19:50.302884+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:2f401611c3ad511f8ebcd134a3ad2e4b329d29aa2f18742b912d22c927225ec7",
+    "after_hash": "sha256:3cddc7b9d6cc9908480ae9a4c3a635e509adbe90e4fe66f8e51bd1db4a513662",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141950Z_2f401611c3ad511f8ebcd134a3ad2e4b329d29aa2f18742b912d22c927225ec7.rdf",
+    "payload": {
+      "course_code": "SOT336",
+      "name": "Kỹ thuật đồ họa",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [
+        "SOT315"
+      ],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:19:56.750602+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:3cddc7b9d6cc9908480ae9a4c3a635e509adbe90e4fe66f8e51bd1db4a513662",
+    "after_hash": "sha256:1b4d476cab06c7f52882cd840d44e77fac1aab56fcc53e6869485e0ffc31b4f7",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T141956Z_3cddc7b9d6cc9908480ae9a4c3a635e509adbe90e4fe66f8e51bd1db4a513662.rdf",
+    "payload": {
+      "course_code": "SOT341",
+      "name": "Xử lý ảnh",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [
+        "SOT315"
+      ],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:20:05.002032+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:1b4d476cab06c7f52882cd840d44e77fac1aab56fcc53e6869485e0ffc31b4f7",
+    "after_hash": "sha256:62cd396f49731a8205fb1a98699b5a6f9df01700c286f8f7c8615dad874b8fe4",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T142004Z_1b4d476cab06c7f52882cd840d44e77fac1aab56fcc53e6869485e0ffc31b4f7.rdf",
+    "payload": {
+      "course_code": "SOT344",
+      "name": "Trí tuệ nhân tạo",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [
+        "INS326",
+        "SOT315",
+        "SOT320"
+      ],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:20:14.649171+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:62cd396f49731a8205fb1a98699b5a6f9df01700c286f8f7c8615dad874b8fe4",
+    "after_hash": "sha256:785f99a25ea36ebeadd507460bb954a8c63a0f2a17ed8ca89c9b025ded2e1e81",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T142014Z_62cd396f49731a8205fb1a98699b5a6f9df01700c286f8f7c8615dad874b8fe4.rdf",
+    "payload": {
+      "course_code": "SOT345",
+      "name": "Lập trình thiết bị nhúng",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [
+        "NEC321",
+        "SOT315"
+      ],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:20:20.206603+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:785f99a25ea36ebeadd507460bb954a8c63a0f2a17ed8ca89c9b025ded2e1e81",
+    "after_hash": "sha256:b568f22f2d28a1685c8d995972e4d40f7f8be4ae590bb7586bb49ea82fc21d2d",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T142020Z_785f99a25ea36ebeadd507460bb954a8c63a0f2a17ed8ca89c9b025ded2e1e81.rdf",
+    "payload": {
+      "course_code": "SOT347",
+      "name": "Thiết kế Web",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [
+        "SOT315",
+        "SOT381"
+      ],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:20:25.691059+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:b568f22f2d28a1685c8d995972e4d40f7f8be4ae590bb7586bb49ea82fc21d2d",
+    "after_hash": "sha256:32a99f9b08529bc66bea7e83ea1d54d96aedd1b0a08cf29626f2f346e762279d",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T142025Z_b568f22f2d28a1685c8d995972e4d40f7f8be4ae590bb7586bb49ea82fc21d2d.rdf",
+    "payload": {
+      "course_code": "SOT348",
+      "name": "TTập Ngành (6 tuần)",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:20:34.936393+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:32a99f9b08529bc66bea7e83ea1d54d96aedd1b0a08cf29626f2f346e762279d",
+    "after_hash": "sha256:867fd8f3d416573241084a2f8cde31fd3ac3eb3b89f6ae25a92c191e5ef3e343",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T142034Z_32a99f9b08529bc66bea7e83ea1d54d96aedd1b0a08cf29626f2f346e762279d.rdf",
+    "payload": {
+      "course_code": "SOT349",
+      "name": "Công nghệ phần mềm",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:21:00.471317+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:867fd8f3d416573241084a2f8cde31fd3ac3eb3b89f6ae25a92c191e5ef3e343",
+    "after_hash": "sha256:4a4f480e70f579c6800a87e6fe20516d9d520e09225dd9d3c870850d48beb7aa",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T142100Z_867fd8f3d416573241084a2f8cde31fd3ac3eb3b89f6ae25a92c191e5ef3e343.rdf",
+    "payload": {
+      "course_code": "SOT352",
+      "name": "Quản lý dự án phần mềm",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:21:07.469511+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:4a4f480e70f579c6800a87e6fe20516d9d520e09225dd9d3c870850d48beb7aa",
+    "after_hash": "sha256:63bc6cb5196f0892523300b2790538779332a043621a756528438885f1c1106b",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T142107Z_4a4f480e70f579c6800a87e6fe20516d9d520e09225dd9d3c870850d48beb7aa.rdf",
+    "payload": {
+      "course_code": "SOT355",
+      "name": "Phát triển ứng dụng Web",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:21:14.317165+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:63bc6cb5196f0892523300b2790538779332a043621a756528438885f1c1106b",
+    "after_hash": "sha256:4297fc7a84d379a2c9e8cba7f6cde652a83363ad8d2cccf295a5426c1388e04c",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T142114Z_63bc6cb5196f0892523300b2790538779332a043621a756528438885f1c1106b.rdf",
+    "payload": {
+      "course_code": "SOT357",
+      "name": "Kiểm thử phần mềm",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [
+        "SOT315",
+        "SOT349"
+      ],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:21:23.013728+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:4297fc7a84d379a2c9e8cba7f6cde652a83363ad8d2cccf295a5426c1388e04c",
+    "after_hash": "sha256:afd439688d7ba4f02c8d0c986a7162d172947592a654e916f75470f9dff4fc29",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T142122Z_4297fc7a84d379a2c9e8cba7f6cde652a83363ad8d2cccf295a5426c1388e04c.rdf",
+    "payload": {
+      "course_code": "SOT366",
+      "name": "Phát triển phần mềm mã nguồn mở",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [
+        "INS330",
+        "SOT320",
+        "SOT347"
+      ],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:24:31.047488+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:afd439688d7ba4f02c8d0c986a7162d172947592a654e916f75470f9dff4fc29",
+    "after_hash": "sha256:14563e2f9f53df73d86246a9b6d9cc2886cf291f1dceb1fca1ab61499ae59636",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T142431Z_afd439688d7ba4f02c8d0c986a7162d172947592a654e916f75470f9dff4fc29.rdf",
+    "payload": {
+      "course_code": "TRE312",
+      "name": "Thương mại điện tử (CNTT)",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:24:45.094244+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:14563e2f9f53df73d86246a9b6d9cc2886cf291f1dceb1fca1ab61499ae59636",
+    "after_hash": "sha256:d6afbca22b1a268c90d4cd7147c99da947ae7feda43a9d3427b05226ba0c8cd1",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T142445Z_14563e2f9f53df73d86246a9b6d9cc2886cf291f1dceb1fca1ab61499ae59636.rdf",
+    "payload": {
+      "course_code": "SSH383",
+      "name": "Khởi nghiệp và đổi mới sáng tạo",
+      "credits": 2.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:24:53.702265+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:d6afbca22b1a268c90d4cd7147c99da947ae7feda43a9d3427b05226ba0c8cd1",
+    "after_hash": "sha256:d12e42c16c287c095b84acd46606ac64113bf2c5b9254f1645842df4e777b07e",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T142453Z_d6afbca22b1a268c90d4cd7147c99da947ae7feda43a9d3427b05226ba0c8cd1.rdf",
+    "payload": {
+      "course_code": "SSH381",
+      "name": "Thường thức mỹ thuật",
+      "credits": 2.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:25:06.706766+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:d12e42c16c287c095b84acd46606ac64113bf2c5b9254f1645842df4e777b07e",
+    "after_hash": "sha256:501fd65032df15896786837b37ce25b91362b1f6f739168f95bb13831934c9f8",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T142506Z_d12e42c16c287c095b84acd46606ac64113bf2c5b9254f1645842df4e777b07e.rdf",
+    "payload": {
+      "course_code": "SSH380",
+      "name": "Văn hóa Việt Nam",
+      "credits": 2.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:25:18.405235+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:501fd65032df15896786837b37ce25b91362b1f6f739168f95bb13831934c9f8",
+    "after_hash": "sha256:04e84114ec21f95ffb7dcaebb7c207e6184fe744e47839e8cb6333718a05db62",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T142518Z_501fd65032df15896786837b37ce25b91362b1f6f739168f95bb13831934c9f8.rdf",
+    "payload": {
+      "course_code": "SSH379",
+      "name": "Ngôn ngữ học thuật",
+      "credits": 2.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:25:26.521927+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:04e84114ec21f95ffb7dcaebb7c207e6184fe744e47839e8cb6333718a05db62",
+    "after_hash": "sha256:467ff6ec7bdc8c018d0cb83fa775ce38fe545feb0d3e672efaad1736a1cc228d",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T142526Z_04e84114ec21f95ffb7dcaebb7c207e6184fe744e47839e8cb6333718a05db62.rdf",
+    "payload": {
+      "course_code": "SSH378",
+      "name": "Tư duy phản biện",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:25:35.391095+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:467ff6ec7bdc8c018d0cb83fa775ce38fe545feb0d3e672efaad1736a1cc228d",
+    "after_hash": "sha256:41647bf7affe0df95fe4d0715c21432efbc038d10607ab5db4f85d3ca526a134",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T142535Z_467ff6ec7bdc8c018d0cb83fa775ce38fe545feb0d3e672efaad1736a1cc228d.rdf",
+    "payload": {
+      "course_code": "SSH313",
+      "name": "Pháp luật đại cương",
+      "credits": 2.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:25:46.440627+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:41647bf7affe0df95fe4d0715c21432efbc038d10607ab5db4f85d3ca526a134",
+    "after_hash": "sha256:14680199c3e1b7505f93bf2cbc1ae4adabdc044e011f227d663d3167963a4625",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T142546Z_41647bf7affe0df95fe4d0715c21432efbc038d10607ab5db4f85d3ca526a134.rdf",
+    "payload": {
+      "course_code": "SOT381",
+      "name": "Tin học đại cương A (LT+TH)",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:25:52.857822+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:14680199c3e1b7505f93bf2cbc1ae4adabdc044e011f227d663d3167963a4625",
+    "after_hash": "sha256:9431f56d761ffcc808bc2abcbee41acb0b86739f9d6bdf814ca06c5745361067",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T142552Z_14680199c3e1b7505f93bf2cbc1ae4adabdc044e011f227d663d3167963a4625.rdf",
+    "payload": {
+      "course_code": "SOT380",
+      "name": "Kiến trúc và thiết kế phần mềm",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [
+        "SOT320",
+        "SOT331"
+      ],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:25:59.720019+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:9431f56d761ffcc808bc2abcbee41acb0b86739f9d6bdf814ca06c5745361067",
+    "after_hash": "sha256:fa22ce3ea6e954e26d27c3e94ba4b329e119e4a5168a16aa63dc3935ebd948f9",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T142559Z_9431f56d761ffcc808bc2abcbee41acb0b86739f9d6bdf814ca06c5745361067.rdf",
+    "payload": {
+      "course_code": "SOT379",
+      "name": "Lập trình thiết bị di động",
+      "credits": 4.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [
+        "SOT320",
+        "SOT331"
+      ],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T14:26:09.227571+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:fa22ce3ea6e954e26d27c3e94ba4b329e119e4a5168a16aa63dc3935ebd948f9",
+    "after_hash": "sha256:98759ed489045a5f55271f7aaf11788097fc9c6a7a5f1806e0c6c2b3e13272b6",
+    "backup": "/Volumes/tandaoduy/ntu/NCKH/personalized-learning-ontology/artifacts/agent_runs/ontology_versions/20261218T142609Z_fa22ce3ea6e954e26d27c3e94ba4b329e119e4a5168a16aa63dc3935ebd948f9.rdf",
+    "payload": {
+      "course_code": "SOT375",
+      "name": "Tiếng Anh chuyên ngành (CN thông tin)",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
   }
 ]

@@ -1428,6 +1428,8 @@
     "code": "INS360",
     "name": "Phân tích thiết kế hệ thống thông tin",
     "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [
       "INS330"
     ],
@@ -1447,33 +1449,85 @@
         "to": "SOT381"
       }
     ],
-    "program_credits": 3.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "CoreCourse",
+    "recommended_semester": "5",
+    "open_semester_type": 1,
+    "curriculum": [
+      {
+        "scope": "required_major",
+        "target": "CNTT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "INS361",
     "name": "Cơ sở dữ liệu phân tán",
     "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
     "prerequisite_chain": [],
-    "program_credits": 3.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "CoreCourse",
+    "recommended_semester": "7",
+    "open_semester_type": 1,
+    "curriculum": [
+      {
+        "scope": "required_specialization",
+        "target": "HTTT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "INS362",
     "name": "Khai phá dữ liệu",
     "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
     "prerequisite_chain": [],
-    "program_credits": 3.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "CoreCourse",
+    "recommended_semester": "6",
+    "open_semester_type": 2,
+    "curriculum": [
+      {
+        "scope": "required_specialization",
+        "target": "HTTT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "INS366",
@@ -1554,78 +1608,192 @@
     "code": "INT6201",
     "name": "Học sâu ứng dụng",
     "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
     "prerequisite_chain": [],
-    "program_credits": 3.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "CoreCourse",
+    "recommended_semester": "7",
+    "open_semester_type": 1,
+    "curriculum": [
+      {
+        "scope": "required_specialization",
+        "target": "TTMMT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "INT6202",
     "name": "Dữ liệu đa phương tiện",
     "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
     "prerequisite_chain": [],
-    "program_credits": 3.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "ElectiveCourse",
+    "recommended_semester": "7",
+    "open_semester_type": 1,
+    "curriculum": [
+      {
+        "scope": "elective_specialization",
+        "target": "TTMMT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "INT6204",
-    "name": "Hệ thống hoạch định nguồn lực doanh nghiệp",
+    "name": "Hệ thống hoạch định nguồn lực doanh nghiệp",
     "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
     "prerequisite_chain": [],
-    "program_credits": 3.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "CoreCourse",
+    "recommended_semester": "7",
+    "open_semester_type": 1,
+    "curriculum": [
+      {
+        "scope": "required_specialization",
+        "target": "HTTT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "INT6205",
     "name": "Linux server và quản trị mạng",
     "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
     "prerequisite_chain": [],
-    "program_credits": 3.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "CoreCourse",
+    "recommended_semester": "5",
+    "open_semester_type": 1,
+    "curriculum": [
+      {
+        "scope": "required_specialization",
+        "target": "TTMMT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "INT6206",
     "name": "Lý thuyết đồ thị trong Hệ thống mạng",
     "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
     "prerequisite_chain": [],
-    "program_credits": 3.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "CoreCourse",
+    "recommended_semester": "6",
+    "open_semester_type": 2,
+    "curriculum": [
+      {
+        "scope": "required_specialization",
+        "target": "TTMMT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "INT6207",
     "name": "IoT và Ứng dụng",
     "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
     "prerequisite_chain": [],
-    "program_credits": 3.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "ElectiveCourse",
+    "recommended_semester": "6",
+    "open_semester_type": 2,
+    "curriculum": [
+      {
+        "scope": "elective_specialization",
+        "target": "CNPM"
+      },
+      {
+        "scope": "elective_specialization",
+        "target": "TTMMT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "INT6209",
     "name": "Các chủ đề nâng cao trong công nghệ phần mềm",
     "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [
       "SOT349"
     ],
@@ -1637,26 +1805,62 @@
         "to": "SOT349"
       }
     ],
-    "program_credits": 3.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "ElectiveCourse",
+    "recommended_semester": "7",
+    "open_semester_type": 1,
+    "curriculum": [
+      {
+        "scope": "elective_specialization",
+        "target": "CNPM"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "INT6210",
     "name": "Quản lý rủi ro",
     "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
     "prerequisite_chain": [],
-    "program_credits": 3.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "ElectiveCourse",
+    "recommended_semester": "6",
+    "open_semester_type": 2,
+    "curriculum": [
+      {
+        "scope": "elective_specialization",
+        "target": "HTTT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "INT6211",
     "name": "Ứng dụng cơ sở dữ liệu",
     "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [
       "INS330"
     ],
@@ -1676,57 +1880,145 @@
         "to": "SOT381"
       }
     ],
-    "program_credits": 3.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "ElectiveCourse",
+    "recommended_semester": "7",
+    "open_semester_type": 1,
+    "curriculum": [
+      {
+        "scope": "elective_specialization",
+        "target": "HTTT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "INT6212",
     "name": "Xử lý tín hiệu số",
     "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
     "prerequisite_chain": [],
-    "program_credits": 3.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "ElectiveCourse",
+    "recommended_semester": "5",
+    "open_semester_type": 1,
+    "curriculum": [
+      {
+        "scope": "elective_specialization",
+        "target": "TTMMT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "INT6213",
     "name": "Chuyên đề Truyền thông và Mạng máy tính",
     "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
     "prerequisite_chain": [],
-    "program_credits": 3.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "ElectiveCourse",
+    "recommended_semester": "6",
+    "open_semester_type": 2,
+    "curriculum": [
+      {
+        "scope": "elective_specialization",
+        "target": "TTMMT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "INT6214",
     "name": "Mạng thế hệ mới",
     "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
     "prerequisite_chain": [],
-    "program_credits": 3.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "ElectiveCourse",
+    "recommended_semester": "6",
+    "open_semester_type": 2,
+    "curriculum": [
+      {
+        "scope": "elective_specialization",
+        "target": "TTMMT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "INT6215",
     "name": "Kỹ thuật phát hiện và tấn công mạng",
     "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
     "prerequisite_chain": [],
-    "program_credits": 3.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "ElectiveCourse",
+    "recommended_semester": "7",
+    "open_semester_type": 1,
+    "curriculum": [
+      {
+        "scope": "elective_specialization",
+        "target": "TTMMT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "INT6217",
@@ -1757,6 +2049,8 @@
     "code": "INT6220",
     "name": "Phát triển phần mềm hướng đối tượng",
     "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [
       "SOT331"
     ],
@@ -1770,11 +2064,31 @@
       {
         "from": "SOT331",
         "to": "SOT315"
+      },
+      {
+        "from": "SOT331",
+        "to": "INT6300"
       }
     ],
-    "program_credits": 3.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "ElectiveCourse",
+    "recommended_semester": "5",
+    "open_semester_type": 1,
+    "curriculum": [
+      {
+        "scope": "elective_specialization",
+        "target": "CNPM"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "INT6221",
@@ -1786,7 +2100,9 @@
       "INT6300"
     ],
     "corequisites": [],
-    "required_by": [],
+    "required_by": [
+      "COS6201"
+    ],
     "prerequisite_chain": [
       {
         "from": "INT6221",
@@ -1804,7 +2120,13 @@
     ],
     "name_en": "",
     "level": "",
-    "unit": null,
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
     "archived": false
   },
   {
@@ -1836,13 +2158,31 @@
     "code": "INT6236",
     "name": "Nhập môn trí tuệ nhân tạo",
     "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
     "prerequisite_chain": [],
-    "program_credits": 3.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "CoreCourse",
+    "recommended_semester": "4",
+    "open_semester_type": 12,
+    "curriculum": [
+      {
+        "scope": "required_major",
+        "target": "KHMT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "INT6238",
@@ -1930,37 +2270,91 @@
     "code": "INT6900",
     "name": "Thực tập ngành nghề",
     "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
     "prerequisite_chain": [],
-    "program_credits": 3.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "CoreCourse",
+    "recommended_semester": "7",
+    "open_semester_type": 1,
+    "curriculum": [
+      {
+        "scope": "required_major",
+        "target": "CNTT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "INT6901",
     "name": "Đồ án tốt nghiệp(CNTT)",
     "credits": 10.0,
+    "program_credits": 10.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
     "prerequisite_chain": [],
-    "program_credits": 10.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "CoreCourse",
+    "recommended_semester": "8",
+    "open_semester_type": 2,
+    "curriculum": [
+      {
+        "scope": "required_major",
+        "target": "CNTT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "INT6902",
     "name": "Chuyên đề tốt nghiệp (CNTT)",
     "credits": 5.0,
+    "program_credits": 5.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
     "prerequisite_chain": [],
-    "program_credits": 5.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "CoreCourse",
+    "recommended_semester": "8",
+    "open_semester_type": 2,
+    "curriculum": [
+      {
+        "scope": "required_major",
+        "target": "CNTT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "INT6903",
@@ -1978,13 +2372,31 @@
     "code": "MAE3098",
     "name": "Nhập môn ngành KT Cơ khí động lực",
     "credits": 0.0,
+    "program_credits": 0.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
     "prerequisite_chain": [],
-    "program_credits": 0.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "ElectiveCourse",
+    "recommended_semester": "1",
+    "open_semester_type": 12,
+    "curriculum": [
+      {
+        "scope": "elective_major",
+        "target": "CNTT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "MAE3099",
@@ -2026,35 +2438,75 @@
     "code": "MAT322",
     "name": "Xác suất - Thống kê",
     "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [
       "CCN6203",
+      "ECS375",
       "INS335"
     ],
     "prerequisite_chain": [],
-    "program_credits": 3.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "CoreCourse",
+    "recommended_semester": "4",
+    "open_semester_type": 12,
+    "curriculum": [
+      {
+        "scope": "required_major",
+        "target": "CNTT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "BoMonToan",
+      "name": "Bộ môn Toán",
+      "parent_name": "Trường Kỹ thuật và Công nghệ",
+      "parent_id": "TruongKTCN",
+      "path": "Bộ môn Toán - Trường Kỹ thuật và Công nghệ"
+    },
+    "archived": false
   },
   {
     "code": "MAT327",
     "name": "Toán 1",
     "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [
+      "ECS329",
       "MAT328"
     ],
     "prerequisite_chain": [],
-    "program_credits": 3.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "CoreCourse",
+    "recommended_semester": "1",
+    "open_semester_type": 12,
+    "curriculum": [
+      {
+        "scope": "required_major",
+        "target": "CNTT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "BoMonToan",
+      "name": "Bộ môn Toán",
+      "parent_name": "Trường Kỹ thuật và Công nghệ",
+      "parent_id": "TruongKTCN",
+      "path": "Bộ môn Toán - Trường Kỹ thuật và Công nghệ"
+    },
+    "archived": false
   },
   {
     "code": "MAT328",
     "name": "Toán 2",
     "credits": 2.0,
+    "program_credits": 2.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [
       "MAT327"
     ],
@@ -2066,9 +2518,25 @@
         "to": "MAT327"
       }
     ],
-    "program_credits": 2.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "CoreCourse",
+    "recommended_semester": "2",
+    "open_semester_type": 12,
+    "curriculum": [
+      {
+        "scope": "required_major",
+        "target": "CNTT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "BoMonToan",
+      "name": "Bộ môn Toán",
+      "parent_name": "Trường Kỹ thuật và Công nghệ",
+      "parent_id": "TruongKTCN",
+      "path": "Bộ môn Toán - Trường Kỹ thuật và Công nghệ"
+    },
+    "archived": false
   },
   {
     "code": "MAT6000",
@@ -2268,18 +2736,38 @@
     "code": "MKT372",
     "name": "Nhập môn Marketing",
     "credits": 2.0,
+    "program_credits": 2.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
     "prerequisite_chain": [],
-    "program_credits": 2.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "ElectiveCourse",
+    "recommended_semester": "3",
+    "open_semester_type": 1,
+    "curriculum": [
+      {
+        "scope": "elective_major",
+        "target": "CNTT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "KhoaKinhDoanh",
+      "name": "Khoa Kinh doanh",
+      "parent_name": "Trường Kinh tế và Kinh doanh",
+      "parent_id": "TruongKTKD",
+      "path": "Khoa Kinh doanh - Trường Kinh tế và Kinh doanh"
+    },
+    "archived": false
   },
   {
     "code": "NEC311",
     "name": "Lập trình Python",
     "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [
       "SOT315",
       "SOT331"
@@ -2298,16 +2786,38 @@
       {
         "from": "SOT331",
         "to": "SOT315"
+      },
+      {
+        "from": "SOT331",
+        "to": "INT6300"
       }
     ],
-    "program_credits": 3.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "ElectiveCourse",
+    "recommended_semester": "5",
+    "open_semester_type": 1,
+    "curriculum": [
+      {
+        "scope": "elective_specialization",
+        "target": "TTMMT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "NEC321",
     "name": "Kiến trúc máy tính",
     "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [
@@ -2316,14 +2826,32 @@
       "SOT345"
     ],
     "prerequisite_chain": [],
-    "program_credits": 3.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "CoreCourse",
+    "recommended_semester": "2",
+    "open_semester_type": 2,
+    "curriculum": [
+      {
+        "scope": "required_major",
+        "target": "CNTT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "NEC324",
     "name": "Mạng không dây và di động",
     "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [
       "NEC329"
     ],
@@ -2345,16 +2873,42 @@
       {
         "from": "NEC329",
         "to": "SOT381"
+      },
+      {
+        "from": "NEC329",
+        "to": "INT6301"
+      },
+      {
+        "from": "INT6301",
+        "to": "INT6001"
       }
     ],
-    "program_credits": 3.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "CoreCourse",
+    "recommended_semester": "7",
+    "open_semester_type": 1,
+    "curriculum": [
+      {
+        "scope": "required_specialization",
+        "target": "TTMMT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "NEC326",
     "name": "An toàn và bảo mật thông tin",
     "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [
       "NEC329",
       "SOT320"
@@ -2383,13 +2937,41 @@
         "to": "SOT381"
       },
       {
+        "from": "NEC329",
+        "to": "INT6301"
+      },
+      {
         "from": "SOT320",
         "to": "SOT315"
+      },
+      {
+        "from": "INT6301",
+        "to": "INT6001"
       }
     ],
-    "program_credits": 3.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "CoreCourse",
+    "recommended_semester": "7",
+    "open_semester_type": 1,
+    "curriculum": [
+      {
+        "scope": "required_specialization",
+        "target": "CNPM"
+      },
+      {
+        "scope": "required_specialization",
+        "target": "HTTT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "NEC329",
@@ -2405,6 +2987,7 @@
     ],
     "corequisites": [],
     "required_by": [
+      "CCN6202",
       "NEC324",
       "NEC326",
       "NEC350",
@@ -2417,15 +3000,15 @@
       },
       {
         "from": "NEC329",
+        "to": "INT6301"
+      },
+      {
+        "from": "NEC329",
         "to": "NEC321"
       },
       {
         "from": "NEC329",
         "to": "SOT381"
-      },
-      {
-        "from": "NEC329",
-        "to": "INT6301"
       },
       {
         "from": "INT6301",
@@ -2443,13 +3026,21 @@
     ],
     "name_en": "",
     "level": "",
-    "unit": null,
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
     "archived": false
   },
   {
     "code": "NEC331",
     "name": "Lập trình Java",
     "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [
       "SOT315"
     ],
@@ -2461,9 +3052,25 @@
         "to": "SOT315"
       }
     ],
-    "program_credits": 3.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "ElectiveCourse",
+    "recommended_semester": "4",
+    "open_semester_type": 2,
+    "curriculum": [
+      {
+        "scope": "elective_major",
+        "target": "CNTT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "NEC335",
@@ -2494,6 +3101,8 @@
     "code": "NEC350",
     "name": "Thiết kế và cài đặt mạng",
     "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [
       "NEC329"
     ],
@@ -2510,21 +3119,47 @@
       },
       {
         "from": "NEC329",
+        "to": "INT6301"
+      },
+      {
+        "from": "NEC329",
         "to": "NEC321"
       },
       {
         "from": "NEC329",
         "to": "SOT381"
+      },
+      {
+        "from": "INT6301",
+        "to": "INT6001"
       }
     ],
-    "program_credits": 3.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "CoreCourse",
+    "recommended_semester": "6",
+    "open_semester_type": 2,
+    "curriculum": [
+      {
+        "scope": "required_specialization",
+        "target": "TTMMT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "NEC355",
     "name": "An toàn mạng",
     "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [
       "NEC321",
       "NEC329"
@@ -2546,16 +3181,40 @@
       },
       {
         "from": "NEC329",
+        "to": "INT6301"
+      },
+      {
+        "from": "NEC329",
         "to": "NEC321"
       },
       {
         "from": "NEC329",
         "to": "SOT381"
+      },
+      {
+        "from": "INT6301",
+        "to": "INT6001"
       }
     ],
-    "program_credits": 3.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "CoreCourse",
+    "recommended_semester": "7",
+    "open_semester_type": 1,
+    "curriculum": [
+      {
+        "scope": "required_specialization",
+        "target": "TTMMT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "PHE6000",
@@ -2936,27 +3595,63 @@
     "code": "PHY310",
     "name": "Vật lý đại cương 1",
     "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
     "prerequisite_chain": [],
-    "program_credits": 3.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "CoreCourse",
+    "recommended_semester": "3",
+    "open_semester_type": 12,
+    "curriculum": [
+      {
+        "scope": "required_major",
+        "target": "CNTT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "BoMonVatLy",
+      "name": "Bộ môn Vật lý",
+      "parent_name": "Trường Kỹ thuật và Công nghệ",
+      "parent_id": "TruongKTCN",
+      "path": "Bộ môn Vật lý - Trường Kỹ thuật và Công nghệ"
+    },
+    "archived": false
   },
   {
     "code": "PHY311",
     "name": "T.Hành Vật lý đại cương 1",
     "credits": 1.0,
+    "program_credits": 1.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [],
     "corequisites": [
       "PHY310"
     ],
     "required_by": [],
     "prerequisite_chain": [],
-    "program_credits": 1.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "CoreCourse",
+    "recommended_semester": "3",
+    "open_semester_type": 12,
+    "curriculum": [
+      {
+        "scope": "required_major",
+        "target": "CNTT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "BoMonVatLy",
+      "name": "Bộ môn Vật lý",
+      "parent_name": "Trường Kỹ thuật và Công nghệ",
+      "parent_id": "TruongKTCN",
+      "path": "Bộ môn Vật lý - Trường Kỹ thuật và Công nghệ"
+    },
+    "archived": false
   },
   {
     "code": "PHY6000",
@@ -3032,7 +3727,13 @@
     ],
     "name_en": "",
     "level": "",
-    "unit": null,
+    "unit": {
+      "id": "BoMonLyLuanChinhTri",
+      "name": "Bộ môn Lý luận chính trị",
+      "parent_name": "Khoa Khoa học Xã hội và Nhân văn",
+      "parent_id": "KhoaKHXHNV",
+      "path": "Bộ môn Lý luận chính trị - Khoa Khoa học Xã hội và Nhân văn"
+    },
     "archived": false
   },
   {
@@ -3066,19 +3767,26 @@
     ],
     "name_en": "",
     "level": "",
-    "unit": null,
+    "unit": {
+      "id": "BoMonLyLuanChinhTri",
+      "name": "Bộ môn Lý luận chính trị",
+      "parent_name": "Khoa Khoa học Xã hội và Nhân văn",
+      "parent_id": "KhoaKHXHNV",
+      "path": "Bộ môn Lý luận chính trị - Khoa Khoa học Xã hội và Nhân văn"
+    },
     "archived": false
   },
   {
     "code": "POL309",
     "name": "Kinh tế Chính trị Mác - Lênin",
     "credits": 2.0,
+    "program_credits": 2.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [
       "POL307"
     ],
     "corequisites": [],
     "required_by": [
-      "POL308",
       "POL310",
       "POL333"
     ],
@@ -3088,14 +3796,32 @@
         "to": "POL307"
       }
     ],
-    "program_credits": 2.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "CoreCourse",
+    "recommended_semester": "2",
+    "open_semester_type": 12,
+    "curriculum": [
+      {
+        "scope": "required_major",
+        "target": "CNTT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "BoMonLyLuanChinhTri",
+      "name": "Bộ môn Lý luận chính trị",
+      "parent_name": "Khoa Khoa học Xã hội và Nhân văn",
+      "parent_id": "KhoaKHXHNV",
+      "path": "Bộ môn Lý luận chính trị - Khoa Khoa học Xã hội và Nhân văn"
+    },
+    "archived": false
   },
   {
     "code": "POL310",
     "name": "Lịch sử Đảng Cộng sản Việt Nam",
     "credits": 2.0,
+    "program_credits": 2.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [
       "POL308",
       "POL309"
@@ -3116,22 +3842,36 @@
         "to": "POL307"
       },
       {
-        "from": "POL308",
-        "to": "POL309"
-      },
-      {
         "from": "POL309",
         "to": "POL307"
       }
     ],
-    "program_credits": 2.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "CoreCourse",
+    "recommended_semester": "4",
+    "open_semester_type": 12,
+    "curriculum": [
+      {
+        "scope": "required_major",
+        "target": "CNTT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "BoMonLyLuanChinhTri",
+      "name": "Bộ môn Lý luận chính trị",
+      "parent_name": "Khoa Khoa học Xã hội và Nhân văn",
+      "parent_id": "KhoaKHXHNV",
+      "path": "Bộ môn Lý luận chính trị - Khoa Khoa học Xã hội và Nhân văn"
+    },
+    "archived": false
   },
   {
     "code": "POL333",
     "name": "Tư tưởng Hồ Chí Minh",
     "credits": 2.0,
+    "program_credits": 2.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [
       "POL308",
       "POL309"
@@ -3152,65 +3892,165 @@
         "to": "POL307"
       },
       {
-        "from": "POL308",
-        "to": "POL309"
-      },
-      {
         "from": "POL309",
         "to": "POL307"
       }
     ],
-    "program_credits": 2.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "CoreCourse",
+    "recommended_semester": "5",
+    "open_semester_type": 12,
+    "curriculum": [
+      {
+        "scope": "required_major",
+        "target": "CNTT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "BoMonLyLuanChinhTri",
+      "name": "Bộ môn Lý luận chính trị",
+      "parent_name": "Khoa Khoa học Xã hội và Nhân văn",
+      "parent_id": "KhoaKHXHNV",
+      "path": "Bộ môn Lý luận chính trị - Khoa Khoa học Xã hội và Nhân văn"
+    },
+    "archived": false
   },
   {
     "code": "QPAD011",
     "name": "Giáo dục Quốc phòng - An ninh 1 (Đường lối quốc phòng của Đảng Cộng sản Việt Nam)",
     "credits": 0.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
     "prerequisite_chain": [],
-    "program_credits": 3.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "CoreCourse",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [
+      {
+        "scope": "required_major",
+        "target": "CNTT"
+      },
+      {
+        "scope": "required_major",
+        "target": "KHMT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "TrungTamGDQPAN",
+      "name": "Trung tâm Giáo dục Quốc phòng và An ninh",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Trung tâm Giáo dục Quốc phòng và An ninh"
+    },
+    "archived": false
   },
   {
     "code": "QPAD02",
     "name": "Giáo dục Quốc phòng - An ninh 2 (Công tác quốc phòng và an ninh)",
     "credits": 0.0,
+    "program_credits": 2.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
     "prerequisite_chain": [],
-    "program_credits": 2.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "CoreCourse",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [
+      {
+        "scope": "required_major",
+        "target": "CNTT"
+      },
+      {
+        "scope": "required_major",
+        "target": "KHMT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "TrungTamGDQPAN",
+      "name": "Trung tâm Giáo dục Quốc phòng và An ninh",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Trung tâm Giáo dục Quốc phòng và An ninh"
+    },
+    "archived": false
   },
   {
     "code": "QPAD033",
     "name": "Giáo dục Quốc phòng - An ninh 3 (Quân sự chung)",
     "credits": 0.0,
+    "program_credits": 1.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
     "prerequisite_chain": [],
-    "program_credits": 1.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "CoreCourse",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [
+      {
+        "scope": "required_major",
+        "target": "CNTT"
+      },
+      {
+        "scope": "required_major",
+        "target": "KHMT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "TrungTamGDQPAN",
+      "name": "Trung tâm Giáo dục Quốc phòng và An ninh",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Trung tâm Giáo dục Quốc phòng và An ninh"
+    },
+    "archived": false
   },
   {
     "code": "QPAD044",
     "name": "Giáo dục Quốc phòng - An ninh 4 (Kỹ thuật chiến đấu bộ binh và chiến thuật)",
     "credits": 0.0,
+    "program_credits": 2.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
     "prerequisite_chain": [],
-    "program_credits": 2.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "CoreCourse",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [
+      {
+        "scope": "required_major",
+        "target": "CNTT"
+      },
+      {
+        "scope": "required_major",
+        "target": "KHMT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "TrungTamGDQPAN",
+      "name": "Trung tâm Giáo dục Quốc phòng và An ninh",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Trung tâm Giáo dục Quốc phòng và An ninh"
+    },
+    "archived": false
   },
   {
     "code": "SH1",
@@ -3228,13 +4068,31 @@
     "code": "SOT301",
     "name": "Nhập môn ngành Công nghệ thông tin",
     "credits": 0.0,
+    "program_credits": 1.0,
+    "excluded_from_accumulation": true,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
     "prerequisite_chain": [],
-    "program_credits": 1.0,
-    "archived": false,
-    "excluded_from_accumulation": true
+    "course_type": "CoreCourse",
+    "recommended_semester": "1",
+    "open_semester_type": 1,
+    "curriculum": [
+      {
+        "scope": "required_major",
+        "target": "CNTT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "SOT305",
@@ -3265,6 +4123,8 @@
     "code": "SOT315",
     "name": "Nhập môn lập trình",
     "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [
@@ -3275,6 +4135,7 @@
       "NEC331",
       "SOT320",
       "SOT331",
+      "SOT335",
       "SOT336",
       "SOT341",
       "SOT344",
@@ -3283,14 +4144,32 @@
       "SOT357"
     ],
     "prerequisite_chain": [],
-    "program_credits": 3.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "CoreCourse",
+    "recommended_semester": "2",
+    "open_semester_type": 2,
+    "curriculum": [
+      {
+        "scope": "required_major",
+        "target": "CNTT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "SOT320",
     "name": "Kỹ thuật lập trình (2LT + 1LT)",
     "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [
       "SOT315"
     ],
@@ -3310,9 +4189,25 @@
         "to": "SOT315"
       }
     ],
-    "program_credits": 3.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "CoreCourse",
+    "recommended_semester": "3",
+    "open_semester_type": 1,
+    "curriculum": [
+      {
+        "scope": "required_major",
+        "target": "CNTT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "SOT331",
@@ -3334,11 +4229,11 @@
     "prerequisite_chain": [
       {
         "from": "SOT331",
-        "to": "SOT315"
+        "to": "INT6300"
       },
       {
         "from": "SOT331",
-        "to": "INT6300"
+        "to": "SOT315"
       }
     ],
     "course_type": "CoreCourse",
@@ -3352,20 +4247,48 @@
     ],
     "name_en": "",
     "level": "",
-    "unit": null,
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
     "archived": false
   },
   {
     "code": "SOT332",
     "name": "Toán rời rạc",
     "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
     "prerequisite_chain": [],
-    "program_credits": 3.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "CoreCourse",
+    "recommended_semester": "6",
+    "open_semester_type": 2,
+    "curriculum": [
+      {
+        "scope": "required_specialization",
+        "target": "CNPM"
+      },
+      {
+        "scope": "required_specialization",
+        "target": "HTTT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "SOT335",
@@ -3403,6 +4326,8 @@
     "code": "SOT336",
     "name": "Kỹ thuật đồ họa",
     "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [
       "SOT315"
     ],
@@ -3414,14 +4339,32 @@
         "to": "SOT315"
       }
     ],
-    "program_credits": 3.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "ElectiveCourse",
+    "recommended_semester": "4",
+    "open_semester_type": 2,
+    "curriculum": [
+      {
+        "scope": "elective_major",
+        "target": "CNTT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "SOT341",
     "name": "Xử lý ảnh",
     "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [
       "SOT315"
     ],
@@ -3433,14 +4376,32 @@
         "to": "SOT315"
       }
     ],
-    "program_credits": 3.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "ElectiveCourse",
+    "recommended_semester": "4",
+    "open_semester_type": 2,
+    "curriculum": [
+      {
+        "scope": "elective_major",
+        "target": "CNTT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "SOT344",
     "name": "Trí tuệ nhân tạo",
     "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [
       "INS326",
       "SOT315",
@@ -3466,18 +4427,40 @@
         "to": "SOT315"
       },
       {
+        "from": "INS326",
+        "to": "INT6300"
+      },
+      {
         "from": "SOT320",
         "to": "SOT315"
       }
     ],
-    "program_credits": 3.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "CoreCourse",
+    "recommended_semester": "7",
+    "open_semester_type": 1,
+    "curriculum": [
+      {
+        "scope": "required_specialization",
+        "target": "CNPM"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "SOT345",
     "name": "Lập trình thiết bị nhúng",
     "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [
       "NEC321",
       "SOT315"
@@ -3494,14 +4477,32 @@
         "to": "SOT315"
       }
     ],
-    "program_credits": 3.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "ElectiveCourse",
+    "recommended_semester": "4",
+    "open_semester_type": 2,
+    "curriculum": [
+      {
+        "scope": "elective_major",
+        "target": "CNTT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "SOT347",
     "name": "Thiết kế Web",
     "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [
       "SOT315",
       "SOT381"
@@ -3520,26 +4521,62 @@
         "to": "SOT381"
       }
     ],
-    "program_credits": 3.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "CoreCourse",
+    "recommended_semester": "4",
+    "open_semester_type": 2,
+    "curriculum": [
+      {
+        "scope": "required_major",
+        "target": "CNTT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "SOT348",
     "name": "TTập Ngành (6 tuần)",
     "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
     "prerequisite_chain": [],
-    "program_credits": 3.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "CoreCourse",
+    "recommended_semester": "7",
+    "open_semester_type": 1,
+    "curriculum": [
+      {
+        "scope": "required_major",
+        "target": "CNTT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "SOT349",
     "name": "Công nghệ phần mềm",
     "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [
@@ -3547,38 +4584,96 @@
       "SOT357"
     ],
     "prerequisite_chain": [],
-    "program_credits": 3.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "CoreCourse",
+    "recommended_semester": "6",
+    "open_semester_type": 2,
+    "curriculum": [
+      {
+        "scope": "required_specialization",
+        "target": "CNPM"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "SOT352",
     "name": "Quản lý dự án phần mềm",
     "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
     "prerequisite_chain": [],
-    "program_credits": 3.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "ElectiveCourse",
+    "recommended_semester": "6",
+    "open_semester_type": 2,
+    "curriculum": [
+      {
+        "scope": "elective_specialization",
+        "target": "CNPM"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "SOT355",
     "name": "Phát triển ứng dụng Web",
     "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
     "prerequisite_chain": [],
-    "program_credits": 3.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "CoreCourse",
+    "recommended_semester": "5",
+    "open_semester_type": 1,
+    "curriculum": [
+      {
+        "scope": "required_specialization",
+        "target": "CNPM"
+      },
+      {
+        "scope": "required_specialization",
+        "target": "HTTT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "SOT357",
     "name": "Kiểm thử phần mềm",
     "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [
       "SOT315",
       "SOT349"
@@ -3595,14 +4690,32 @@
         "to": "SOT349"
       }
     ],
-    "program_credits": 3.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "CoreCourse",
+    "recommended_semester": "7",
+    "open_semester_type": 1,
+    "curriculum": [
+      {
+        "scope": "required_specialization",
+        "target": "CNPM"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "SOT366",
     "name": "Phát triển phần mềm mã nguồn mở",
     "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [
       "INS330",
       "SOT320",
@@ -3644,21 +4757,55 @@
         "to": "SOT381"
       }
     ],
-    "program_credits": 3.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "ElectiveCourse",
+    "recommended_semester": "7",
+    "open_semester_type": 1,
+    "curriculum": [
+      {
+        "scope": "elective_specialization",
+        "target": "CNPM"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "SOT375",
     "name": "Tiếng Anh chuyên ngành (CN thông tin)",
     "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
     "prerequisite_chain": [],
-    "program_credits": 3.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "CoreCourse",
+    "recommended_semester": "4",
+    "open_semester_type": 2,
+    "curriculum": [
+      {
+        "scope": "required_major",
+        "target": "CNTT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "SOT378",
@@ -3689,6 +4836,8 @@
     "code": "SOT379",
     "name": "Lập trình thiết bị di động",
     "credits": 4.0,
+    "program_credits": 4.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [
       "SOT320",
       "SOT331"
@@ -3710,17 +4859,39 @@
       },
       {
         "from": "SOT331",
+        "to": "INT6300"
+      },
+      {
+        "from": "SOT331",
         "to": "SOT315"
       }
     ],
-    "program_credits": 4.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "CoreCourse",
+    "recommended_semester": "6",
+    "open_semester_type": 2,
+    "curriculum": [
+      {
+        "scope": "required_major",
+        "target": "CNTT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "SOT380",
     "name": "Kiến trúc và thiết kế phần mềm",
     "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [
       "SOT320",
       "SOT331"
@@ -3742,17 +4913,39 @@
       },
       {
         "from": "SOT331",
+        "to": "INT6300"
+      },
+      {
+        "from": "SOT331",
         "to": "SOT315"
       }
     ],
-    "program_credits": 3.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "CoreCourse",
+    "recommended_semester": "6",
+    "open_semester_type": 2,
+    "curriculum": [
+      {
+        "scope": "required_specialization",
+        "target": "CNPM"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "SOT381",
     "name": "Tin học đại cương A (LT+TH)",
     "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [
@@ -3761,9 +4954,25 @@
       "SOT347"
     ],
     "prerequisite_chain": [],
-    "program_credits": 3.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "CoreCourse",
+    "recommended_semester": "1",
+    "open_semester_type": 12,
+    "curriculum": [
+      {
+        "scope": "required_major",
+        "target": "CNTT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
   },
   {
     "code": "SOT383",
@@ -3894,61 +5103,151 @@
     "code": "SSH313",
     "name": "Pháp luật đại cương",
     "credits": 2.0,
+    "program_credits": 2.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
     "prerequisite_chain": [],
-    "program_credits": 2.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "CoreCourse",
+    "recommended_semester": "1",
+    "open_semester_type": 12,
+    "curriculum": [
+      {
+        "scope": "required_major",
+        "target": "CNTT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "KhoaHocXHNV",
+      "name": "Khoa học xã hội và nhân văn",
+      "parent_name": "Khoa Khoa học Xã hội và Nhân văn",
+      "parent_id": "KhoaKHXHNV",
+      "path": "Khoa học xã hội và nhân văn - Khoa Khoa học Xã hội và Nhân văn"
+    },
+    "archived": false
   },
   {
     "code": "SSH378",
     "name": "Tư duy phản biện",
     "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
     "prerequisite_chain": [],
-    "program_credits": 3.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "CoreCourse",
+    "recommended_semester": "2",
+    "open_semester_type": 12,
+    "curriculum": [
+      {
+        "scope": "required_major",
+        "target": "CNTT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "BoMonKHXHNV",
+      "name": "Bộ môn Khoa học xã hội và nhân văn",
+      "parent_name": "Khoa Khoa học Xã hội và Nhân văn",
+      "parent_id": "KhoaKHXHNV",
+      "path": "Bộ môn Khoa học xã hội và nhân văn - Khoa Khoa học Xã hội và Nhân văn"
+    },
+    "archived": false
   },
   {
     "code": "SSH379",
     "name": "Ngôn ngữ học thuật",
     "credits": 2.0,
+    "program_credits": 2.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
     "prerequisite_chain": [],
-    "program_credits": 2.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "CoreCourse",
+    "recommended_semester": "3",
+    "open_semester_type": 12,
+    "curriculum": [
+      {
+        "scope": "required_major",
+        "target": "CNTT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "BoMonKHXHNV",
+      "name": "Bộ môn Khoa học xã hội và nhân văn",
+      "parent_name": "Khoa Khoa học Xã hội và Nhân văn",
+      "parent_id": "KhoaKHXHNV",
+      "path": "Bộ môn Khoa học xã hội và nhân văn - Khoa Khoa học Xã hội và Nhân văn"
+    },
+    "archived": false
   },
   {
     "code": "SSH380",
     "name": "Văn hóa Việt Nam",
     "credits": 2.0,
+    "program_credits": 2.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
     "prerequisite_chain": [],
-    "program_credits": 2.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "ElectiveCourse",
+    "recommended_semester": "3",
+    "open_semester_type": 12,
+    "curriculum": [
+      {
+        "scope": "elective_major",
+        "target": "CNTT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "BoMonKHXHNV",
+      "name": "Bộ môn Khoa học xã hội và nhân văn",
+      "parent_name": "Khoa Khoa học Xã hội và Nhân văn",
+      "parent_id": "KhoaKHXHNV",
+      "path": "Bộ môn Khoa học xã hội và nhân văn - Khoa Khoa học Xã hội và Nhân văn"
+    },
+    "archived": false
   },
   {
     "code": "SSH381",
     "name": "Thường thức mỹ thuật",
     "credits": 2.0,
+    "program_credits": 2.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
     "prerequisite_chain": [],
-    "program_credits": 2.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "ElectiveCourse",
+    "recommended_semester": "3",
+    "open_semester_type": 12,
+    "curriculum": [
+      {
+        "scope": "elective_major",
+        "target": "CNTT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "BoMonKHXHNV",
+      "name": "Bộ môn Khoa học xã hội và nhân văn",
+      "parent_name": "Khoa Khoa học Xã hội và Nhân văn",
+      "parent_id": "KhoaKHXHNV",
+      "path": "Bộ môn Khoa học xã hội và nhân văn - Khoa Khoa học Xã hội và Nhân văn"
+    },
+    "archived": false
   },
   {
     "code": "SSH383",
@@ -3967,11 +5266,11 @@
     "name_en": "STARTUP & INNOVATION",
     "level": "Đại học",
     "unit": {
-      "id": "BoMonKHXHNV",
-      "name": "Bộ môn Khoa học xã hội và nhân văn",
-      "parent_name": "Khoa Khoa học Xã hội và Nhân văn",
-      "parent_id": "KhoaKHXHNV",
-      "path": "Bộ môn Khoa học xã hội và nhân văn - Khoa Khoa học Xã hội và Nhân văn"
+      "id": "TrungTamDMST",
+      "name": "Trung tâm Đổi mới sáng tạo",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Trung tâm Đổi mới sáng tạo"
     },
     "archived": false
   },
@@ -4029,12 +5328,34 @@
     "code": "TRE312",
     "name": "Thương mại điện tử (CNTT)",
     "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [],
     "corequisites": [],
     "required_by": [],
     "prerequisite_chain": [],
-    "program_credits": 3.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "ElectiveCourse",
+    "recommended_semester": "7",
+    "open_semester_type": 1,
+    "curriculum": [
+      {
+        "scope": "elective_specialization",
+        "target": "CNPM"
+      },
+      {
+        "scope": "elective_specialization",
+        "target": "HTTT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": {
+      "id": "KhoaKinhTe",
+      "name": "Khoa Kinh tế",
+      "parent_name": "Trường Kinh tế và Kinh doanh",
+      "parent_id": "TruongKTKD",
+      "path": "Khoa Kinh tế - Trường Kinh tế và Kinh doanh"
+    },
+    "archived": false
   }
 ]
