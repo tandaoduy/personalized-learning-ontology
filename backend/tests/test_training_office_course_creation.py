@@ -58,7 +58,7 @@ def test_units_are_seeded_idempotently_and_form_a_two_level_tree(tmp_path):
     assert service.ensure_units("tester") == 0
     options = service.unit_options()
     top = {row["name"]: row for row in options["top"]}
-    assert len(options["top"]) == 9 and "Trường Kỹ thuật và Công nghệ" in top and "Khoa Công nghệ Thông tin" in top
+    assert len(options["top"]) == 10 and "Trường Kỹ thuật và Công nghệ" in top and "Khoa Công nghệ Thông tin" in top
     assert top["Khoa Công nghệ Thông tin"]["has_children"] is False
     school = top["Trường Kỹ thuật và Công nghệ"]
     names = {row["name"] for row in options["children"][school["id"]]}
@@ -129,7 +129,7 @@ def test_create_course_route_requires_level_and_unit_and_saves_metadata(tmp_path
     data = ok.get_json()["data"]
     assert data["unit"]["path"] == "Bộ môn Toán - Trường Kỹ thuật và Công nghệ" and data["prerequisites"] == ["EXIST101"]
     options = client.get("/api/training-office/course-form-options").get_json()["data"]
-    assert options["levels"] == ["Đại học", "Sau đại học"] and len(options["units"]["top"]) == 9
+    assert options["levels"] == ["Đại học", "Sau đại học"] and len(options["units"]["top"]) == 10
     advisor = app.test_client()
     with advisor.session_transaction() as sess:
         sess["role"], sess["username"] = "advisor", "cv"

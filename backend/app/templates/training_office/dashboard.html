@@ -490,9 +490,8 @@
 
       <div style="display:grid;gap:14px;">
         <div>
-          <label style="font-size:0.78rem;font-weight:700;color:#334155;text-transform:uppercase;letter-spacing:0.04em;display:block;margin-bottom:6px;">Mã chương trình (Duy nhất)</label>
-          <input class="to-select-course" type="text" name="program_id" required maxlength="64" pattern="[A-Za-z0-9_-]{2,64}" placeholder="Ví dụ: CNTT_2026, KHMT_2026" autocomplete="off">
-          <small style="color:#94a3b8;font-size:0.74rem;margin-top:4px;display:block;">Viết liền không dấu, có thể dùng dấu gạch dưới (VD: IT_TrainingProgram)</small>
+          <label style="font-size:0.78rem;font-weight:700;color:#334155;text-transform:uppercase;letter-spacing:0.04em;display:block;margin-bottom:6px;">Mã chương trình đào tạo <span style="color:#dc2626;">*</span></label>
+          <input class="to-select-course" type="text" name="program_id" required maxlength="64" pattern="[A-Za-z0-9_]{2,64}" oninput="if(!event.isComposing){var v=this.value.replace(/[^A-Za-z0-9_]/g,'');if(v!==this.value)this.value=v}" placeholder="Ví dụ: CNTT_2026, KHMT_2026" autocomplete="off">
         </div>
 
         <div>

@@ -198,6 +198,25 @@ def create_app():
         return redirect(url_for("advisor_role.students"))
 
     @app.before_request
+    def reject_sql_input():
+        """Từ chối mọi yêu cầu ghi có chứa mã SQL trong JSON, form hoặc query string."""
+        from backend.app.services.input_guard import find_sql_injection
+        if request.path.startswith("/static"):
+            return None
+        payloads = [request.args.to_dict(flat=False)]
+        if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
+            payloads.append(request.get_json(silent=True))
+            payloads.append(request.form.to_dict(flat=False))
+        for payload in payloads:
+            field = find_sql_injection(payload) if payload else None
+            if field:
+                message = f"Trường \"{field}\" chứa nội dung không hợp lệ (giống mã SQL)."
+                if request.path.startswith("/api/") or request.is_json:
+                    return jsonify({"success": False, "error": message}), 400
+                abort(400, description=message)
+        return None
+
+    @app.before_request
     def enforce_role_access():
         """Chặn truy cập trực tiếp vào khu vực theo vai trò."""
         path = request.path.rstrip("/") or "/"

@@ -42,3 +42,28 @@
 .btn-outline i {
     color: currentColor;
 }
+
+/* Ẩn thanh cuộn trong mọi modal/dialog (vẫn cuộn được bằng chuột/touch) */
+[class*="modal"],
+[class*="modal"] *,
+[id*="Modal"],
+[id*="Modal"] *,
+[id*="modal"],
+[id*="modal"] *,
+dialog,
+dialog * {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+[class*="modal"]::-webkit-scrollbar,
+[class*="modal"] *::-webkit-scrollbar,
+[id*="Modal"]::-webkit-scrollbar,
+[id*="Modal"] *::-webkit-scrollbar,
+[id*="modal"]::-webkit-scrollbar,
+[id*="modal"] *::-webkit-scrollbar,
+dialog::-webkit-scrollbar,
+dialog *::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+}

@@ -37,6 +37,7 @@ UNITS = [
     ("TruongThuySan", "Trường Thủy sản và Khoa học sự sống", "School", None),
     ("TruongKTCN", "Trường Kỹ thuật và Công nghệ", "School", None),
     ("TruongKTKD", "Trường Kinh tế và Kinh doanh", "School", None),
+    ("TrungTamDMST", "Trung tâm Đổi mới sáng tạo", "Center", None),
     ("BoMonToan", "Bộ môn Toán", "Department", "TruongKTCN"),
     ("BoMonVatLy", "Bộ môn Vật lý", "Department", "TruongKTCN"),
     ("KhoaCoKhi", "Khoa Cơ khí", "Faculty", "TruongKTCN"),

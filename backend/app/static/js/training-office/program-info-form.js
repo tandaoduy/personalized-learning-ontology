@@ -50,7 +50,7 @@
     <label class="pif-field${wide ? ' pif-field--wide' : ''}" data-pif-field="${key}" ${hidden ? 'hidden' : ''}>
       <span class="pif-label">${esc(LABELS[key])}${required ? ' <b class="pif-req">*</b>' : ''}</span>
       ${control}
-      ${HINTS[key] ? `<small class="pif-hint">${esc(HINTS[key])}</small>` : ''}
+      ${HINTS[key] && key !== 'duration_years' ? `<small class="pif-hint">${esc(HINTS[key])}</small>` : ''}
       <small class="pif-err" data-pif-err="${key}" role="alert"></small>
     </label>`;
   const select = (name, items, value, placeholder) => `<select class="to-select-course" name="${name}">
@@ -141,7 +141,17 @@
       container.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' && e.target.matches('[data-pif-new-spec-name], [data-pif-new-spec-id]')) { e.preventDefault(); addSpec(container); }
       });
+      // Bộ gõ tiếng Việt xong một chữ thì chạy lại bộ lọc bên dưới.
+      container.addEventListener('compositionend', (e) => e.target.dispatchEvent(new Event('input', { bubbles: true })));
       container.addEventListener('input', (e) => {
+        // Mã số ngành: chỉ số; các trường tên: chỉ chữ cái (có dấu) và khoảng trắng.
+        if (e.isComposing) return;   // đang gõ dấu tiếng Việt: chờ bộ gõ xong, tránh làm hỏng chữ đang gõ
+        // Chỉ ghi lại value khi thật sự có ký tự bị loại: ghi đè mỗi lần gõ làm bộ gõ (Unikey/EVKey) mất chữ.
+        const strip = (re) => { const v = e.target.value.replace(re, ''); if (v !== e.target.value) e.target.value = v; };
+        if (e.target.name === 'major_code') strip(/\D/g);
+        else if (['name', 'name_en'].includes(e.target.name)) strip(/[^\p{L}\p{M}\s()\-_]/gu);
+        else if (['degree_name', 'degree_name_en', 'new_major_name'].includes(e.target.name)
+          || e.target.matches('[data-pif-new-spec-name]')) strip(/[^\p{L}\p{M}\s]/gu);
         if (e.target.name === 'new_major_name' && !el('new_major_id').dataset.touched) {
           el('new_major_id').value = initials(e.target.value); setError(container, 'new_major_id', '');
         }

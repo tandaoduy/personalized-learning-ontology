@@ -585,10 +585,10 @@ body:has(.grade-change-modal-backdrop[style*="display: flex"]) {
     .app-navbar__account {
         display: flex !important;
         width: 100%;
-        justify-content: center;
+        justify-content: flex-end;
         visibility: visible;
         opacity: 1;
-        margin-left: 0;
+        margin-left: auto;
     }
 
     .app-navbar__user-btn {

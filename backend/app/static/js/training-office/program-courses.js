@@ -378,7 +378,8 @@
     });
     const head = Array.from({ length: n }, (_, i) => `<th class="pc-t-sem">${i + 1}</th>`).join('');
     return `<div class="pc-t-wrap"><table class="pc-t" data-pagination="off">
-      <thead><tr><th>TT</th><th>Mã HP</th><th>Tên học phần</th><th>Số TC</th><th>HP tiên quyết</th><th>HP song hành</th>${head}${editor.readonly ? '' : '<th></th>'}</tr></thead>
+      <thead><tr class="pc-t-h1"><th rowspan="2">TT</th><th rowspan="2">Mã HP</th><th rowspan="2">Tên học phần</th><th rowspan="2">Số tín chỉ</th><th rowspan="2">HP tiên quyết</th><th rowspan="2">HP song hành</th><th colspan="${n}">Phân bố từng học kỳ</th>${editor.readonly ? '' : '<th rowspan="2"></th>'}</tr>
+        <tr class="pc-t-h2">${head}</tr></thead>
       <tbody>${body}</tbody></table></div>
       <small class="pc-muted">${editor.readonly ? '' : 'Bấm ⚙ để đổi khối, loại, học kỳ, tiên quyết/song hành hoặc bỏ học phần.'}
         Số ở cột tiên quyết/song hành là TT của học phần trong bảng; dấu * là quy định riêng của CTĐT này.</small>`;

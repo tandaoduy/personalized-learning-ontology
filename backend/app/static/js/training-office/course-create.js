@@ -44,8 +44,9 @@
       window.UIComponents.showAlert(NAME_RULE + '.', { type: 'warning' });
     }
   }
-  document.addEventListener('input', cleanName, true);
-  document.addEventListener('compositionend', cleanName, true);
+  // Chỉ làm sạch khi rời ô: bộ gõ (Unikey/EVKey) sửa chữ vừa gõ bằng cách xóa rồi chèn lại, ghi đè value giữa chừng làm mất chữ.
+  document.addEventListener('focusout', cleanName, true);
+  document.addEventListener('change', cleanName, true);
 
   async function request(body) {
     const response = await fetch('/api/training-office/courses', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -83,18 +84,12 @@
     const body = document.createElement('div');
     body.className = 'toh-formgrid';
     body.innerHTML = `
-      <label class="toh-field"><span>Tên tiếng Việt ${REQ}</span><input name="name" data-course-name maxlength="200" autocomplete="off"></label>
-      <label class="toh-field"><span>Tên tiếng Anh</span><input name="name_en" data-course-name maxlength="200" autocomplete="off"></label>
       <div class="toh-row2">
         <label class="toh-field"><span>Mã học phần ${REQ}</span><input name="course_code" class="toh-codeinput" maxlength="64" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
         <label class="toh-field"><span>Số tín chỉ ${REQ}</span><input name="credits" type="number" min="0" max="10" step="1" inputmode="numeric" data-int-only></label>
       </div>
-      <fieldset class="tcf-radio">
-        <legend>Điểm trung bình tích lũy</legend>
-        <label><input type="radio" name="excluded_from_accumulation" value="false" checked> Có tính</label>
-        <label><input type="radio" name="excluded_from_accumulation" value="true"> Không tính</label>
-        <small>Nếu chọn "Không tính": học phần vẫn giữ số tín chỉ, nhưng không cộng vào tín chỉ tích lũy, điểm trung bình học kỳ và điểm trung bình tích lũy.</small>
-      </fieldset>
+      <label class="toh-field"><span>Tên học phần (tiếng Việt) ${REQ}</span><input name="name" data-course-name maxlength="200" autocomplete="off"></label>
+      <label class="toh-field"><span>Tên học phần (tiếng Anh) ${REQ}</span><input name="name_en" data-course-name maxlength="200" autocomplete="off"></label>
       <label class="toh-field"><span>Đào tạo trình độ ${REQ}</span><select name="level">
         <option value="">Chọn trình độ</option>${levels.map((l) => `<option value="${esc(l)}">${esc(l)}</option>`).join('')}</select></label>
       <div class="toh-field"><span>Đơn vị quản lý học phần ${REQ}</span>
@@ -108,6 +103,15 @@
     const coreq = multiPicker('corequisites', 'Học phần song hành', 'Chọn học phần song hành...', () => prereq.picked);
     body.insertBefore(prereq.wrap, body.querySelector('[data-err]'));
     body.insertBefore(coreq.wrap, body.querySelector('[data-err]'));
+    // Mục "Điểm trung bình tích lũy" đặt dưới cùng, ngay trước vùng báo lỗi.
+    body.querySelector('[data-err]').insertAdjacentHTML('beforebegin', `
+      <fieldset class="tcf-radio">
+        <legend>Điểm trung bình tích lũy</legend>
+        <label><input type="radio" name="excluded_from_accumulation" value="false" checked> Có tính</label>
+        <label><input type="radio" name="excluded_from_accumulation" value="true"> Không tính</label>
+        <small>Nếu chọn "Không tính": học phần vẫn giữ số tín chỉ, nhưng không cộng vào tín chỉ tích lũy, điểm trung bình học kỳ và điểm trung bình tích lũy.</small>
+      </fieldset>
+    `);
     prereq.refresh(); coreq.refresh();
     body.addEventListener('picked', () => { prereq.refresh(); coreq.refresh(); });
 
@@ -167,7 +171,7 @@
         }
       } },
     ] });
-    field('name').focus();
+    field('course_code').focus();
   }
 
   // Chặn modal cũ của dashboard.js (chạy ở pha capture, trước khi tới nút).

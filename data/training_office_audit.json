@@ -15137,5 +15137,1232 @@
         "Curriculum_IT"
       ]
     }
+  },
+  {
+    "at": "2026-12-18T02:58:16.563883+00:00",
+    "actor": "phongdaotao",
+    "action": "program_created",
+    "before_hash": "sha256:7624bbebb5a2954f2669a8fb036a80bae82bcf08431c7c28f306435207e3ab22",
+    "after_hash": "sha256:96f85cefebf58afd2aba35724e558fcf7853fd7633dc23aaff8db8021f7e9744",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T025816Z_7624bbebb5a2954f2669a8fb036a80bae82bcf08431c7c28f306435207e3ab22.rdf",
+    "payload": {
+      "name": "Khoa học máy tính",
+      "unit_id": "KhoaCNTT",
+      "major_id": "KHMT",
+      "name_en": "Computer Science",
+      "major_code": "7480101",
+      "level": "Đại học",
+      "study_mode": "Chính quy",
+      "duration_years": 4,
+      "language": "Tiếng Việt",
+      "degree_name": "Cử nhân Khoa học máy tính",
+      "degree_name_en": "Bachelor of Computer Science",
+      "last_updated": "2026-05",
+      "specializations": [
+        "TTNT",
+        "KHDL"
+      ],
+      "new_specializations": [],
+      "program_id": "KHMT_2026",
+      "course_count": 0,
+      "total_credits": 0.0,
+      "required_credits": 0.0,
+      "elective_credits": 0.0,
+      "common_credits": 0.0,
+      "totals_by_specialization": {},
+      "sections": [],
+      "courses": []
+    }
+  },
+  {
+    "at": "2026-12-18T03:01:23.820591+00:00",
+    "actor": "phongdaotao",
+    "action": "program_courses_updated",
+    "before_hash": "sha256:96f85cefebf58afd2aba35724e558fcf7853fd7633dc23aaff8db8021f7e9744",
+    "after_hash": "sha256:80e56394c746dfe417051297d757f505320bae64f10e685034784058e379612a",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T030123Z_96f85cefebf58afd2aba35724e558fcf7853fd7633dc23aaff8db8021f7e9744.rdf",
+    "payload": {
+      "program_id": "KHMT_2026",
+      "course_count": 5,
+      "total_credits": 11.0,
+      "required_credits": 11.0,
+      "elective_credits": 0.0,
+      "common_credits": 11.0,
+      "totals_by_specialization": {},
+      "sections": [
+        {
+          "section_id": "I_1",
+          "block": "I.1",
+          "block_name": "Xã hội, Nhân văn và Nghệ thuật",
+          "part": "I",
+          "specialization": null,
+          "specialization_name": null,
+          "counts_toward_total": true,
+          "label": "I.1 Xã hội, Nhân văn và Nghệ thuật",
+          "required_credits": 11.0,
+          "elective_required": null,
+          "elective_unit": null,
+          "elective_option_credits": 0,
+          "elective_option_count": 0,
+          "start_semester": null,
+          "required_courses": [
+            "POL307",
+            "POL308",
+            "POL309",
+            "POL310",
+            "POL333"
+          ],
+          "elective_courses": []
+        }
+      ],
+      "courses": [
+        {
+          "course_code": "POL307",
+          "semester": 1,
+          "kind": "required",
+          "block": "I.1",
+          "specialization": null,
+          "credits": 3.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "POL309",
+          "semester": 2,
+          "kind": "required",
+          "block": "I.1",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "POL308",
+          "semester": 3,
+          "kind": "required",
+          "block": "I.1",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "custom",
+          "prerequisites": [
+            "POL307"
+          ],
+          "corequisite_mode": "none",
+          "corequisites": []
+        },
+        {
+          "course_code": "POL333",
+          "semester": 4,
+          "kind": "required",
+          "block": "I.1",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "POL310",
+          "semester": 5,
+          "kind": "required",
+          "block": "I.1",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        }
+      ]
+    }
+  },
+  {
+    "at": "2026-12-18T03:01:55.328187+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:80e56394c746dfe417051297d757f505320bae64f10e685034784058e379612a",
+    "after_hash": "sha256:fb204372d496f4008fe7e43360ac048cd2d8eaed51587b3051b7ec1c5bc9b292",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T030155Z_80e56394c746dfe417051297d757f505320bae64f10e685034784058e379612a.rdf",
+    "payload": {
+      "course_code": "POL308",
+      "name": "Chủ nghĩa xã hội khoa học",
+      "credits": 2.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [
+        "POL307"
+      ],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T03:07:32.962695+00:00",
+    "actor": "phongdaotao",
+    "action": "course_created",
+    "before_hash": "sha256:fb204372d496f4008fe7e43360ac048cd2d8eaed51587b3051b7ec1c5bc9b292",
+    "after_hash": "sha256:778dd1fa610cc9653ffc9e2e69d14d922520c5d5ca956c7970b42aaabde11e6e",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T030732Z_fb204372d496f4008fe7e43360ac048cd2d8eaed51587b3051b7ec1c5bc9b292.rdf",
+    "payload": {
+      "course_code": "SSH6000",
+      "name": "Tư duy phản biện",
+      "name_en": "Critical thinking",
+      "credits": 2.0,
+      "level": "Đại học",
+      "unit_id": "BoMonKHXHNV",
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T03:10:11.332639+00:00",
+    "actor": "phongdaotao",
+    "action": "course_created",
+    "before_hash": "sha256:778dd1fa610cc9653ffc9e2e69d14d922520c5d5ca956c7970b42aaabde11e6e",
+    "after_hash": "sha256:a03bfda9f61ae95e7defb05a6c760f8a6e3189a723f482c5feec582b2c879e3f",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T031010Z_778dd1fa610cc9653ffc9e2e69d14d922520c5d5ca956c7970b42aaabde11e6e.rdf",
+    "payload": {
+      "course_code": "ENL6010",
+      "name": "Tiếng anh giao tiếp 1",
+      "name_en": "",
+      "credits": 3.0,
+      "level": "Đại học",
+      "unit_id": "KhoaNgoaiNgu",
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T03:17:50.909420+00:00",
+    "actor": "phongdaotao",
+    "action": "program_courses_updated",
+    "before_hash": "sha256:a03bfda9f61ae95e7defb05a6c760f8a6e3189a723f482c5feec582b2c879e3f",
+    "after_hash": "sha256:a42a4fcb04245be1e2aaf93a4c3d20ea74f1d0131ac8d52c34275a99a41bf427",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T031750Z_a03bfda9f61ae95e7defb05a6c760f8a6e3189a723f482c5feec582b2c879e3f.rdf",
+    "payload": {
+      "program_id": "KHMT_2026",
+      "course_count": 6,
+      "total_credits": 13.0,
+      "required_credits": 13.0,
+      "elective_credits": 0.0,
+      "common_credits": 13.0,
+      "totals_by_specialization": {},
+      "sections": [
+        {
+          "section_id": "I_1",
+          "block": "I.1",
+          "block_name": "Xã hội, Nhân văn và Nghệ thuật",
+          "part": "I",
+          "specialization": null,
+          "specialization_name": null,
+          "counts_toward_total": true,
+          "label": "I.1 Xã hội, Nhân văn và Nghệ thuật",
+          "required_credits": 13.0,
+          "elective_required": null,
+          "elective_unit": null,
+          "elective_option_credits": 0,
+          "elective_option_count": 0,
+          "start_semester": null,
+          "required_courses": [
+            "POL307",
+            "POL308",
+            "POL309",
+            "POL310",
+            "POL333",
+            "SSH313"
+          ],
+          "elective_courses": []
+        }
+      ],
+      "courses": [
+        {
+          "course_code": "POL307",
+          "semester": 1,
+          "kind": "required",
+          "block": "I.1",
+          "specialization": null,
+          "credits": 3.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "POL309",
+          "semester": 2,
+          "kind": "required",
+          "block": "I.1",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "POL308",
+          "semester": 3,
+          "kind": "required",
+          "block": "I.1",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "POL333",
+          "semester": 4,
+          "kind": "required",
+          "block": "I.1",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "POL310",
+          "semester": 5,
+          "kind": "required",
+          "block": "I.1",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "SSH313",
+          "semester": 6,
+          "kind": "required",
+          "block": "I.1",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        }
+      ]
+    }
+  },
+  {
+    "at": "2026-12-18T04:04:44.696090+00:00",
+    "actor": "phongdaotao",
+    "action": "course_created",
+    "before_hash": "sha256:a42a4fcb04245be1e2aaf93a4c3d20ea74f1d0131ac8d52c34275a99a41bf427",
+    "after_hash": "sha256:5964e42cae51aaff1c64fb3b0d4fefb2c6d34cc77597c022dc4fedfed1ecf971",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T040444Z_a42a4fcb04245be1e2aaf93a4c3d20ea74f1d0131ac8d52c34275a99a41bf427.rdf",
+    "payload": {
+      "course_code": "ENL6025",
+      "name": "Tiếng Anh sơ cấp",
+      "name_en": "",
+      "credits": 3.0,
+      "level": "Đại học",
+      "unit_id": "KhoaNgoaiNgu",
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T04:07:35.838306+00:00",
+    "actor": "phongdaotao",
+    "action": "course_created",
+    "before_hash": "sha256:5964e42cae51aaff1c64fb3b0d4fefb2c6d34cc77597c022dc4fedfed1ecf971",
+    "after_hash": "sha256:7cb34f41350749ddbfb4bbc5b41f7a1b24be13b5ac7e9e86c9aa8eccd54ef627",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T040735Z_5964e42cae51aaff1c64fb3b0d4fefb2c6d34cc77597c022dc4fedfed1ecf971.rdf",
+    "payload": {
+      "course_code": "ENL6031",
+      "name": "Tiếng Anh tiền trung cấp",
+      "name_en": "",
+      "credits": 3.0,
+      "level": "Đại học",
+      "unit_id": "KhoaNgoaiNgu",
+      "excluded_from_accumulation": false,
+      "prerequisites": [
+        "ENL6025"
+      ],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T04:08:26.524069+00:00",
+    "actor": "phongdaotao",
+    "action": "course_created",
+    "before_hash": "sha256:7cb34f41350749ddbfb4bbc5b41f7a1b24be13b5ac7e9e86c9aa8eccd54ef627",
+    "after_hash": "sha256:92aac205be75dbadb62de19546aab0cad1a5a653aeb36aa0c6f9d8c397291453",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T040826Z_7cb34f41350749ddbfb4bbc5b41f7a1b24be13b5ac7e9e86c9aa8eccd54ef627.rdf",
+    "payload": {
+      "course_code": "ENL6013",
+      "name": "Tiếng Anh học thuật 1",
+      "name_en": "",
+      "credits": 3.0,
+      "level": "Đại học",
+      "unit_id": "KhoaNgoaiNgu",
+      "excluded_from_accumulation": false,
+      "prerequisites": [
+        "ENL6010"
+      ],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T04:09:21.449791+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:92aac205be75dbadb62de19546aab0cad1a5a653aeb36aa0c6f9d8c397291453",
+    "after_hash": "sha256:11a6273c0193daa80f3ca61c3529197b557d77a0e48bf5f0d7a670f7a80ceb05",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T040921Z_92aac205be75dbadb62de19546aab0cad1a5a653aeb36aa0c6f9d8c397291453.rdf",
+    "payload": {
+      "course_code": "ENL6010",
+      "name": "Tiếng anh giao tiếp 1",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [
+        "ENL6031"
+      ],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T04:38:42.743946+00:00",
+    "actor": "phongdaotao",
+    "action": "course_created",
+    "before_hash": "sha256:11a6273c0193daa80f3ca61c3529197b557d77a0e48bf5f0d7a670f7a80ceb05",
+    "after_hash": "sha256:5b0d852cccb9652e7ce67263f006ca05427f04932a1e0dd267dc1bb32ebe5f15",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T043842Z_11a6273c0193daa80f3ca61c3529197b557d77a0e48bf5f0d7a670f7a80ceb05.rdf",
+    "payload": {
+      "course_code": "MAT6000",
+      "name": "Toán ứng dụng 1",
+      "name_en": "",
+      "credits": 3.0,
+      "level": "Đại học",
+      "unit_id": "BoMonToan",
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T04:39:37.949409+00:00",
+    "actor": "phongdaotao",
+    "action": "course_created",
+    "before_hash": "sha256:5b0d852cccb9652e7ce67263f006ca05427f04932a1e0dd267dc1bb32ebe5f15",
+    "after_hash": "sha256:ae5627c1004f14b61385b74871a37e3fd08064b455d9bc25f19b3da7ec293d7e",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T043937Z_5b0d852cccb9652e7ce67263f006ca05427f04932a1e0dd267dc1bb32ebe5f15.rdf",
+    "payload": {
+      "course_code": "MAT6001",
+      "name": "Toán ứng dụng 2",
+      "name_en": "",
+      "credits": 2.0,
+      "level": "Đại học",
+      "unit_id": "BoMonToan",
+      "excluded_from_accumulation": false,
+      "prerequisites": [
+        "MAT6000"
+      ],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T04:40:25.730533+00:00",
+    "actor": "phongdaotao",
+    "action": "course_created",
+    "before_hash": "sha256:ae5627c1004f14b61385b74871a37e3fd08064b455d9bc25f19b3da7ec293d7e",
+    "after_hash": "sha256:380ac0b65b0442423fcbac9c95d46b258e839afd6008275216b9cbb578c1de79",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T044025Z_ae5627c1004f14b61385b74871a37e3fd08064b455d9bc25f19b3da7ec293d7e.rdf",
+    "payload": {
+      "course_code": "MAT6004",
+      "name": "Xác suất - Thống kê",
+      "name_en": "",
+      "credits": 2.0,
+      "level": "Đại học",
+      "unit_id": "BoMonToan",
+      "excluded_from_accumulation": false,
+      "prerequisites": [
+        "MAT6000"
+      ],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T04:41:06.244879+00:00",
+    "actor": "phongdaotao",
+    "action": "course_created",
+    "before_hash": "sha256:380ac0b65b0442423fcbac9c95d46b258e839afd6008275216b9cbb578c1de79",
+    "after_hash": "sha256:c010b46b831e3bffb92fe2f5ff6db83d0ec467108bf62c9d4207f9a7030b8ddf",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T044105Z_380ac0b65b0442423fcbac9c95d46b258e839afd6008275216b9cbb578c1de79.rdf",
+    "payload": {
+      "course_code": "CHE6003",
+      "name": "Hóa học ứng dụng B",
+      "name_en": "",
+      "credits": 2.0,
+      "level": "Đại học",
+      "unit_id": "KhoaKTHoaHocMoiTruong",
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T04:41:40.830864+00:00",
+    "actor": "phongdaotao",
+    "action": "course_created",
+    "before_hash": "sha256:c010b46b831e3bffb92fe2f5ff6db83d0ec467108bf62c9d4207f9a7030b8ddf",
+    "after_hash": "sha256:f1600d6b77116020ad66209bfc7c0f06fed731f0e10bc23c3f65eb36a03b8048",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T044140Z_c010b46b831e3bffb92fe2f5ff6db83d0ec467108bf62c9d4207f9a7030b8ddf.rdf",
+    "payload": {
+      "course_code": "PHY6000",
+      "name": "Vật lý ứng dụng 1",
+      "name_en": "",
+      "credits": 3.0,
+      "level": "Đại học",
+      "unit_id": "BoMonVatLy",
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T04:42:09.829546+00:00",
+    "actor": "phongdaotao",
+    "action": "course_created",
+    "before_hash": "sha256:f1600d6b77116020ad66209bfc7c0f06fed731f0e10bc23c3f65eb36a03b8048",
+    "after_hash": "sha256:c25ba7667997e3b3ba97e19c725549bf44c87050e74d8e077d4f82b82c9f72bb",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T044209Z_f1600d6b77116020ad66209bfc7c0f06fed731f0e10bc23c3f65eb36a03b8048.rdf",
+    "payload": {
+      "course_code": "INT6001",
+      "name": "Kỹ năng số",
+      "name_en": "",
+      "credits": 2.0,
+      "level": "Đại học",
+      "unit_id": "KhoaCNTT",
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T04:43:41.972434+00:00",
+    "actor": "phongdaotao",
+    "action": "course_created",
+    "before_hash": "sha256:c25ba7667997e3b3ba97e19c725549bf44c87050e74d8e077d4f82b82c9f72bb",
+    "after_hash": "sha256:30017084b9dd4ff61b6f5902436b5f40350803b2e73529597837a2d3b6e5744a",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T044341Z_c25ba7667997e3b3ba97e19c725549bf44c87050e74d8e077d4f82b82c9f72bb.rdf",
+    "payload": {
+      "course_code": "ECS372",
+      "name": "Nhập môn Kinh tế học",
+      "name_en": "",
+      "credits": 2.0,
+      "level": "Đại học",
+      "unit_id": "KhoaKinhTe",
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T04:44:12.366495+00:00",
+    "actor": "phongdaotao",
+    "action": "course_created",
+    "before_hash": "sha256:30017084b9dd4ff61b6f5902436b5f40350803b2e73529597837a2d3b6e5744a",
+    "after_hash": "sha256:0362ab1e0c8957958f01e372ce9465dfff7a596aebfc8471bac051d3e2ca08f5",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T044412Z_30017084b9dd4ff61b6f5902436b5f40350803b2e73529597837a2d3b6e5744a.rdf",
+    "payload": {
+      "course_code": "DEE6000",
+      "name": "Phát triển bền vững",
+      "name_en": "",
+      "credits": 2.0,
+      "level": "Đại học",
+      "unit_id": "KhoaKinhTe",
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T04:44:54.049255+00:00",
+    "actor": "phongdaotao",
+    "action": "course_created",
+    "before_hash": "sha256:0362ab1e0c8957958f01e372ce9465dfff7a596aebfc8471bac051d3e2ca08f5",
+    "after_hash": "sha256:4cdcf792f1f192a0acbcfd115583934066df94ab72978ba5c0bf855a282f2823",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T044453Z_0362ab1e0c8957958f01e372ce9465dfff7a596aebfc8471bac051d3e2ca08f5.rdf",
+    "payload": {
+      "course_code": "PHY6001",
+      "name": "Vật lý ứng dụng 2",
+      "name_en": "",
+      "credits": 2.0,
+      "level": "Đại học",
+      "unit_id": "BoMonVatLy",
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T04:47:52.907607+00:00",
+    "actor": "system",
+    "action": "units_seeded",
+    "before_hash": "sha256:4cdcf792f1f192a0acbcfd115583934066df94ab72978ba5c0bf855a282f2823",
+    "after_hash": "sha256:4d463c6f37029d6e1afb3ac88edbe9dee2556b03b84652c71d179aebe46fb194",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T044752Z_4cdcf792f1f192a0acbcfd115583934066df94ab72978ba5c0bf855a282f2823.rdf",
+    "payload": {
+      "blocks": 1,
+      "units": 30
+    }
+  },
+  {
+    "at": "2026-12-18T04:50:19.920247+00:00",
+    "actor": "phongdaotao",
+    "action": "course_created",
+    "before_hash": "sha256:4d463c6f37029d6e1afb3ac88edbe9dee2556b03b84652c71d179aebe46fb194",
+    "after_hash": "sha256:05d7043f9ea841289f85ecb3080c70efb69609d04468145c9e92e5deab7ccaef",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T045019Z_4d463c6f37029d6e1afb3ac88edbe9dee2556b03b84652c71d179aebe46fb194.rdf",
+    "payload": {
+      "course_code": "SSH6003",
+      "name": "Đổi mới sáng tạo và khởi nghiệp",
+      "name_en": "",
+      "credits": 2.0,
+      "level": "Đại học",
+      "unit_id": "TrungTamDMST",
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T04:50:55.374582+00:00",
+    "actor": "phongdaotao",
+    "action": "course_created",
+    "before_hash": "sha256:05d7043f9ea841289f85ecb3080c70efb69609d04468145c9e92e5deab7ccaef",
+    "after_hash": "sha256:0c7923e4532a9736a0b130322936c0528551de7e83f967d1db1f4d4c67b35322",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T045055Z_05d7043f9ea841289f85ecb3080c70efb69609d04468145c9e92e5deab7ccaef.rdf",
+    "payload": {
+      "course_code": "PHE6000",
+      "name": "Giáo dục thể chất chung",
+      "name_en": "",
+      "credits": 1.0,
+      "level": "Đại học",
+      "unit_id": "TrungTamTDTT",
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T04:51:24.678681+00:00",
+    "actor": "phongdaotao",
+    "action": "course_created",
+    "before_hash": "sha256:0c7923e4532a9736a0b130322936c0528551de7e83f967d1db1f4d4c67b35322",
+    "after_hash": "sha256:f5d7ce37bdabb852ef624660e654229a775b55f33d416935663f761251925c0a",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T045124Z_0c7923e4532a9736a0b130322936c0528551de7e83f967d1db1f4d4c67b35322.rdf",
+    "payload": {
+      "course_code": "PHE6001",
+      "name": "Bơi lội 1",
+      "name_en": "",
+      "credits": 1.0,
+      "level": "Đại học",
+      "unit_id": "TrungTamTDTT",
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T04:54:38.826791+00:00",
+    "actor": "phongdaotao",
+    "action": "course_created",
+    "before_hash": "sha256:f5d7ce37bdabb852ef624660e654229a775b55f33d416935663f761251925c0a",
+    "after_hash": "sha256:bb18201f7241f8a07457482feb48538ca4ba3a307ff74b6b5dd24b5572daa6f7",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T045438Z_f5d7ce37bdabb852ef624660e654229a775b55f33d416935663f761251925c0a.rdf",
+    "payload": {
+      "course_code": "PHE6002",
+      "name": "Bơi lội 2",
+      "name_en": "",
+      "credits": 1.0,
+      "level": "Đại học",
+      "unit_id": "TrungTamTDTT",
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T04:54:56.649736+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:bb18201f7241f8a07457482feb48538ca4ba3a307ff74b6b5dd24b5572daa6f7",
+    "after_hash": "sha256:4117f8c09dffd71fbe87bdcb5173cb5fafd29ed9c8f15bffd21553c0029039d2",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T045456Z_bb18201f7241f8a07457482feb48538ca4ba3a307ff74b6b5dd24b5572daa6f7.rdf",
+    "payload": {
+      "course_code": "PHE6000",
+      "name": "Giáo dục thể chất chung",
+      "credits": 1.0,
+      "excluded_from_accumulation": true,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T04:55:15.197832+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:4117f8c09dffd71fbe87bdcb5173cb5fafd29ed9c8f15bffd21553c0029039d2",
+    "after_hash": "sha256:122fa5be180836bd428d257c03b4881cd070e3997e6d0b8a5c776399c574edb5",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T045514Z_4117f8c09dffd71fbe87bdcb5173cb5fafd29ed9c8f15bffd21553c0029039d2.rdf",
+    "payload": {
+      "course_code": "PHE6001",
+      "name": "Bơi lội 1",
+      "credits": 1.0,
+      "excluded_from_accumulation": true,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T04:55:27.365824+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:122fa5be180836bd428d257c03b4881cd070e3997e6d0b8a5c776399c574edb5",
+    "after_hash": "sha256:d0a245ae33e25a8bc534bf717858782ef6b7c41e8a06c7ca4bd9ee63f9628b7e",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T045527Z_122fa5be180836bd428d257c03b4881cd070e3997e6d0b8a5c776399c574edb5.rdf",
+    "payload": {
+      "course_code": "PHE6002",
+      "name": "Bơi lội 2",
+      "credits": 1.0,
+      "excluded_from_accumulation": true,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T04:56:05.125981+00:00",
+    "actor": "phongdaotao",
+    "action": "course_created",
+    "before_hash": "sha256:d0a245ae33e25a8bc534bf717858782ef6b7c41e8a06c7ca4bd9ee63f9628b7e",
+    "after_hash": "sha256:8c93aee963e0f1d997f4384b638faade211a6dbc1ba2a7bdd1fbcbf6922708d3",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T045604Z_d0a245ae33e25a8bc534bf717858782ef6b7c41e8a06c7ca4bd9ee63f9628b7e.rdf",
+    "payload": {
+      "course_code": "PHE6003",
+      "name": "Bóng đá 1",
+      "name_en": "",
+      "credits": 1.0,
+      "level": "Đại học",
+      "unit_id": "TrungTamTDTT",
+      "excluded_from_accumulation": true,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T04:56:30.300605+00:00",
+    "actor": "phongdaotao",
+    "action": "course_created",
+    "before_hash": "sha256:8c93aee963e0f1d997f4384b638faade211a6dbc1ba2a7bdd1fbcbf6922708d3",
+    "after_hash": "sha256:bd672d6f2794958bce4e5fac30dd1705bc689c1132f6d7d4ad9785f3f9b669a3",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T045629Z_8c93aee963e0f1d997f4384b638faade211a6dbc1ba2a7bdd1fbcbf6922708d3.rdf",
+    "payload": {
+      "course_code": "PHE6004",
+      "name": "Bóng đá 2",
+      "name_en": "",
+      "credits": 1.0,
+      "level": "Đại học",
+      "unit_id": "TrungTamTDTT",
+      "excluded_from_accumulation": true,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T04:57:03.474950+00:00",
+    "actor": "phongdaotao",
+    "action": "course_created",
+    "before_hash": "sha256:bd672d6f2794958bce4e5fac30dd1705bc689c1132f6d7d4ad9785f3f9b669a3",
+    "after_hash": "sha256:a91aa1fc078d56b04c4d16f77ffc28b58079ee2b9376bcc219d632830d94cc65",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T045703Z_bd672d6f2794958bce4e5fac30dd1705bc689c1132f6d7d4ad9785f3f9b669a3.rdf",
+    "payload": {
+      "course_code": "PHE6005",
+      "name": "Bóng chuyền 1",
+      "name_en": "",
+      "credits": 1.0,
+      "level": "Đại học",
+      "unit_id": "TrungTamTDTT",
+      "excluded_from_accumulation": true,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T04:57:31.794769+00:00",
+    "actor": "phongdaotao",
+    "action": "course_created",
+    "before_hash": "sha256:a91aa1fc078d56b04c4d16f77ffc28b58079ee2b9376bcc219d632830d94cc65",
+    "after_hash": "sha256:832abb76026e4f94e545994aeb0d1e9efa147d57138750581e7df2f987653605",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T045731Z_a91aa1fc078d56b04c4d16f77ffc28b58079ee2b9376bcc219d632830d94cc65.rdf",
+    "payload": {
+      "course_code": "PHE6006",
+      "name": "Bóng chuyền 2",
+      "name_en": "",
+      "credits": 1.0,
+      "level": "Đại học",
+      "unit_id": "TrungTamTDTT",
+      "excluded_from_accumulation": true,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T04:58:04.171302+00:00",
+    "actor": "phongdaotao",
+    "action": "course_created",
+    "before_hash": "sha256:832abb76026e4f94e545994aeb0d1e9efa147d57138750581e7df2f987653605",
+    "after_hash": "sha256:157e9ffbddd5ee1ef755ab7f278f08419a2e2f6eb5b44b44722953201cceed6f",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T045803Z_832abb76026e4f94e545994aeb0d1e9efa147d57138750581e7df2f987653605.rdf",
+    "payload": {
+      "course_code": "PHE6007",
+      "name": "Cầu lông 1",
+      "name_en": "",
+      "credits": 1.0,
+      "level": "Đại học",
+      "unit_id": "TrungTamTDTT",
+      "excluded_from_accumulation": true,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T04:58:43.715311+00:00",
+    "actor": "phongdaotao",
+    "action": "course_created",
+    "before_hash": "sha256:157e9ffbddd5ee1ef755ab7f278f08419a2e2f6eb5b44b44722953201cceed6f",
+    "after_hash": "sha256:becb0634bfea6ecc59f2fe9bbfebd46c5ab0e8e663750093062abc910e318589",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T045843Z_157e9ffbddd5ee1ef755ab7f278f08419a2e2f6eb5b44b44722953201cceed6f.rdf",
+    "payload": {
+      "course_code": "PHE6008",
+      "name": "Cầu lông 2",
+      "name_en": "",
+      "credits": 1.0,
+      "level": "Đại học",
+      "unit_id": "TrungTamTDTT",
+      "excluded_from_accumulation": true,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T04:59:10.834230+00:00",
+    "actor": "phongdaotao",
+    "action": "course_created",
+    "before_hash": "sha256:becb0634bfea6ecc59f2fe9bbfebd46c5ab0e8e663750093062abc910e318589",
+    "after_hash": "sha256:dad32daf64d78000f5db2f18c43714a8dab959f62dd926e609c6026242640ead",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T045910Z_becb0634bfea6ecc59f2fe9bbfebd46c5ab0e8e663750093062abc910e318589.rdf",
+    "payload": {
+      "course_code": "PHE6009",
+      "name": "Taekwondo 1",
+      "name_en": "",
+      "credits": 1.0,
+      "level": "Đại học",
+      "unit_id": "TrungTamTDTT",
+      "excluded_from_accumulation": true,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T04:59:35.399288+00:00",
+    "actor": "phongdaotao",
+    "action": "course_created",
+    "before_hash": "sha256:dad32daf64d78000f5db2f18c43714a8dab959f62dd926e609c6026242640ead",
+    "after_hash": "sha256:d6b1762e393f60b5c25549f6bbfa313b50e47054eefb6adabb21bf0d94d6231e",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T045935Z_dad32daf64d78000f5db2f18c43714a8dab959f62dd926e609c6026242640ead.rdf",
+    "payload": {
+      "course_code": "PHE6010",
+      "name": "Taekwondo 2",
+      "name_en": "",
+      "credits": 1.0,
+      "level": "Đại học",
+      "unit_id": "TrungTamTDTT",
+      "excluded_from_accumulation": true,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T05:00:07.900124+00:00",
+    "actor": "phongdaotao",
+    "action": "course_created",
+    "before_hash": "sha256:d6b1762e393f60b5c25549f6bbfa313b50e47054eefb6adabb21bf0d94d6231e",
+    "after_hash": "sha256:492955072754ff4ac3a8d554412e639c2195d98886d411337e11ecc2d0d51c1f",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T050007Z_d6b1762e393f60b5c25549f6bbfa313b50e47054eefb6adabb21bf0d94d6231e.rdf",
+    "payload": {
+      "course_code": "PHE6011",
+      "name": "Aerobic 1",
+      "name_en": "",
+      "credits": 1.0,
+      "level": "Đại học",
+      "unit_id": "TrungTamTDTT",
+      "excluded_from_accumulation": true,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T05:00:45.552490+00:00",
+    "actor": "phongdaotao",
+    "action": "course_created",
+    "before_hash": "sha256:492955072754ff4ac3a8d554412e639c2195d98886d411337e11ecc2d0d51c1f",
+    "after_hash": "sha256:82b82f8d26e6f18e89fe7b76aa780b828988aece159f6274eaa1978597dff485",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T050045Z_492955072754ff4ac3a8d554412e639c2195d98886d411337e11ecc2d0d51c1f.rdf",
+    "payload": {
+      "course_code": "PHE6012",
+      "name": "Aerobic 2",
+      "name_en": "",
+      "credits": 1.0,
+      "level": "Đại học",
+      "unit_id": "TrungTamTDTT",
+      "excluded_from_accumulation": true,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T05:01:10.251559+00:00",
+    "actor": "phongdaotao",
+    "action": "course_created",
+    "before_hash": "sha256:82b82f8d26e6f18e89fe7b76aa780b828988aece159f6274eaa1978597dff485",
+    "after_hash": "sha256:5beb648aa16d5bf3ec416b7c63dbdda8f57692219de17fdec427ad039a3b4a99",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T050109Z_82b82f8d26e6f18e89fe7b76aa780b828988aece159f6274eaa1978597dff485.rdf",
+    "payload": {
+      "course_code": "PHE6013",
+      "name": "Pickleball 1",
+      "name_en": "",
+      "credits": 1.0,
+      "level": "Đại học",
+      "unit_id": "TrungTamTDTT",
+      "excluded_from_accumulation": true,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T05:01:47.538454+00:00",
+    "actor": "phongdaotao",
+    "action": "course_created",
+    "before_hash": "sha256:5beb648aa16d5bf3ec416b7c63dbdda8f57692219de17fdec427ad039a3b4a99",
+    "after_hash": "sha256:487d5b44063500b290ba3b461da1938545742a63edac6410504f0f2acad45319",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T050147Z_5beb648aa16d5bf3ec416b7c63dbdda8f57692219de17fdec427ad039a3b4a99.rdf",
+    "payload": {
+      "course_code": "PHE6014",
+      "name": "Pickleball 2",
+      "name_en": "",
+      "credits": 1.0,
+      "level": "Đại học",
+      "unit_id": "TrungTamTDTT",
+      "excluded_from_accumulation": true,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T05:05:18.349546+00:00",
+    "actor": "phongdaotao",
+    "action": "program_courses_updated",
+    "before_hash": "sha256:487d5b44063500b290ba3b461da1938545742a63edac6410504f0f2acad45319",
+    "after_hash": "sha256:8b2ef7a74d1ac33971e088553dc1bde50d076ab01a01a19aa77aa08c3eab76cb",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T050518Z_487d5b44063500b290ba3b461da1938545742a63edac6410504f0f2acad45319.rdf",
+    "payload": {
+      "program_id": "KHMT_2026",
+      "course_count": 14,
+      "total_credits": 33.0,
+      "required_credits": 33.0,
+      "elective_credits": 0.0,
+      "common_credits": 33.0,
+      "totals_by_specialization": {},
+      "sections": [
+        {
+          "section_id": "I_1",
+          "block": "I.1",
+          "block_name": "Xã hội, Nhân văn và Nghệ thuật",
+          "part": "I",
+          "specialization": null,
+          "specialization_name": null,
+          "counts_toward_total": true,
+          "label": "I.1 Xã hội, Nhân văn và Nghệ thuật",
+          "required_credits": 13.0,
+          "elective_required": null,
+          "elective_unit": null,
+          "elective_option_credits": 0,
+          "elective_option_count": 0,
+          "start_semester": null,
+          "required_courses": [
+            "POL307",
+            "POL308",
+            "POL309",
+            "POL310",
+            "POL333",
+            "SSH313"
+          ],
+          "elective_courses": []
+        },
+        {
+          "section_id": "I_2",
+          "block": "I.2",
+          "block_name": "Toán, Tin học, Tự nhiên, Công nghệ và Môi trường",
+          "part": "I",
+          "specialization": null,
+          "specialization_name": null,
+          "counts_toward_total": true,
+          "label": "I.2 Toán, Tin học, Tự nhiên, Công nghệ và Môi trường",
+          "required_credits": 14.0,
+          "elective_required": null,
+          "elective_unit": null,
+          "elective_option_credits": 0,
+          "elective_option_count": 0,
+          "start_semester": null,
+          "required_courses": [
+            "CHE6003",
+            "INT6001",
+            "MAT6000",
+            "MAT6001",
+            "MAT6004",
+            "PHY6000"
+          ],
+          "elective_courses": []
+        },
+        {
+          "section_id": "I_3",
+          "block": "I.3",
+          "block_name": "Ngoại ngữ",
+          "part": "I",
+          "specialization": null,
+          "specialization_name": null,
+          "counts_toward_total": true,
+          "label": "I.3 Ngoại ngữ",
+          "required_credits": 6.0,
+          "elective_required": null,
+          "elective_unit": null,
+          "elective_option_credits": 0,
+          "elective_option_count": 0,
+          "start_semester": null,
+          "required_courses": [
+            "ENL6010",
+            "ENL6013"
+          ],
+          "elective_courses": []
+        }
+      ],
+      "courses": [
+        {
+          "course_code": "POL307",
+          "semester": 1,
+          "kind": "required",
+          "block": "I.1",
+          "specialization": null,
+          "credits": 3.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "POL309",
+          "semester": 2,
+          "kind": "required",
+          "block": "I.1",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "POL308",
+          "semester": 3,
+          "kind": "required",
+          "block": "I.1",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "POL333",
+          "semester": 4,
+          "kind": "required",
+          "block": "I.1",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "POL310",
+          "semester": 5,
+          "kind": "required",
+          "block": "I.1",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "SSH313",
+          "semester": 6,
+          "kind": "required",
+          "block": "I.1",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "ENL6010",
+          "semester": 1,
+          "kind": "required",
+          "block": "I.3",
+          "specialization": null,
+          "credits": 3.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "ENL6013",
+          "semester": 2,
+          "kind": "required",
+          "block": "I.3",
+          "specialization": null,
+          "credits": 3.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "MAT6000",
+          "semester": 1,
+          "kind": "required",
+          "block": "I.2",
+          "specialization": null,
+          "credits": 3.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "MAT6001",
+          "semester": 2,
+          "kind": "required",
+          "block": "I.2",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "MAT6004",
+          "semester": 4,
+          "kind": "required",
+          "block": "I.2",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "PHY6000",
+          "semester": 3,
+          "kind": "required",
+          "block": "I.2",
+          "specialization": null,
+          "credits": 3.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "INT6001",
+          "semester": 1,
+          "kind": "required",
+          "block": "I.2",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        },
+        {
+          "course_code": "CHE6003",
+          "semester": 2,
+          "kind": "required",
+          "block": "I.2",
+          "specialization": null,
+          "credits": 2.0,
+          "prerequisite_mode": "catalog",
+          "prerequisites": [],
+          "corequisite_mode": "catalog",
+          "corequisites": []
+        }
+      ]
+    }
+  },
+  {
+    "at": "2026-12-18T05:05:38.708318+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:8b2ef7a74d1ac33971e088553dc1bde50d076ab01a01a19aa77aa08c3eab76cb",
+    "after_hash": "sha256:f21d9a9c1bcd65b9e65d06621cc9d4ae2fe05eeb503b8ec1126c5c94aa657195",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T050538Z_8b2ef7a74d1ac33971e088553dc1bde50d076ab01a01a19aa77aa08c3eab76cb.rdf",
+    "payload": {
+      "course_code": "ENL6010",
+      "name": "Tiếng anh giao tiếp 1",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  },
+  {
+    "at": "2026-12-18T05:05:56.051816+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:f21d9a9c1bcd65b9e65d06621cc9d4ae2fe05eeb503b8ec1126c5c94aa657195",
+    "after_hash": "sha256:53821f585481243b8fabeaf8c49173479b4de9d944f6f7d8b5fe8e2d2aa10aad",
+    "backup": "D:\\NTU\\CNTT\\NCKH\\personalized-learning-ontology\\artifacts\\agent_runs\\ontology_versions\\20261218T050555Z_f21d9a9c1bcd65b9e65d06621cc9d4ae2fe05eeb503b8ec1126c5c94aa657195.rdf",
+    "payload": {
+      "course_code": "ENL6013",
+      "name": "Tiếng Anh học thuật 1",
+      "credits": 3.0,
+      "excluded_from_accumulation": false,
+      "prerequisites": [],
+      "corequisites": []
+    }
   }
 ]

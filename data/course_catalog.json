@@ -331,6 +331,31 @@
     "excluded_from_accumulation": false
   },
   {
+    "code": "CHE6003",
+    "name": "Hóa học ứng dụng B",
+    "credits": 2.0,
+    "program_credits": 2.0,
+    "excluded_from_accumulation": false,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaKTHoaHocMoiTruong",
+      "name": "Khoa Kỹ thuật Hóa học và Môi trường",
+      "parent_name": "Trường Thủy sản và Khoa học sự sống",
+      "parent_id": "TruongThuySan",
+      "path": "Khoa Kỹ thuật Hóa học và Môi trường - Trường Thủy sản và Khoa học sự sống"
+    },
+    "archived": false
+  },
+  {
     "code": "COS6200",
     "name": "Nhập môn ngành Khoa học máy tính",
     "credits": 1.0,
@@ -352,6 +377,31 @@
     "name_en": "",
     "level": "",
     "unit": null,
+    "archived": false
+  },
+  {
+    "code": "DEE6000",
+    "name": "Phát triển bền vững",
+    "credits": 2.0,
+    "program_credits": 2.0,
+    "excluded_from_accumulation": false,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaKinhTe",
+      "name": "Khoa Kinh tế",
+      "parent_name": "Trường Kinh tế và Kinh doanh",
+      "parent_id": "TruongKTKD",
+      "path": "Khoa Kinh tế - Trường Kinh tế và Kinh doanh"
+    },
     "archived": false
   },
   {
@@ -423,6 +473,31 @@
     "archived": false
   },
   {
+    "code": "ECS372",
+    "name": "Nhập môn Kinh tế học",
+    "credits": 2.0,
+    "program_credits": 2.0,
+    "excluded_from_accumulation": false,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaKinhTe",
+      "name": "Khoa Kinh tế",
+      "parent_name": "Trường Kinh tế và Kinh doanh",
+      "parent_id": "TruongKTKD",
+      "path": "Khoa Kinh tế - Trường Kinh tế và Kinh doanh"
+    },
+    "archived": false
+  },
+  {
     "code": "ECS375",
     "name": "Thống kê ứng dụng trong kinh tế và kinh doanh",
     "credits": 3.0,
@@ -451,6 +526,115 @@
       "parent_name": "Trường Kinh tế và Kinh doanh",
       "parent_id": "TruongKTKD",
       "path": "Khoa Kinh tế - Trường Kinh tế và Kinh doanh"
+    },
+    "archived": false
+  },
+  {
+    "code": "ENL6010",
+    "name": "Tiếng anh giao tiếp 1",
+    "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [
+      "ENL6013"
+    ],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaNgoaiNgu",
+      "name": "Khoa Ngoại ngữ",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Ngoại ngữ"
+    },
+    "archived": false
+  },
+  {
+    "code": "ENL6013",
+    "name": "Tiếng Anh học thuật 1",
+    "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaNgoaiNgu",
+      "name": "Khoa Ngoại ngữ",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Ngoại ngữ"
+    },
+    "archived": false
+  },
+  {
+    "code": "ENL6025",
+    "name": "Tiếng Anh sơ cấp",
+    "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaNgoaiNgu",
+      "name": "Khoa Ngoại ngữ",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Ngoại ngữ"
+    },
+    "archived": false
+  },
+  {
+    "code": "ENL6031",
+    "name": "Tiếng Anh tiền trung cấp",
+    "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
+    "prerequisites": [
+      "ENL6025"
+    ],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [
+      {
+        "from": "ENL6031",
+        "to": "ENL6025"
+      }
+    ],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaNgoaiNgu",
+      "name": "Khoa Ngoại ngữ",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Ngoại ngữ"
     },
     "archived": false
   },
@@ -965,6 +1149,31 @@
     "excluded_from_accumulation": false
   },
   {
+    "code": "INT6001",
+    "name": "Kỹ năng số",
+    "credits": 2.0,
+    "program_credits": 2.0,
+    "excluded_from_accumulation": false,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
+  },
+  {
     "code": "INT6201",
     "name": "Học sâu ứng dụng",
     "credits": 3.0,
@@ -1409,6 +1618,95 @@
     "excluded_from_accumulation": false
   },
   {
+    "code": "MAT6000",
+    "name": "Toán ứng dụng 1",
+    "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "BoMonToan",
+      "name": "Bộ môn Toán",
+      "parent_name": "Trường Kỹ thuật và Công nghệ",
+      "parent_id": "TruongKTCN",
+      "path": "Bộ môn Toán - Trường Kỹ thuật và Công nghệ"
+    },
+    "archived": false
+  },
+  {
+    "code": "MAT6001",
+    "name": "Toán ứng dụng 2",
+    "credits": 2.0,
+    "program_credits": 2.0,
+    "excluded_from_accumulation": false,
+    "prerequisites": [
+      "MAT6000"
+    ],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [
+      {
+        "from": "MAT6001",
+        "to": "MAT6000"
+      }
+    ],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "BoMonToan",
+      "name": "Bộ môn Toán",
+      "parent_name": "Trường Kỹ thuật và Công nghệ",
+      "parent_id": "TruongKTCN",
+      "path": "Bộ môn Toán - Trường Kỹ thuật và Công nghệ"
+    },
+    "archived": false
+  },
+  {
+    "code": "MAT6004",
+    "name": "Xác suất - Thống kê",
+    "credits": 2.0,
+    "program_credits": 2.0,
+    "excluded_from_accumulation": false,
+    "prerequisites": [
+      "MAT6000"
+    ],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [
+      {
+        "from": "MAT6004",
+        "to": "MAT6000"
+      }
+    ],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "BoMonToan",
+      "name": "Bộ môn Toán",
+      "parent_name": "Trường Kỹ thuật và Công nghệ",
+      "parent_id": "TruongKTCN",
+      "path": "Bộ môn Toán - Trường Kỹ thuật và Công nghệ"
+    },
+    "archived": false
+  },
+  {
     "code": "MEM340",
     "name": "Cơ học ứng dụng",
     "credits": 4.0,
@@ -1754,6 +2052,381 @@
     "excluded_from_accumulation": false
   },
   {
+    "code": "PHE6000",
+    "name": "Giáo dục thể chất chung",
+    "credits": 1.0,
+    "program_credits": 1.0,
+    "excluded_from_accumulation": true,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "TrungTamTDTT",
+      "name": "Trung tâm Thể dục và Thể thao",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Trung tâm Thể dục và Thể thao"
+    },
+    "archived": false
+  },
+  {
+    "code": "PHE6001",
+    "name": "Bơi lội 1",
+    "credits": 1.0,
+    "program_credits": 1.0,
+    "excluded_from_accumulation": true,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "TrungTamTDTT",
+      "name": "Trung tâm Thể dục và Thể thao",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Trung tâm Thể dục và Thể thao"
+    },
+    "archived": false
+  },
+  {
+    "code": "PHE6002",
+    "name": "Bơi lội 2",
+    "credits": 1.0,
+    "program_credits": 1.0,
+    "excluded_from_accumulation": true,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "TrungTamTDTT",
+      "name": "Trung tâm Thể dục và Thể thao",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Trung tâm Thể dục và Thể thao"
+    },
+    "archived": false
+  },
+  {
+    "code": "PHE6003",
+    "name": "Bóng đá 1",
+    "credits": 1.0,
+    "program_credits": 1.0,
+    "excluded_from_accumulation": true,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "TrungTamTDTT",
+      "name": "Trung tâm Thể dục và Thể thao",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Trung tâm Thể dục và Thể thao"
+    },
+    "archived": false
+  },
+  {
+    "code": "PHE6004",
+    "name": "Bóng đá 2",
+    "credits": 1.0,
+    "program_credits": 1.0,
+    "excluded_from_accumulation": true,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "TrungTamTDTT",
+      "name": "Trung tâm Thể dục và Thể thao",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Trung tâm Thể dục và Thể thao"
+    },
+    "archived": false
+  },
+  {
+    "code": "PHE6005",
+    "name": "Bóng chuyền 1",
+    "credits": 1.0,
+    "program_credits": 1.0,
+    "excluded_from_accumulation": true,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "TrungTamTDTT",
+      "name": "Trung tâm Thể dục và Thể thao",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Trung tâm Thể dục và Thể thao"
+    },
+    "archived": false
+  },
+  {
+    "code": "PHE6006",
+    "name": "Bóng chuyền 2",
+    "credits": 1.0,
+    "program_credits": 1.0,
+    "excluded_from_accumulation": true,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "TrungTamTDTT",
+      "name": "Trung tâm Thể dục và Thể thao",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Trung tâm Thể dục và Thể thao"
+    },
+    "archived": false
+  },
+  {
+    "code": "PHE6007",
+    "name": "Cầu lông 1",
+    "credits": 1.0,
+    "program_credits": 1.0,
+    "excluded_from_accumulation": true,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "TrungTamTDTT",
+      "name": "Trung tâm Thể dục và Thể thao",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Trung tâm Thể dục và Thể thao"
+    },
+    "archived": false
+  },
+  {
+    "code": "PHE6008",
+    "name": "Cầu lông 2",
+    "credits": 1.0,
+    "program_credits": 1.0,
+    "excluded_from_accumulation": true,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "TrungTamTDTT",
+      "name": "Trung tâm Thể dục và Thể thao",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Trung tâm Thể dục và Thể thao"
+    },
+    "archived": false
+  },
+  {
+    "code": "PHE6009",
+    "name": "Taekwondo 1",
+    "credits": 1.0,
+    "program_credits": 1.0,
+    "excluded_from_accumulation": true,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "TrungTamTDTT",
+      "name": "Trung tâm Thể dục và Thể thao",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Trung tâm Thể dục và Thể thao"
+    },
+    "archived": false
+  },
+  {
+    "code": "PHE6010",
+    "name": "Taekwondo 2",
+    "credits": 1.0,
+    "program_credits": 1.0,
+    "excluded_from_accumulation": true,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "TrungTamTDTT",
+      "name": "Trung tâm Thể dục và Thể thao",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Trung tâm Thể dục và Thể thao"
+    },
+    "archived": false
+  },
+  {
+    "code": "PHE6011",
+    "name": "Aerobic 1",
+    "credits": 1.0,
+    "program_credits": 1.0,
+    "excluded_from_accumulation": true,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "TrungTamTDTT",
+      "name": "Trung tâm Thể dục và Thể thao",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Trung tâm Thể dục và Thể thao"
+    },
+    "archived": false
+  },
+  {
+    "code": "PHE6012",
+    "name": "Aerobic 2",
+    "credits": 1.0,
+    "program_credits": 1.0,
+    "excluded_from_accumulation": true,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "TrungTamTDTT",
+      "name": "Trung tâm Thể dục và Thể thao",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Trung tâm Thể dục và Thể thao"
+    },
+    "archived": false
+  },
+  {
+    "code": "PHE6013",
+    "name": "Pickleball 1",
+    "credits": 1.0,
+    "program_credits": 1.0,
+    "excluded_from_accumulation": true,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "TrungTamTDTT",
+      "name": "Trung tâm Thể dục và Thể thao",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Trung tâm Thể dục và Thể thao"
+    },
+    "archived": false
+  },
+  {
+    "code": "PHE6014",
+    "name": "Pickleball 2",
+    "credits": 1.0,
+    "program_credits": 1.0,
+    "excluded_from_accumulation": true,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "TrungTamTDTT",
+      "name": "Trung tâm Thể dục và Thể thao",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Trung tâm Thể dục và Thể thao"
+    },
+    "archived": false
+  },
+  {
     "code": "PHY310",
     "name": "Vật lý đại cương 1",
     "credits": 3.0,
@@ -1778,6 +2451,56 @@
     "program_credits": 1.0,
     "archived": false,
     "excluded_from_accumulation": false
+  },
+  {
+    "code": "PHY6000",
+    "name": "Vật lý ứng dụng 1",
+    "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "BoMonVatLy",
+      "name": "Bộ môn Vật lý",
+      "parent_name": "Trường Kỹ thuật và Công nghệ",
+      "parent_id": "TruongKTCN",
+      "path": "Bộ môn Vật lý - Trường Kỹ thuật và Công nghệ"
+    },
+    "archived": false
+  },
+  {
+    "code": "PHY6001",
+    "name": "Vật lý ứng dụng 2",
+    "credits": 2.0,
+    "program_credits": 2.0,
+    "excluded_from_accumulation": false,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "BoMonVatLy",
+      "name": "Bộ môn Vật lý",
+      "parent_name": "Trường Kỹ thuật và Công nghệ",
+      "parent_id": "TruongKTCN",
+      "path": "Bộ môn Vật lý - Trường Kỹ thuật và Công nghệ"
+    },
+    "archived": false
   },
   {
     "code": "POL307",
@@ -1810,9 +2533,10 @@
     "code": "POL308",
     "name": "Chủ nghĩa xã hội khoa học",
     "credits": 2.0,
+    "program_credits": 2.0,
+    "excluded_from_accumulation": false,
     "prerequisites": [
-      "POL307",
-      "POL309"
+      "POL307"
     ],
     "corequisites": [],
     "required_by": [
@@ -1823,19 +2547,21 @@
       {
         "from": "POL308",
         "to": "POL307"
-      },
-      {
-        "from": "POL308",
-        "to": "POL309"
-      },
-      {
-        "from": "POL309",
-        "to": "POL307"
       }
     ],
-    "program_credits": 2.0,
-    "archived": false,
-    "excluded_from_accumulation": false
+    "course_type": "CoreCourse",
+    "recommended_semester": "3",
+    "open_semester_type": 12,
+    "curriculum": [
+      {
+        "scope": "required_major",
+        "target": "CNTT"
+      }
+    ],
+    "name_en": "",
+    "level": "",
+    "unit": null,
+    "archived": false
   },
   {
     "code": "POL309",
@@ -2723,6 +3449,56 @@
       "parent_name": "Khoa Khoa học Xã hội và Nhân văn",
       "parent_id": "KhoaKHXHNV",
       "path": "Bộ môn Khoa học xã hội và nhân văn - Khoa Khoa học Xã hội và Nhân văn"
+    },
+    "archived": false
+  },
+  {
+    "code": "SSH6000",
+    "name": "Tư duy phản biện",
+    "credits": 2.0,
+    "program_credits": 2.0,
+    "excluded_from_accumulation": false,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "Critical thinking",
+    "level": "Đại học",
+    "unit": {
+      "id": "BoMonKHXHNV",
+      "name": "Bộ môn Khoa học xã hội và nhân văn",
+      "parent_name": "Khoa Khoa học Xã hội và Nhân văn",
+      "parent_id": "KhoaKHXHNV",
+      "path": "Bộ môn Khoa học xã hội và nhân văn - Khoa Khoa học Xã hội và Nhân văn"
+    },
+    "archived": false
+  },
+  {
+    "code": "SSH6003",
+    "name": "Đổi mới sáng tạo và khởi nghiệp",
+    "credits": 2.0,
+    "program_credits": 2.0,
+    "excluded_from_accumulation": false,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "TrungTamDMST",
+      "name": "Trung tâm Đổi mới sáng tạo",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Trung tâm Đổi mới sáng tạo"
     },
     "archived": false
   },

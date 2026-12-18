@@ -700,12 +700,12 @@
 
 /* Bảng học phần theo mẫu văn bản CTĐT — màu tươi */
 .pce-page .pc-structure { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 14px; box-shadow: 0 8px 24px -18px rgba(79, 70, 229, .45); }
-.pc-t-wrap { overflow: scroll; max-height: 75vh; border-radius: 12px; border: 1px solid #c7d2fe; scrollbar-width: auto; scrollbar-color: #94a3b8 #e2e8f0; }
+.pc-t-wrap { overflow-x: auto; overflow-y: visible; max-height: none; border-radius: 12px; border: 1px solid #c7d2fe; }
 .pc-t-wrap::-webkit-scrollbar { width: 12px; height: 12px; }
 .pc-t-wrap::-webkit-scrollbar-track { background: #e2e8f0; border-radius: 8px; }
 .pc-t-wrap::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 8px; border: 2px solid #e2e8f0; }
 .pc-t-wrap::-webkit-scrollbar-thumb:hover { background: #64748b; }
-.pc-t { width: 100%; border-collapse: collapse; font-size: .83rem; }
+.pc-t { width: 100%; min-width: 640px; border-collapse: collapse; font-size: .83rem; }
 .pc-t th, .pc-t td { border: 1px solid #e2e8f0; padding: 5px 7px; vertical-align: middle; }
 .pc-t thead th { background: #eef2ff; color: #3730a3; border-color: #c7d2fe;
   font-weight: 800; font-size: .72rem; letter-spacing: .03em; text-transform: uppercase; text-align: center; position: sticky; top: 0; z-index: 1; }
@@ -842,3 +842,28 @@
 
 /* Bảng bị margin-top 16px từ style chung của <table>: tạo khoảng trắng giữa viền khung và hàng tiêu đề */
 .pc-t, .pc-ov { margin: 0; }
+
+/* Tiêu đề bảng học phần theo mẫu văn bản: nền xám, chữ đen, nhóm "Phân bố từng học kỳ" */
+.pce-page .pc-t thead th { background: #bfbfbf; color: #111; border-color: #7f7f7f; text-transform: none;
+  letter-spacing: 0; font-size: .86rem; font-weight: 800; white-space: nowrap; }
+.pce-page .pc-t thead .pc-t-h1 th { height: 36px; }
+.pce-page .pc-t-wrap { border-color: #7f7f7f; }
+/* Hàng "Các HP bắt buộc / tự chọn": xanh nhạt thay vàng nhạt */
+.pce-page .pc-t-group td { background: #ddebf7; color: #1f3a5f; border-color: #9dc3e6; }
+/* Tiêu đề bảng không ghim: cuộn theo nội dung */
+.pce-page .pc-t thead th { position: static; }
+
+/* Nhãn nhóm "Phân bố từng học kỳ" dính bên trái ô để luôn thấy khi cuộn ngang */
+.pce-page .pc-t thead .pc-t-h1 th[colspan] { text-align: left; padding-left: 12px; }
+
+/* Màn hình vừa (iPad…): thu gọn cột/chữ để thấy đủ bảng, chỉ cuộn ngang khi quá hẹp */
+@media (max-width: 1100px) {
+  .pce-page .pc-structure { padding: 8px; }
+  .pce-page .pc-t { font-size: .74rem; }
+  .pce-page .pc-t th, .pce-page .pc-t td { padding: 4px 3px; }
+  .pce-page .pc-t thead th { font-size: .72rem; white-space: normal; line-height: 1.2; }
+  .pce-page .pc-t .pc-t-sem { width: 26px; min-width: 26px; }
+  .pce-page .pc-t-name { min-width: 120px; }
+  .pce-page .pc-t-act { width: 34px; }
+  .pce-page .pc-gear { width: 26px; height: 26px; }
+}
