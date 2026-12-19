@@ -163,6 +163,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!statusPill) return;
         statusPill.className = `agent-pill agent-pill--${kind}`;
         statusPill.textContent = text;
+        statusPill.style.display = text ? '' : 'none';   // không có nội dung thì ẩn hẳn nhãn
         container.classList.toggle("is-agent-running", kind === "running");
     }
 
@@ -388,11 +389,11 @@ document.addEventListener("DOMContentLoaded", () => {
         document.getElementById("summaryCredits").textContent = data.total_recommended_credits || 0;
 
         // Học phần: đúng kỳ khuyến nghị / trễ kỳ / học lại
-        const onTerm = nextSem ? courses.filter(c => Number(c.recommended_semester) === nextSem).length : null;
-        const late = nextSem ? courses.filter(c => c.recommended_semester && Number(c.recommended_semester) < nextSem).length : null;
+        const onTerm = nextSem ? courses.filter(c => !c.bridge_for && Number(c.recommended_semester) === nextSem).length : null;
+        const late = nextSem ? courses.filter(c => !c.bridge_for && c.recommended_semester && Number(c.recommended_semester) < nextSem).length : null;
         const retake = (data.risk_inputs?.retake_codes || []).filter(code => courses.some(c => c.code === code)).length;
         const facts = [];
-        if (onTerm !== null) facts.push(["Đúng kỳ khuyến nghị", `${onTerm}/${courses.length}`]);
+        if (onTerm !== null) facts.push(["Đúng kỳ khuyến nghị", `${onTerm}/${courses.filter(c => !c.bridge_for).length}`]);
         if (late) facts.push(["Trễ so với kỳ khuyến nghị", late]);
         facts.push(["Học lại", data.risk_inputs ? retake : (courses.filter(c => c.is_retake).length)]);
         document.getElementById("metricCourseFacts").innerHTML = facts
@@ -513,7 +514,7 @@ document.addEventListener("DOMContentLoaded", () => {
         renderPlanDetail(currentSelectedPlanIndex);
         setPipeline('done', result.trace, result.elapsed_seconds);
         if (result.status === 'confirmed') setStatus('confirmed', 'Đã xác nhận');
-        else setStatus('ready', `${currentPlans.length} phương án hợp lệ · chờ bạn chọn`);
+        else setStatus('ready', '');
         showState('result');
         if (result.status !== 'confirmed') {
             window.UIComponents?.showAlert('Agent đã tạo các phương án hợp lệ.', { type: 'success' });
@@ -556,6 +557,12 @@ document.addEventListener("DOMContentLoaded", () => {
             showError('Dữ liệu hoặc kế hoạch đã thay đổi. Vui lòng tạo và chọn lại phương án.');
         } else if (['needs_data', 'no_plan_found', 'failed'].includes(err.code)) {
             showError(agentStatusMessage(err.code));
+        } else if (err.code === 'MAJOR_MAPPING_UNKNOWN') {
+            showError('Ngành trong hồ sơ chưa có trong ontology. Vui lòng liên hệ Phòng Đào tạo.');
+        } else if (String(err.details || '').startsWith('PROGRAM_CURRICULUM_MISSING')) {
+            showError('Chương trình đào tạo của lớp chưa có khung học phần. Vui lòng liên hệ Phòng Đào tạo.');
+        } else if (err.status >= 500 || err.status === 422) {
+            showError('Agent không thể hoàn tất kế hoạch. Vui lòng thử lại hoặc liên hệ Phòng Đào tạo.');
         } else showError(err.message || 'Không thể kết nối Agent.');
     }
 
@@ -590,7 +597,7 @@ document.addEventListener("DOMContentLoaded", () => {
             <li>
                 <span class="course-code">${escapeHtml(c.code)}</span>
                 <span class="course-name">${escapeHtml(c.name)}</span>
-                <span class="course-meta">${escapeHtml(String(c.credits))} TC${c.recommended_semester ? ` · Kỳ ${escapeHtml(String(c.recommended_semester))}` : ''}</span>
+                <span class="course-meta">${escapeHtml(String(c.credits))} TC${c.bridge_for ? ` · Điều kiện để học ${escapeHtml(c.bridge_for)}` : c.recommended_semester ? ` · Kỳ ${escapeHtml(String(c.recommended_semester))}` : ''}</span>
             </li>`).join('');
     }
 
@@ -708,6 +715,9 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function getStatusHtml(course, nextSem) {
+        if (course.bridge_for && !course.is_retake) {
+            return `<span class="status-badge status-semester">Điều kiện</span>`;
+        }
         if (course.is_retake) {
             return `<span class="status-badge status-retake">Học lại</span>`;
         } else if (course.recommended_semester) {
@@ -766,13 +776,15 @@ document.addEventListener("DOMContentLoaded", () => {
             : kind === "ahead"
                 ? `<span class="course-tag">Học vượt</span>`
                 : `<span class="course-tag">Có thể thay</span>`;
+        const bridgeTag = course.bridge_for
+            ? ` <span class="course-tag course-tag--bridge" title="Ngoài CTĐT, không tính vào tổng tín chỉ CTĐT">Học phần điều kiện</span>` : "";
         return `
             <td style="text-align: center; vertical-align: middle;">${index}</td>
             <td class="font-bold" style="text-align: center; vertical-align: middle;">
                 ${escapeHtml(course.code)}
                 <button class="no-print" onclick="window.openPrerequisiteModal('${escapeHtml(course.code)}')" style="border:none; background:none; cursor:pointer; color:#3b82f6; margin-left:4px;" title="Xem chuỗi học phần">🔗</button>
             </td>
-            <td style="vertical-align: middle;"><div class="course-name">${escapeHtml(course.name)}</div>${tag}</td>
+            <td style="vertical-align: middle;"><div class="course-name">${escapeHtml(course.name)}</div>${tag}${bridgeTag}</td>
             <td style="text-align: center; vertical-align: middle;">${course.credits}</td>
             <td style="text-align: center; vertical-align: middle;">${getStatusHtml(course, nextSem)}</td>
             <td style="vertical-align: middle; text-align: left;">${escapeHtml(reasonsText) || "-"}</td>`;
@@ -884,6 +896,7 @@ document.addEventListener("DOMContentLoaded", () => {
             corequisite: 'Thiếu học phần song hành',
             forced_semester: 'Sai ràng buộc học kỳ',
             course_credit_limit: 'Tín chỉ học phần quá lớn',
+            english_level_waived: 'Được miễn vì đã học bậc tiếng Anh cao hơn',
             graduation_debt: 'Còn nợ học phần, chưa xét học phần tốt nghiệp',
             not_in_program: 'Không thuộc CTĐT của sinh viên',
         };
@@ -980,6 +993,7 @@ document.addEventListener("DOMContentLoaded", () => {
             corequisite: { label: 'Thiếu học phần song hành', className: 'amber' },
             forced_semester: { label: 'Sai ràng buộc học kỳ', className: 'orange' },
             course_credit_limit: { label: 'Tín chỉ quá lớn', className: 'rose' },
+            english_level_waived: { label: 'Được miễn vì đã học bậc tiếng Anh cao hơn', className: 'gray' },
             graduation_debt: { label: 'Còn nợ học phần, chưa xét học phần tốt nghiệp', className: 'orange' },
             not_in_program: { label: 'Không thuộc CTĐT của sinh viên', className: 'pink' },
         };

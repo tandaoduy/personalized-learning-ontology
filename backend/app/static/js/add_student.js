@@ -813,7 +813,8 @@ function updateCreditSummary() {
     const accumulatedCredits = passedCourses.reduce((sum, c) => {
         if (isNonAccumulatedCourse(c.code)) return sum;
         return sum + (c.credits || 0);
-    }, 0);
+    }, 0) + window.EnglishLevels.creditedCredits(passedCourses.map(c => c.code),
+        code => courseCatalog.find(c => String(c.code).toUpperCase() === code)?.credits, isNonAccumulatedCourse);
     const passedCount = passedCourses.length;
     // Số lần học (không phải số học phần) chưa qua
     const failedAttempts = studentCourses.filter(

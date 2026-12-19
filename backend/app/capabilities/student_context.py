@@ -28,7 +28,18 @@ def _student_version(service: StudentDataService) -> str:
     return "sha256:" + sha256(path.read_bytes()).hexdigest()
 
 
-def _major_id(major: str) -> str:
+def _ontology_id(label: str, names: dict[str, str] | None) -> str | None:
+    """URI có tên (hoặc mã) trùng `label` trong ontology; None nếu không có hoặc trùng nhiều URI."""
+    key = _normalized_key(label)
+    if not key or not names:
+        return None
+    matches = {uri for uri, name in names.items() if key == _normalized_key(str(name))} \
+        or {uri for uri in names if key == _normalized_key(uri.split("#")[-1])}
+    return matches.pop() if len(matches) == 1 else None
+
+
+def _major_id(major: str, names: dict[str, str] | None = None) -> str:
+    """Ngành do Phòng Đào tạo thêm được tra từ ontology (`names`: URI -> tên ngành)."""
     codes = {
         "congnghethongtin": "CNTT",
         "cntt": "CNTT",
@@ -36,9 +47,12 @@ def _major_id(major: str) -> str:
         "khmt": "KHMT",
     }
     code = codes.get(_normalized_key(major))
-    if code is None:
+    if code is not None:
+        return ONTOLOGY_BASE + code
+    uri = _ontology_id(major, names)
+    if uri is None:
         raise ValueError("MAJOR_MAPPING_UNKNOWN")
-    return ONTOLOGY_BASE + code
+    return uri
 
 
 def _readable(value: str) -> str:
@@ -49,7 +63,7 @@ def _readable(value: str) -> str:
         return value
 
 
-def _specialization_id(value: str) -> str | None:
+def _specialization_id(value: str, names: dict[str, str] | None = None) -> str | None:
     normalized = _normalized_key(value)
     codes = {
         "congnghephanmem": "CNPM", "hethongthongtin": "HTTT",
@@ -57,7 +71,7 @@ def _specialization_id(value: str) -> str | None:
         "khoahocdulieu": "KHDL",
     }
     code = codes.get(normalized)
-    return ONTOLOGY_BASE + code if code else None
+    return ONTOLOGY_BASE + code if code else _ontology_id(value, names)
 
 
 def _attempt_outcome(status: str) -> str:
@@ -79,7 +93,9 @@ def _attempt_outcome(status: str) -> str:
     return outcome
 
 
-def snapshot_from_profile(profile: StudentProfile, version: str, captured_at: datetime) -> StudentSnapshot:
+def snapshot_from_profile(profile: StudentProfile, version: str, captured_at: datetime,
+                          majors: dict[str, str] | None = None,
+                          specializations: dict[str, str] | None = None) -> StudentSnapshot:
     attempts = []
     for item in profile.course_attempts:
         attempts.append({"course_code": item.course_code, "term_id": str(item.semester_taken or "unknown"),
@@ -87,8 +103,8 @@ def snapshot_from_profile(profile: StudentProfile, version: str, captured_at: da
                          "grade": item.grade if item.grade_specified else None})
     return StudentSnapshot(
         student_id=profile.student_id, student_version=version, captured_at=captured_at,
-        curriculum_id=f"CURRICULUM-{profile.year_admitted}", major_id=_major_id(profile.major),
-        specialization_id=_specialization_id(profile.specialization),
+        curriculum_id=f"CURRICULUM-{profile.year_admitted}", major_id=_major_id(profile.major, majors),
+        specialization_id=_specialization_id(profile.specialization, specializations),
         academic_class=(str(getattr(profile, "academic_class", "") or "").strip() or None),
         current_semester=profile.current_semester,
         completed_courses=frozenset(profile.passed_courses), failed_courses=frozenset(profile.failed_courses),
@@ -99,8 +115,11 @@ def snapshot_from_profile(profile: StudentProfile, version: str, captured_at: da
 
 
 def load_student_context(context: ToolCallContext, request: PlanningRequest,
-                         student_service: StudentDataService) -> ToolResult[StudentContextOutput]:
-    """Read the requested student record and bind it to a content hash."""
+                         student_service: StudentDataService, engine=None) -> ToolResult[StudentContextOutput]:
+    """Read the requested student record and bind it to a content hash.
+
+    `engine` cung cấp danh mục ngành/chuyên ngành đang có trong ontology.
+    """
     started = now()
     try:
         if request.target_term_id != NEXT_TERM_ID:
@@ -112,7 +131,9 @@ def load_student_context(context: ToolCallContext, request: PlanningRequest,
         if profile is None:
             return fail(context, "load_student_context", ToolError(code="STUDENT_NOT_FOUND", message="Student does not exist"), started_at=started)
         version = _student_version(student_service)
-        snapshot = snapshot_from_profile(profile, version, started)
+        snapshot = snapshot_from_profile(profile, version, started,
+                                         majors=getattr(engine, "majors_map", None),
+                                         specializations=getattr(engine, "specializations_map", None))
         return ok(context, "load_student_context", StudentContextOutput(
             student_snapshot=snapshot, source_manifest_ref=Path(student_service.json_path).resolve().as_uri(),
             target_term_id=request.target_term_id, history_cutoff=str(profile.current_semester),

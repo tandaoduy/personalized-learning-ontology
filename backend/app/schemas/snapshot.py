@@ -73,6 +73,11 @@ class SourceManifest(SchemaModel):
     content_hash: Identifier
     sources: tuple[PolicySource, ...] = Field(min_length=1)
 
+class BridgeCourse(SchemaModel):
+    """Bậc tiếng Anh ngoài CTĐT, học bổ sung để đủ tiên quyết của một học phần trong CTĐT."""
+    course_code: CourseCode
+    target_course: CourseCode
+
 class KnowledgeSnapshot(SchemaModel):
     snapshot_id: Identifier
     versions: KnowledgeVersion
@@ -84,6 +89,10 @@ class KnowledgeSnapshot(SchemaModel):
     offerings_ref: Identifier
     target_semester_type: Literal[1, 2] | None = None
     curriculum_courses: frozenset[CourseCode] | None = None
+    # Không nằm trong curriculum_courses: được phép đăng ký nhưng không thuộc CTĐT, không tính vào tổng tín chỉ CTĐT.
+    bridge_courses: tuple[BridgeCourse, ...] = ()
+    # Bậc tiếng Anh sinh viên được miễn vì đã học bậc cao hơn: không còn là tiên quyết bắt buộc.
+    waived_courses: frozenset[CourseCode] = frozenset()
     prior_study_requirements: tuple[PriorStudyRequirement, ...] = ()
     elective_quotas: tuple[ElectiveQuota, ...] = ()
     # Khi sinh viên theo CTĐT có khung riêng, nhóm tự chọn (theo tín chỉ) của CTĐT thay cho
@@ -102,6 +111,7 @@ class KnowledgeSnapshot(SchemaModel):
             [r.course_code for r in self.prior_study_requirements],
             [q.category for q in self.elective_quotas],
             [g.group_id for g in self.elective_groups],
+            [b.course_code for b in self.bridge_courses],
         ):
             if len(values) != len(set(values)):
                 raise ValueError("Duplicate policy keys")

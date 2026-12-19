@@ -62,3 +62,36 @@ def test_unknown_attempt_status_is_not_silently_treated_as_passed():
         course_attempts=[CourseAttempt("A", "A", 4, "Không rõ", 2, 1)])
     with pytest.raises(ValueError, match="COURSE_ATTEMPT_STATUS_UNKNOWN"):
         snapshot_from_profile(profile, "test-version", datetime.now(timezone.utc))
+
+
+def test_major_and_specialization_added_in_ontology_are_recognized():
+    """Ngành/chuyên ngành tạo trên web chỉ có trong ontology, không cần sửa mã nguồn."""
+    majors = {BASE + "HTTTQL": "Hệ thống thông tin quản lý", BASE + "CNTT": "Công Nghệ Thông Tin"}
+    profile = StudentProfile(student_id="SV368", name="Test", year_admitted=2023,
+        major="Hệ Thống Thông Tin Quản Lý", specialization="An toàn thông tin", current_semester=1,
+        academic_class="65.TTQL")
+    snapshot = snapshot_from_profile(profile, "test-version", datetime.now(timezone.utc),
+                                     majors=majors, specializations={BASE + "ATTT": "An toàn thông tin"})
+    assert snapshot.major_id == BASE + "HTTTQL" and snapshot.specialization_id == BASE + "ATTT"
+    with pytest.raises(ValueError, match="MAJOR_MAPPING_UNKNOWN"):
+        _major_id("Ngành chưa được ánh xạ", majors)
+    with pytest.raises(ValueError, match="MAJOR_MAPPING_UNKNOWN"):  # trùng tên: không đoán
+        _major_id("Luật", {BASE + "L1": "Luật", BASE + "L2": "Luật"})
+
+
+def test_agent_stop_reason_reaches_the_browser(monkeypatch):
+    from backend.app.app import app
+    from backend.app.routes import agent_routes
+
+    class Stopped:
+        def run_planning_flow(self, request):
+            return {"success": False, "run_id": "RUN_x", "status": "loading_context", "trace": [],
+                    "error": {"code": "MAJOR_MAPPING_UNKNOWN", "message": "MAJOR_MAPPING_UNKNOWN"}}
+
+    monkeypatch.setattr(agent_routes, "_pipeline", Stopped)
+    client = app.test_client()
+    with client.session_transaction() as session:
+        session["role"], session["username"] = "student", "SV_X"
+    response = client.post("/api/agent/runs", json={"request_id": "r-1", "student_id": "SV_X",
+        "target_term_id": "next-term", "goal": "on_time", "target_credits": 15})
+    assert response.status_code == 422 and response.get_json()["error"] == "MAJOR_MAPPING_UNKNOWN"

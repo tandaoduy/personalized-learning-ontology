@@ -40,6 +40,7 @@ def _schedule_metadata(engine, profile):
     program = engine._program_for_profile(profile) if hasattr(engine, "_program_for_profile") else None
     if not program:
         return engine.course_data
+    program, _ = engine.with_english_bridge(program, *engine._normalize_student_data(profile))
     data = dict(engine.course_data)
     for code, entry in program["courses"].items():
         if code in data:

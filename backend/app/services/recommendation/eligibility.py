@@ -8,6 +8,7 @@ from .constants import (
     NATIONAL_DEFENSE_COURSES,
     EQUIVALENT_COURSES,
     NOISE_COURSES,
+    english_waived_levels,
 )
 
 # Cờ phân loại học phần trong khung chung (ontology): có ít nhất một cờ thì học phần thuộc khung chung.
@@ -115,6 +116,13 @@ class EligibilityMixin:
         # Khung CTĐT riêng của sinh viên (nếu có): quyết định học phần nào thuộc chương trình,
         # bắt buộc/tự chọn, học kỳ khuyến nghị và nhóm tự chọn theo tín chỉ.
         program = self._program_for_profile(student) if hasattr(self, "_program_for_profile") else None
+        # Bậc tiếng Anh đứng trước bậc đã học được miễn: không gợi ý, không chặn bậc sau, không tính là nợ.
+        waived = english_waived_levels(passed_courses, failed_courses)
+        # Bậc tiếng Anh ngoài CTĐT đang chặn học phần tiếng Anh của CTĐT: xét như học phần học bổ sung.
+        bridges = {}
+        if program:
+            program, bridges = self.with_english_bridge(program, passed_courses, failed_courses)
+        failed_courses = failed_courses - waived
         program_courses = program["courses"] if program else {}
         group_remaining = self._program_group_remaining(program, passed_courses) if program else {}
 
@@ -159,6 +167,15 @@ class EligibilityMixin:
                     info,
                     ["already_passed"],
                     ["sinh viên đã hoàn thành học phần này"],
+                )
+                continue
+
+            if code in waived:
+                exclude_course(
+                    code,
+                    info,
+                    ["english_level_waived"],
+                    ["Sinh viên đã học bậc tiếng Anh cao hơn nên không cần học bậc này."],
                 )
                 continue
 
@@ -288,6 +305,7 @@ class EligibilityMixin:
             # Nhờ vậy CVHT/SV không hiểu nhầm rằng cần học lại một nhóm tự chọn đã đủ.
             completed_elective_prereqs = []
             course_prereqs = self._effective_prereqs(code, program) if program else info.get('prereqs', [])
+            course_prereqs = [p for p in course_prereqs if p not in waived]
             for prereq_code in course_prereqs:
                 prereq_info = self.course_data.get(prereq_code, {})
                 prereq_category = prereq_info.get('elective_category')
@@ -487,7 +505,10 @@ class EligibilityMixin:
             rec_gap = abs(next_sem - rec_sem_info) if rec_sem_info < 999 else 999
             if is_retake:
                 reasons.append('học phần lại')
-            if is_mandatory:
+            if code in bridges:
+                target_name = self.course_data.get(bridges[code], {}).get('name', bridges[code])
+                reasons.append(f"học phần điều kiện (ngoài CTĐT) để học {target_name} ({bridges[code]})")
+            elif is_mandatory:
                 reasons.append('học phần bắt buộc')
             elif is_elective:
                 reasons.append('học phần tự chọn')

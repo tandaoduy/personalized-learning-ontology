@@ -48,6 +48,16 @@ def _feedback_and_receipt(run_id: str, result: dict, payload: dict):
     return feedback, normalization, receipt
 
 
+def _planning_stopped(result: dict):
+    """Agent dừng trước khi có kết quả (thiếu ngành, thiếu khung CTĐT...): không có state để lưu,
+    trả đúng lý do thay vì lỗi 500."""
+    if "state" in result:
+        return None
+    error = result.get("error") or {}
+    current_app.logger.warning("Agent planning stopped at %s: %s", result.get("status"), error.get("message"))
+    return jsonify(success=False, error=error.get("code") or "AGENT_PLANNING_FAILED", details=error.get("message")), 422
+
+
 @bp.post("/runs")
 def create_run():
     try:
@@ -55,6 +65,9 @@ def create_run():
         if not _allowed_student(planning_request.student_id):
             return jsonify(success=False, error="RUN_ACCESS_DENIED"), 403
         result = _pipeline().run_planning_flow(planning_request)
+        stopped = _planning_stopped(result)
+        if stopped:
+            return stopped
         current_app.agent_run_store.save_result(result)
         return jsonify(success=True, data=result), 201
     except ValidationError as exc:
@@ -109,6 +122,9 @@ def replan(run_id: str):
         if receipt.duplicate:
             return jsonify(success=True, duplicate=True, data={"receipt": receipt.model_dump(mode="json")})
         replanned = _pipeline().replan_from_feedback(result, feedback)
+        stopped = _planning_stopped(replanned)
+        if stopped:
+            return stopped
         current_app.agent_run_store.save_result(replanned)
         return jsonify(success=True, data={"receipt": receipt.model_dump(mode="json"), "result": replanned}), 201
     except ValidationError as exc:

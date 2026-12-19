@@ -22,6 +22,8 @@ from .constants import (
     CLASS_Specialization,
     ENGLISH_COURSE_CREDITS,
     ENGLISH_COURSE_PREREQUISITES,
+    ENL_COURSE_PREREQUISITES,
+    english_waived_levels,
     ENGLISH_COURSES,
     NON_GPA_ONE_CREDIT_COURSES,
     NON_GPA_ONE_CREDIT_REGISTRATION_CREDIT,
@@ -347,7 +349,7 @@ class OntologyMixin:
             elif code in NON_GPA_ONE_CREDIT_COURSES:
                 cinfo['credit'] = NON_GPA_ONE_CREDIT_REGISTRATION_CREDIT
 
-        for code, prereqs in ENGLISH_COURSE_PREREQUISITES.items():
+        for code, prereqs in {**ENGLISH_COURSE_PREREQUISITES, **ENL_COURSE_PREREQUISITES}.items():
             if code not in self.course_data:
                 continue
             merged_prereqs = list(self.course_data[code].get('prereqs', []))
@@ -525,6 +527,7 @@ class OntologyMixin:
 
         program = self._program_for_profile(student) if hasattr(self, "_program_for_profile") else None
         prereqs_of = self._prereqs_for(program)
+        waived = english_waived_levels(passed_courses, failed_courses)
         ordered_codes = self.get_full_dependency_order(course_code, program)
         path = []
         critical_course = None
@@ -536,12 +539,15 @@ class OntologyMixin:
             if code in passed_courses:
                 status = "completed"
                 message = "Đã hoàn thành"
+            elif code in waived:
+                status = "completed"
+                message = "Không cần học: đã học bậc tiếng Anh cao hơn"
             elif code in failed_courses:
                 status = "failed"
                 message = "Chưa đạt, cần học lại"
                 if critical_course is None:
                     critical_course = code
-            elif all(prereq in passed_courses for prereq in prereqs):
+            elif all(prereq in passed_courses or prereq in waived for prereq in prereqs):
                 status = "available"
                 message = "Đủ điều kiện đăng ký"
                 if critical_course is None:

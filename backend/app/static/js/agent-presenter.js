@@ -5,7 +5,7 @@ window.AgentPlanPresenter = (function () {
     function indexBy(items, key) { return new Map((items || []).map(item => [item[key], item])); }
 
     // Courses the Agent's course space marked eligible/conditional for the target term.
-    function eligibleCourses(result, catalog, plannedCodes, groupOf) {
+    function eligibleCourses(result, catalog, plannedCodes, groupOf, bridgeFor) {
         return (result?.course_space?.decisions || [])
             .filter(d => d.status === 'eligible' || d.status === 'conditional')
             .map(d => {
@@ -22,7 +22,10 @@ window.AgentPlanPresenter = (function () {
                         : 'Đủ điều kiện, chưa xếp vào phương án này.';
                 }
                 if (plannedCodes.has(d.course_code)) reasons.push('Có trong phương án đang chọn');
+                const bridge = bridgeFor(d.course_code);
+                if (bridge) reasonText = `Học phần điều kiện để học ${bridge}. ${reasonText}`;
                 return {
+                    bridge_for: bridge,
                     code: d.course_code, course_code: d.course_code,
                     name: info.course_name || d.course_code, course_name: info.course_name || d.course_code,
                     credits: info.credits ?? '-', recommended_semester: info.recommended_semester ?? null,
@@ -60,12 +63,13 @@ window.AgentPlanPresenter = (function () {
         return `${history}. Khi học lại, điểm tính vào điểm trung bình tích lũy là điểm cao nhất trong các lần học.`;
     }
 
-    function courseReason(code, claims, recommendedSemester, nextSemester, retakeCodes, failedAttempts = new Map()) {
+    function courseReason(code, claims, recommendedSemester, nextSemester, retakeCodes, failedAttempts = new Map(), bridgeFor = null) {
         const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
         const claim = claims.find(c => c.course_code === code && c.kind === 'course_classification');
         const kind = claim?.text.match(/là (học phần [^.]+)\.?$/);
         const badges = [];
         let first = kind ? cap(kind[1]) : (claim ? claim.text.replace(/\.$/, '') : '');
+        if (bridgeFor) first = `Học phần điều kiện để học ${bridgeFor}`;
         if (first) badges.push(first);
         const isRetake = retakeCodes.has(code) || failedAttempts.has(code);
         if (isRetake) {
@@ -73,7 +77,9 @@ window.AgentPlanPresenter = (function () {
             badges.push('Học lại');
         }
         let second = '';
-        if (recommendedSemester && nextSemester) {
+        if (bridgeFor) {
+            second = 'Học phần này ngoài CTĐT, không tính vào tổng tín chỉ CTĐT.';
+        } else if (recommendedSemester && nextSemester) {
             if (recommendedSemester === nextSemester) {
                 first = first ? `${first}, đúng học kỳ khuyến nghị` : 'Đúng học kỳ khuyến nghị';
                 badges.push('Đúng kỳ khuyến nghị');
@@ -116,6 +122,12 @@ window.AgentPlanPresenter = (function () {
         const retakeCodes = new Set((result?.risk?.results || []).flatMap(r => r.inputs?.retake_codes || []));
         const decisionByCode = indexBy(result?.course_space?.decisions, 'course_code');
         const groupOf = makeGroupOf(result, decisionByCode);
+        // Bậc tiếng Anh ngoài CTĐT, học bổ sung để mở khóa một học phần của CTĐT.
+        const bridges = indexBy(result?.knowledge_context?.knowledge_snapshot?.bridge_courses, 'course_code');
+        const bridgeFor = code => {
+            const target = bridges.get(code)?.target_course;
+            return target ? `${catalog.get(target)?.course_name || target} (${target})` : null;
+        };
         const passedCodes = new Set((result?.student_snapshot?.completed_courses || []));
         const failedAttempts = new Map();
         (result?.student_snapshot?.attempts || []).forEach(a => {
@@ -146,14 +158,15 @@ window.AgentPlanPresenter = (function () {
                     min: result?.knowledge_context?.policy_manifest?.credit_min ?? null,
                     max: result?.knowledge_context?.policy_manifest?.credit_max ?? null,
                 },
-                eligible_courses: eligibleCourses(result, catalog, new Set((candidate.courses || []).map(c => c.course_code)), groupOf),
+                eligible_courses: eligibleCourses(result, catalog, new Set((candidate.courses || []).map(c => c.course_code)), groupOf, bridgeFor),
                 recommended_courses: (candidate.courses || []).map(course => ({
                     code: course.course_code, course_code: course.course_code,
                     recommended_semester: catalog.get(course.course_code)?.recommended_semester ?? null,
                     name: course.course_name || catalog.get(course.course_code)?.course_name || course.course_code,
                     course_name: course.course_name || catalog.get(course.course_code)?.course_name || course.course_code, credits: course.credits,
                     ...courseReason(course.course_code, claims, catalog.get(course.course_code)?.recommended_semester,
-                        nextSemester, retakeCodes, failedAttempts),
+                        nextSemester, retakeCodes, failedAttempts, bridgeFor(course.course_code)),
+                    bridge_for: bridgeFor(course.course_code),
                     ...priorityOf(decisionByCode.get(course.course_code)),
                     group_key: groupOf(course.course_code),
                 })),

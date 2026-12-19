@@ -200,7 +200,8 @@
         const accumulatedCredits = passedCourses.reduce((sum, c) => {
             if (isNonAccumulatedCourse(c.code)) return sum;
             return sum + (c.credits || 0);
-        }, 0);
+        }, 0) + window.EnglishLevels.creditedCredits(passedCourses.map(c => c.code),
+            code => courseMap.get(code)?.credits, isNonAccumulatedCourse);
 
         let totalGradePoints = 0;
         let totalCreditsForGpa = 0;

@@ -117,7 +117,8 @@ class StandardValidator:
                     elif rule == "prerequisite":
                         fact = self.evidence_service.get_prerequisite_evidence(code, knowledge.versions.ontology_version,
                                                                                program_id=getattr(knowledge, "program_id", None))
-                        item = evaluate_prerequisites(fact, student, knowledge.versions)
+                        item = evaluate_prerequisites(fact, student, knowledge.versions,
+                                                      waived=getattr(knowledge, "waived_courses", frozenset()))
                     elif rule == "corequisite":
                         fact = self.evidence_service.get_corequisite_evidence(code, knowledge.versions.ontology_version,
                                                                               program_id=getattr(knowledge, "program_id", None))
@@ -141,7 +142,8 @@ class StandardValidator:
 
     def _category_evidence(self, code, knowledge):
         """Học phần do khung CTĐT riêng liệt kê không cần phân loại theo khung chung."""
-        in_program = bool(getattr(knowledge, "program_id", None)) and code in (knowledge.curriculum_courses or ())
+        in_program = bool(getattr(knowledge, "program_id", None)) and (
+            code in (knowledge.curriculum_courses or ()) or any(b.course_code == code for b in getattr(knowledge, "bridge_courses", ())))
         return self.evidence_service.get_course_category_evidence(code, knowledge.versions.ontology_version,
                                                                   allow_uncategorized=in_program)
 

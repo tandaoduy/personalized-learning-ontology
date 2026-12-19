@@ -43,6 +43,44 @@ ENGLISH_COURSE_PREREQUISITES = {
     'FLS315': ['FLS314'],  # Tiếng Anh B1.2 cần B1.1
 }
 ENGLISH_COURSES = frozenset({'FLS310', *ENGLISH_COURSE_PREREQUISITES.keys()})
+
+# Chuỗi tiếng Anh mã ENL. Tách khỏi ENGLISH_COURSES vì tín chỉ theo ontology, không ép về 4.
+ENL_COURSE_PREREQUISITES = {
+    'ENL6031': ['ENL6025'],
+    'ENL6010': ['ENL6031'],
+    'ENL6013': ['ENL6010'],
+}
+
+# Các bậc tiếng Anh từ thấp đến cao. Bậc thấp hơn bậc CTĐT yêu cầu nằm ngoài khung CTĐT nhưng được
+# gợi ý là "học bổ sung" khi sinh viên còn thiếu (xem ProgramCurriculumMixin.english_bridge_courses).
+ENGLISH_LEVEL_CHAINS = (
+    ('FLS310', 'FLS312', 'FLS313', 'FLS314', 'FLS315'),
+    ('ENL6025', 'ENL6031', 'ENL6010', 'ENL6013'),
+)
+
+
+def english_start_index(chain, passed, failed=()) -> int:
+    """Vị trí bậc tiếng Anh sinh viên cần học tiếp: bậc rớt thấp nhất trên bậc cao nhất đã đạt, nếu không có
+    thì là bậc ngay sau bậc cao nhất đã đạt (0 nếu chưa học bậc nào)."""
+    after_passed = max((i for i, c in enumerate(chain) if c in passed), default=-1) + 1
+    return next((i for i in range(after_passed, len(chain)) if chain[i] in failed), after_passed)
+
+
+def english_waived_levels(passed, failed=()) -> frozenset:
+    """Các bậc tiếng Anh được miễn: mọi bậc chưa đạt đứng trước bậc sinh viên cần học tiếp.
+
+    Sinh viên vào thẳng một bậc (vd. FLS314) không phải học lại các bậc trước; rớt nhiều bậc thì học lại
+    từ bậc rớt thấp nhất (quyết định của chủ dự án, 2026-12-19)."""
+    return frozenset(c for chain in ENGLISH_LEVEL_CHAINS
+                     for c in chain[:english_start_index(chain, passed, failed)] if c not in passed)
+
+
+def english_credited_levels(passed) -> frozenset:
+    """Các bậc được miễn và được công nhận tín chỉ: chưa học nhưng đã ĐẠT một bậc cao hơn trong chuỗi.
+
+    Chỉ bậc tính tích lũy (FLS314, FLS315, ENL6010, ENL6013) mới làm tăng tín chỉ tích lũy; nơi gọi lọc theo
+    is_excluded_from_accumulation. Không có điểm nên không tính vào điểm trung bình."""
+    return english_waived_levels(passed)
 NATIONAL_DEFENSE_COURSES = frozenset({'QPAD011', 'QPAD02', 'QPAD033', 'QPAD044'})
 NON_GPA_ONE_CREDIT_COURSES = frozenset({'SOT301'})
 

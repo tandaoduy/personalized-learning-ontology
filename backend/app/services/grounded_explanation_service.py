@@ -25,6 +25,9 @@ def _program_classification(record) -> str | None:
     program_id = json.loads(inputs.get("program_id") or "null")
     if not program_id:
         return None
+    bridge_target = json.loads(inputs.get("bridge_target") or "null")
+    if bridge_target:
+        return f"Học phần điều kiện (ngoài CTĐT) để học {bridge_target}, không tính vào tổng tín chỉ CTĐT"
     if json.loads(inputs.get("program_elective_group") or "null"):
         return "Học phần tự chọn theo CTĐT"
     return "Học phần bắt buộc theo CTĐT"

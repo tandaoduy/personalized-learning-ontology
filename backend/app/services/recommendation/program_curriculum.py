@@ -15,7 +15,7 @@ from typing import Any, Dict, List, Optional, Set
 
 from rdflib import RDF, URIRef
 
-from .constants import BASE_URI, EQUIVALENT_COURSES
+from .constants import BASE_URI, ENGLISH_LEVEL_CHAINS, EQUIVALENT_COURSES, english_start_index
 
 
 def _p(local: str) -> URIRef:
@@ -178,6 +178,38 @@ class ProgramCurriculumMixin:
         if entry is not None and entry.get("prereqs") is not None:
             return entry["prereqs"]
         return self.course_data.get(code, {}).get("prereqs", [])
+
+    def english_bridge_courses(self, program: Optional[Dict[str, Any]], passed, failed=()) -> Dict[str, str]:
+        """Bậc tiếng Anh ngoài CTĐT cần học bổ sung kế tiếp: {mã bậc cần học: mã học phần CTĐT đang bị chặn}.
+
+        Với mỗi chuỗi, đi ngược tiên quyết từ bậc thấp nhất chưa đạt của CTĐT xuống bậc thấp nhất còn thiếu.
+        Các bậc trước bậc cần học tiếp được miễn, xem english_waived_levels."""
+        bridges: Dict[str, str] = {}
+        if not program:
+            return bridges
+        for chain in ENGLISH_LEVEL_CHAINS:
+            start = english_start_index(chain, passed, failed)
+            target = next((i for i, c in enumerate(chain) if i >= start and c in program["courses"]), None)
+            if target is None:
+                continue
+            need = target
+            while need > start and chain[need - 1] in self._effective_prereqs(chain[need], program):
+                need -= 1
+            if need != target and chain[need] in self.course_data:
+                bridges[chain[need]] = chain[target]
+        return bridges
+
+    def with_english_bridge(self, program: Optional[Dict[str, Any]], passed, failed=()):
+        """(khung CTĐT kèm bậc tiếng Anh học bổ sung, bridges). Không sửa khung gốc, nên tổng tín chỉ CTĐT,
+        tiến độ và trang xem CTĐT không tính học phần bổ sung. Học kỳ khuyến nghị lấy theo học phần bị chặn."""
+        bridges = self.english_bridge_courses(program, passed, failed)
+        if not bridges:
+            return program, bridges
+        extra = {code: {"kind": "required", "semester": self._program_entry_semester(program, program["courses"][target]),
+                        "placed": False, "block": None, "section": None, "specialization": None,
+                        "specialization_name": None, "group": None, "bridge_for": target}
+                 for code, target in bridges.items()}
+        return {**program, "courses": {**program["courses"], **extra}}, bridges
 
     def _effective_coreqs(self, code: str, program: Optional[Dict[str, Any]] = None) -> list:
         entry = program["courses"].get(code) if program else None

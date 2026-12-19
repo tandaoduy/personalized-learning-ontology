@@ -3,7 +3,7 @@
 {% block title %}Sinh Kế Hoạch Học Tập - Cố Vấn Học Tập{% endblock %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/student/plan.css', v='blue-2') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/student/plan.css', v='blue-3') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/advisor/plan-picker.css', v='blue-1') }}">
 {% endblock %}
 
@@ -16,10 +16,11 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script src="{{ url_for('static', filename='js/advisor/dashboard.js', v='cons-2') }}" defer></script>
+<script src="{{ url_for('static', filename='js/english-levels.js', v='1') }}" defer></script>
+<script src="{{ url_for('static', filename='js/advisor/dashboard.js', v='cons-3') }}" defer></script>
 {% if student %}
 <script src="{{ url_for('static', filename='js/agent-client.js') }}" defer></script>
-<script src="{{ url_for('static', filename='js/agent-presenter.js', v='adv-1') }}" defer></script>
-<script src="{{ url_for('static', filename='js/student/plan.js', v='adv-1') }}" defer></script>
+<script src="{{ url_for('static', filename='js/agent-presenter.js', v='adv-3') }}" defer></script>
+<script src="{{ url_for('static', filename='js/student/plan.js', v='adv-6') }}" defer></script>
 {% endif %}
 {% endblock %}

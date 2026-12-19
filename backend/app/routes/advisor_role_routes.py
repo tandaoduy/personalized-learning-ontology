@@ -79,6 +79,7 @@ def _validate_advisor_plan(student_id: str, courses: list[dict]) -> tuple[list[d
         "open_semester": "không mở trong học kỳ kế tiếp",
         "recommended_semester": "chưa đến học kỳ khuyến nghị",
         "forced_semester": "không đúng ràng buộc học kỳ",
+        "english_level_waived": "được miễn vì đã học bậc tiếng Anh cao hơn",
         "graduation_debt": "còn học phần chưa đạt, chưa xét học phần tốt nghiệp",
         "not_in_program": "không thuộc chương trình đào tạo của sinh viên",
         "specialization": "không thuộc chuyên ngành của sinh viên",

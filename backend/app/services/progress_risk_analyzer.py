@@ -349,7 +349,12 @@ class ProgressRiskAnalyzer:
                 "debts": debts, "blocking": blocking, "overdue_count": len(overdue), "next_steps": steps}
 
     def _progress_from_program(self, student, engine, program, passed, failed_all, name, credit, current_semester):
+        from backend.app.services.recommendation.constants import english_credited_levels, english_waived_levels
         from backend.app.services.training_office_service import TrainingOfficeService as TOS
+        # Bậc tiếng Anh được miễn không còn là học phần chờ học/nợ/trễ; đã đạt bậc cao hơn thì được công nhận tín chỉ.
+        waived = english_waived_levels(passed, failed_all)
+        failed_all = failed_all - waived
+        passed = passed | english_credited_levels(passed)
         entries = {c: e for c, e in program["courses"].items()
                    if e["block"] not in TOS.NON_CREDIT_BLOCKS and engine._program_spec_matches(e, student)}
         sections: Dict[str, Dict[str, Any]] = {}
@@ -361,11 +366,11 @@ class ProgressRiskAnalyzer:
         for sid, sec in sorted(sections.items(), key=lambda kv: kv[0]):
             codes = sec["codes"]
             total = sum(credit(c) for c in codes); earned = sum(credit(c) for c in codes if c in passed)
-            pending = sorted((c for c in codes if c not in passed), key=lambda c: (entries[c]["semester"], c))
+            pending = sorted((c for c in codes if c not in passed and c not in waived), key=lambda c: (entries[c]["semester"], c))
             label = f"{sec['block']} {TOS.BLOCK_NAMES.get(sec['block'], '')}".strip() + (f" – {sec['spec']}" if sec["spec"] else "")
             groups.append({"key": sid, "label": label, "earned_credits": earned, "total_credits": total,
                            "percent": round(100 * earned / total) if total else 0,
-                           "completed_courses": len(codes) - len(pending), "total_courses": len(codes),
+                           "completed_courses": sum(1 for c in codes if c in passed), "total_courses": len(codes),
                            "pending_courses": [{"code": c, "name": name(c), "credits": credit(c), "failed": c in failed_all} for c in pending[:12]]})
         electives = []
         satisfied_groups = set()
@@ -384,7 +389,7 @@ class ProgressRiskAnalyzer:
             if e is None: continue
             if e["kind"] == "elective" and e.get("group") in satisfied_groups: continue  # đã có môn khác thay thế
             debts.append({"code": code, "name": name(code), "credits": credit(code), "elective": e["kind"] == "elective"})
-        remaining = {c for c, e in entries.items() if e["kind"] == "required" and c not in passed}
+        remaining = {c for c, e in entries.items() if e["kind"] == "required" and c not in passed and c not in waived}
         blocking = []
         for debt in debts:
             blocked = sorted(r for r in remaining if debt["code"] in (engine._effective_prereqs(r, program) or []))

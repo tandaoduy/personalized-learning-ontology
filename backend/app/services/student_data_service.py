@@ -10,7 +10,7 @@ import re
 from typing import Any, Dict, List, Optional, Set
 
 from backend.app.models.student import CourseAttempt, StudentProfile
-from backend.app.services.recommendation.constants import is_excluded_from_accumulation
+from backend.app.services.recommendation.constants import english_credited_levels, is_excluded_from_accumulation
 from backend.app.services.source_lock import exclusive_source_lock
 
 
@@ -343,11 +343,18 @@ class StudentDataService:
                 course_statuses[code] = latest_status
                 course_grade_specified[code] = latest_specified
 
+        total_credits_accumulated += self._english_credited_credits(passed_courses, course_catalog)
+
         return (
             passed_courses, failed_courses, course_grades,
             course_statuses, course_grade_specified,
             total_credits_accumulated, course_attempts,
         )
+
+    def _english_credited_credits(self, passed_courses, course_catalog: Dict[str, Dict[str, Any]]) -> int:
+        """Tín chỉ của các bậc tiếng Anh tính tích lũy được miễn vì đã đạt bậc cao hơn (vd. đạt B1.2 → +4 TC của B1.1)."""
+        return sum(self._get_course_credit(course_catalog[code]) for code in english_credited_levels(set(passed_courses))
+                   if code in course_catalog and not self._is_non_accumulated_course(code, course_catalog))
 
     def update_student_name(self, student_id: str, new_name: str) -> None:
         """Cập nhật tên sinh viên trực tiếp vào nguồn JSON."""
@@ -527,13 +534,14 @@ class StudentDataService:
             except Exception as exc:  # một hồ sơ hỏng không chặn việc tính lại các hồ sơ khác
                 self.logger.warning("Bỏ qua một hồ sơ không đọc được khi tính lại tích lũy: %s", exc)
                 continue
-            if student is None or course_code not in student.passed_courses:
+            if student is None or course_code not in student.passed_courses \
+                    and course_code not in english_credited_levels(set(student.passed_courses)):
                 continue
             credits = sum(
                 self._get_course_credit(course_catalog.get(code, {}))
                 for code in student.passed_courses
                 if not self._is_non_accumulated_course(code, course_catalog)
-            )
+            ) + self._english_credited_credits(student.passed_courses, course_catalog)
             gpa = self._calculate_gpa(
                 student.course_grades, student.course_statuses, student.course_grade_specified, course_catalog)
             if (credits, gpa) != (student.total_credits_accumulated, student.gpa_accumulated):

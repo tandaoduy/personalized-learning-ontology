@@ -116,7 +116,7 @@ class AgentPipeline:
         context = self.orchestrator.create_call_context(state, "load_student_context", digest(request.model_dump()))
         logger.info("Call ID: %s, Deadline: %s", context.call_id, context.deadline_at.isoformat())
 
-        student_result = load_student_context(context, request, self.student_service)
+        student_result = load_student_context(context, request, self.student_service, self.engine)
         logger.info("Status: %s", student_result.status)
         if student_result.status == "error":
             logger.error("Error code: %s, message: %s", student_result.error.code, student_result.error.message)
@@ -522,7 +522,7 @@ class AgentPipeline:
             run_id=state.run_id, call_id=f"CALL_REFRESH_STUDENT_{uuid4().hex}", iteration=state.iteration,
             contract_version=self.orchestrator.CONTRACT_VERSION, deadline_at=deadline,
             attempt=1, input_hash=digest({"refresh": "student", "request": request.model_dump(mode="json")}))
-        student_result = load_student_context(student_context, request, self.student_service)
+        student_result = load_student_context(student_context, request, self.student_service, self.engine)
         if student_result.status == "error" or student_result.output is None:
             raise ValueError(student_result.error.message if student_result.error else "CURRENT_STUDENT_CONTEXT_ERROR")
         student = student_result.output.student_snapshot
