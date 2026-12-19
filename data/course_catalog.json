@@ -251,6 +251,31 @@
     "archived": false
   },
   {
+    "code": "ACC352",
+    "name": "Kế toán tài chính",
+    "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaKeToanKiemToan",
+      "name": "Khoa Kế toán và Kiểm toán",
+      "parent_name": "Trường Kinh tế và Kinh doanh",
+      "parent_id": "TruongKTKD",
+      "path": "Khoa Kế toán và Kiểm toán - Trường Kinh tế và Kinh doanh"
+    },
+    "archived": false
+  },
+  {
     "code": "AUE319",
     "name": "Nhập môn ngành Kỹ thuật ô tô",
     "credits": 1.0,
@@ -277,6 +302,56 @@
       "parent_name": "Trường Kỹ thuật và Công nghệ",
       "parent_id": "TruongKTCN",
       "path": "Khoa Động lực và Ô tô - Trường Kỹ thuật và Công nghệ"
+    },
+    "archived": false
+  },
+  {
+    "code": "BUA3014",
+    "name": "Hệ thống hoạch định nguồn lực doanh nghiệp",
+    "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaKinhDoanh",
+      "name": "Khoa Kinh doanh",
+      "parent_name": "Trường Kinh tế và Kinh doanh",
+      "parent_id": "TruongKTKD",
+      "path": "Khoa Kinh doanh - Trường Kinh tế và Kinh doanh"
+    },
+    "archived": false
+  },
+  {
+    "code": "BUA3024",
+    "name": "Tiếng Anh kinh doanh",
+    "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaKinhDoanh",
+      "name": "Khoa Kinh doanh",
+      "parent_name": "Trường Kinh tế và Kinh doanh",
+      "parent_id": "TruongKTKD",
+      "path": "Khoa Kinh doanh - Trường Kinh tế và Kinh doanh"
     },
     "archived": false
   },
@@ -357,6 +432,38 @@
       "parent_name": "",
       "parent_id": null,
       "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
+  },
+  {
+    "code": "BUA336",
+    "name": "Luật kinh doanh",
+    "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
+    "prerequisites": [
+      "SSH313"
+    ],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [
+      {
+        "from": "BUA336",
+        "to": "SSH313"
+      }
+    ],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaKinhDoanh",
+      "name": "Khoa Kinh doanh",
+      "parent_name": "Trường Kinh tế và Kinh doanh",
+      "parent_id": "TruongKTKD",
+      "path": "Khoa Kinh doanh - Trường Kinh tế và Kinh doanh"
     },
     "archived": false
   },
@@ -632,6 +739,302 @@
     "archived": false
   },
   {
+    "code": "COS6205",
+    "name": "Phân tích thiết kế hệ thống thông tin",
+    "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
+  },
+  {
+    "code": "COS6206",
+    "name": "Khai phá dữ liệu và ứng dụng",
+    "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
+  },
+  {
+    "code": "COS6207",
+    "name": "Học sâu",
+    "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
+    "prerequisites": [
+      "INT6217"
+    ],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [
+      {
+        "from": "COS6207",
+        "to": "INT6217"
+      }
+    ],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
+  },
+  {
+    "code": "COS6208",
+    "name": "Triển khai ứng dụng học máy",
+    "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
+    "prerequisites": [
+      "INT6217"
+    ],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [
+      {
+        "from": "COS6208",
+        "to": "INT6217"
+      }
+    ],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
+  },
+  {
+    "code": "COS6209",
+    "name": "Học sâu trong khoa học dữ liệu",
+    "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
+    "prerequisites": [
+      "INT6217"
+    ],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [
+      {
+        "from": "COS6209",
+        "to": "INT6217"
+      }
+    ],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
+  },
+  {
+    "code": "COS6210",
+    "name": "Web ngữ nghĩa",
+    "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
+  },
+  {
+    "code": "COS6211",
+    "name": "AI tạo sinh",
+    "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
+  },
+  {
+    "code": "COS6212",
+    "name": "Phân tích kinh doanh thông minh",
+    "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
+  },
+  {
+    "code": "COS6213",
+    "name": "Kỹ thuật thu thập và phân tích dữ liệu về môi trường",
+    "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
+  },
+  {
+    "code": "COS6214",
+    "name": "Phân tích mạng xã hội",
+    "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
+  },
+  {
+    "code": "COS6900",
+    "name": "Khóa luận tốt nghiệp (KHMT)",
+    "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
+  },
+  {
     "code": "DEE6000",
     "name": "Phát triển bền vững",
     "credits": 2.0,
@@ -721,6 +1124,74 @@
       "parent_name": "Trường Kinh tế và Kinh doanh",
       "parent_id": "TruongKTKD",
       "path": "Khoa Kinh tế - Trường Kinh tế và Kinh doanh"
+    },
+    "archived": false
+  },
+  {
+    "code": "ECS332",
+    "name": "Kinh tế lượng",
+    "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
+    "prerequisites": [
+      "ECS375"
+    ],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [
+      {
+        "from": "ECS332",
+        "to": "ECS375"
+      },
+      {
+        "from": "ECS375",
+        "to": "MAT322"
+      }
+    ],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaKinhTe",
+      "name": "Khoa Kinh tế",
+      "parent_name": "Trường Kinh tế và Kinh doanh",
+      "parent_id": "TruongKTKD",
+      "path": "Khoa Kinh tế - Trường Kinh tế và Kinh doanh"
+    },
+    "archived": false
+  },
+  {
+    "code": "ECS335",
+    "name": "Marketing căn bản",
+    "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
+    "prerequisites": [
+      "BUA325"
+    ],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [
+      {
+        "from": "ECS335",
+        "to": "BUA325"
+      }
+    ],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaKinhDoanh",
+      "name": "Khoa Kinh doanh",
+      "parent_name": "Trường Kinh tế và Kinh doanh",
+      "parent_id": "TruongKTKD",
+      "path": "Khoa Kinh doanh - Trường Kinh tế và Kinh doanh"
     },
     "archived": false
   },
@@ -838,10 +1309,12 @@
     "name": "Tiếng Anh sơ cấp",
     "credits": 3.0,
     "program_credits": 3.0,
-    "excluded_from_accumulation": false,
+    "excluded_from_accumulation": true,
     "prerequisites": [],
     "corequisites": [],
-    "required_by": [],
+    "required_by": [
+      "ENL6031"
+    ],
     "prerequisite_chain": [],
     "course_type": "Course",
     "recommended_semester": null,
@@ -863,7 +1336,7 @@
     "name": "Tiếng Anh tiền trung cấp",
     "credits": 3.0,
     "program_credits": 3.0,
-    "excluded_from_accumulation": false,
+    "excluded_from_accumulation": true,
     "prerequisites": [
       "ENL6025"
     ],
@@ -917,6 +1390,31 @@
       "parent_name": "Trường Thủy sản và Khoa học sự sống",
       "parent_id": "TruongThuySan",
       "path": "Khoa Kỹ thuật Hóa học và Môi trường - Trường Thủy sản và Khoa học sự sống"
+    },
+    "archived": false
+  },
+  {
+    "code": "FIB343",
+    "name": "Tài chính doanh nghiệp",
+    "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaTaiChinhNganHang",
+      "name": "Khoa Tài chính và Ngân hàng",
+      "parent_name": "Trường Kinh tế và Kinh doanh",
+      "parent_id": "TruongKTKD",
+      "path": "Khoa Tài chính và Ngân hàng - Trường Kinh tế và Kinh doanh"
     },
     "archived": false
   },
@@ -1106,6 +1604,56 @@
     "open_semester_type": null,
     "curriculum": [],
     "name_en": "Introduction to management information systems",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
+  },
+  {
+    "code": "INS302",
+    "name": "Thiết kế và lập trình Web 1",
+    "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
+  },
+  {
+    "code": "INS303",
+    "name": "Thiết kế giao diện",
+    "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
     "level": "Đại học",
     "unit": {
       "id": "KhoaCNTT",
@@ -1665,6 +2213,31 @@
     "archived": false
   },
   {
+    "code": "INT6203",
+    "name": "Đồ án cơ sở ngành",
+    "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
+  },
+  {
     "code": "INT6204",
     "name": "Hệ thống hoạch định nguồn lực doanh nghiệp",
     "credits": 3.0,
@@ -2130,8 +2703,101 @@
     "archived": false
   },
   {
+    "code": "INT6223",
+    "name": "Xử lý ngôn ngữ tự nhiên (LT+TH)",
+    "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
+    "prerequisites": [
+      "INT6217"
+    ],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [
+      {
+        "from": "INT6223",
+        "to": "INT6217"
+      }
+    ],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
+  },
+  {
+    "code": "INT6224",
+    "name": "Thị giác máy tính (LT+TH)",
+    "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
+    "prerequisites": [
+      "INT6221"
+    ],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [
+      {
+        "from": "INT6224",
+        "to": "INT6221"
+      },
+      {
+        "from": "INT6221",
+        "to": "INT6300"
+      }
+    ],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
+  },
+  {
     "code": "INT6225",
     "name": "Hệ hỗ trợ quyết định (LT+TH)",
+    "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
+  },
+  {
+    "code": "INT6226",
+    "name": "Mô hình ngôn ngữ lớn (LT+TH)",
     "credits": 3.0,
     "program_credits": 3.0,
     "excluded_from_accumulation": false,
@@ -2251,6 +2917,56 @@
         "to": "INT6001"
       }
     ],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
+  },
+  {
+    "code": "INT6305",
+    "name": "Đồ án ngành nghề",
+    "credits": 5.0,
+    "program_credits": 5.0,
+    "excluded_from_accumulation": false,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
+  },
+  {
+    "code": "INT6318",
+    "name": "Xử lý dữ liệu lớn",
+    "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
     "course_type": "Course",
     "recommended_semester": null,
     "open_semester_type": null,
@@ -3217,6 +3933,31 @@
     "archived": false
   },
   {
+    "code": "NEC360",
+    "name": "Điện toán đám mây",
+    "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
+  },
+  {
     "code": "PHE6000",
     "name": "Giáo dục thể chất chung",
     "credits": 1.0,
@@ -4120,6 +4861,31 @@
     "archived": false
   },
   {
+    "code": "SOT306",
+    "name": "Thiết kế lập trình Web 2",
+    "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
+  },
+  {
     "code": "SOT315",
     "name": "Nhập môn lập trình",
     "credits": 3.0,
@@ -4669,6 +5435,31 @@
     "archived": false
   },
   {
+    "code": "SOT356",
+    "name": "Lập trình thiết bị di động",
+    "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
+  },
+  {
     "code": "SOT357",
     "name": "Kiểm thử phần mềm",
     "credits": 3.0,
@@ -5050,6 +5841,31 @@
     "excluded_from_accumulation": false
   },
   {
+    "code": "SOT6204",
+    "name": "Công nghệ phần mềm (LT+TH)",
+    "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaCNTT",
+      "name": "Khoa Công nghệ Thông tin",
+      "parent_name": "",
+      "parent_id": null,
+      "path": "Khoa Công nghệ Thông tin"
+    },
+    "archived": false
+  },
+  {
     "code": "SOT6206",
     "name": "Chuyên đề Công nghệ thông tin",
     "credits": 3.0,
@@ -5355,6 +6171,90 @@
       "parent_name": "Trường Kinh tế và Kinh doanh",
       "parent_id": "TruongKTKD",
       "path": "Khoa Kinh tế - Trường Kinh tế và Kinh doanh"
+    },
+    "archived": false
+  },
+  {
+    "code": "TRE344",
+    "name": "Thương mại điện tử",
+    "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
+    "prerequisites": [],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaKinhDoanh",
+      "name": "Khoa Kinh doanh",
+      "parent_name": "Trường Kinh tế và Kinh doanh",
+      "parent_id": "TruongKTKD",
+      "path": "Khoa Kinh doanh - Trường Kinh tế và Kinh doanh"
+    },
+    "archived": false
+  },
+  {
+    "code": "TRE365",
+    "name": "Quản trị chuỗi cung ứng",
+    "credits": 3.0,
+    "program_credits": 3.0,
+    "excluded_from_accumulation": false,
+    "prerequisites": [
+      "BUA325",
+      "ECS329",
+      "ECS330",
+      "ECS335"
+    ],
+    "corequisites": [],
+    "required_by": [],
+    "prerequisite_chain": [
+      {
+        "from": "TRE365",
+        "to": "ECS329"
+      },
+      {
+        "from": "TRE365",
+        "to": "ECS330"
+      },
+      {
+        "from": "TRE365",
+        "to": "ECS335"
+      },
+      {
+        "from": "TRE365",
+        "to": "BUA325"
+      },
+      {
+        "from": "ECS329",
+        "to": "MAT327"
+      },
+      {
+        "from": "ECS330",
+        "to": "ECS329"
+      },
+      {
+        "from": "ECS335",
+        "to": "BUA325"
+      }
+    ],
+    "course_type": "Course",
+    "recommended_semester": null,
+    "open_semester_type": null,
+    "curriculum": [],
+    "name_en": "",
+    "level": "Đại học",
+    "unit": {
+      "id": "KhoaKinhDoanh",
+      "name": "Khoa Kinh doanh",
+      "parent_name": "Trường Kinh tế và Kinh doanh",
+      "parent_id": "TruongKTKD",
+      "path": "Khoa Kinh doanh - Trường Kinh tế và Kinh doanh"
     },
     "archived": false
   }
