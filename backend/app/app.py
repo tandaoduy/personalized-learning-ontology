@@ -98,7 +98,8 @@ def create_app():
     app.explanation_generator = ExplanationGenerator()
     app.progress_risk_analyzer = ProgressRiskAnalyzer(app.recommendation_engine)
     app.admin_account_service = AdminAccountService(os.path.join(Config.BASE_DIR, "data", "accounts.json"), os.path.join(Config.BASE_DIR, "data", "admin_audit.json"))
-    app.training_office_service = TrainingOfficeService(Config.ONTOLOGY_PATH, os.path.join(Config.BASE_DIR, "data"), Config.AGENT_RUN_STORE)
+    app.training_office_service = TrainingOfficeService(Config.ONTOLOGY_PATH, os.path.join(Config.BASE_DIR, "data"), Config.AGENT_RUN_STORE,
+                                    Config.ONTOLOGY_MAX_VERSIONS)
 
     import threading
     _reload_state = {"dirty": False}

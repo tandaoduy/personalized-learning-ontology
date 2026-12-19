@@ -27,6 +27,9 @@ legacy/reports/
 /artifacts/stage6_baselines/
 /artifacts/agentic_replanning/
 /artifacts/preference_dataset_check/
+# Ontology backups written on every save (large; kept locally for version restore).
+/artifacts/agent_runs/ontology_versions/
+/artifacts/agent_runs/ontology_versions.sqlite3*
 
 # Frontend dependencies
 node_modules/

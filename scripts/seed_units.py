@@ -15,7 +15,8 @@ from backend.app.services.training_office_service import TrainingOfficeService, 
 
 
 def main() -> None:
-    service = TrainingOfficeService(Config.ONTOLOGY_PATH, os.path.join(Config.BASE_DIR, "data"), Config.AGENT_RUN_STORE)
+    service = TrainingOfficeService(Config.ONTOLOGY_PATH, os.path.join(Config.BASE_DIR, "data"), Config.AGENT_RUN_STORE,
+                                    Config.ONTOLOGY_MAX_VERSIONS)
     added = service.ensure_units("seed_units")
     options = service.unit_options()
     print(f"Đã thêm {added} mục mới. Ontology hiện có {len(options['top'])} đơn vị cấp trên, "

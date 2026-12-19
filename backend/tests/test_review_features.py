@@ -59,6 +59,51 @@ def test_restore_returns_to_earlier_version_and_is_undoable(office):
     assert any(v["action"] == "ontology_restored" for v in office.list_versions())  # tự nó cũng hoàn tác được
 
 
+def test_backups_live_in_one_sqlite_file(office):
+    original = office.ontology_path.read_bytes()
+    for code in ("Y", "X"):
+        office.set_program_courses("office", "A", [{"course_code": code, "semester": 1, "block": "II.1"}])
+    assert not office.legacy_version_dir.exists()  # không còn tạo file .rdf cho mỗi lần lưu
+    first_save = office.list_versions()[1]  # mới nhất đứng trước: [0] là lần lưu thứ hai
+    assert office.versions.get(first_save["version_id"]) == original and first_save["size_bytes"] == len(original)
+
+
+def test_old_rdf_backups_still_restore(office):
+    original = office.ontology_path.read_bytes()
+    office.set_program_courses("office", "A", [{"course_code": "Y", "semester": 1, "block": "II.1"}])
+    version_id = office.list_versions()[0]["version_id"]
+    office.versions.path.unlink()
+    assert office.list_versions() == []
+    office.legacy_version_dir.mkdir(parents=True)
+    (office.legacy_version_dir / f"{version_id}.rdf").write_bytes(original)
+    assert [v["version_id"] for v in office.list_versions()] == [version_id]
+    office.restore_version("office", version_id)
+    assert office.ontology_path.read_bytes() == original
+
+
+def test_failed_backup_keeps_ontology_untouched(office, monkeypatch):
+    original = office.ontology_path.read_bytes()
+    def fail(*args, **kwargs): raise OSError("disk full")
+    monkeypatch.setattr(office.versions, "put", fail)
+    with pytest.raises(OSError):
+        office.set_program_courses("office", "A", [{"course_code": "Y", "semester": 1, "block": "II.1"}])
+    assert office.ontology_path.read_bytes() == original
+
+
+def test_version_store_limit_dedupe_and_corruption(tmp_path):
+    import sqlite3
+    from backend.app.services.ontology_version_store import OntologyVersionStore
+    store = OntologyVersionStore(tmp_path / "v.sqlite3", max_versions=2)
+    for name, data in (("1", b"a"), ("2", b"b"), ("3", b"b")):
+        store.put(name, data)
+    assert set(store.sizes()) == {"2", "3"} and store.get("1") is None and store.get("2") == store.get("3") == b"b"
+    db = sqlite3.connect(store.path)
+    assert db.execute("SELECT COUNT(*) FROM contents").fetchone()[0] == 1
+    db.execute("UPDATE contents SET data = x'00'"); db.commit(); db.close()
+    with pytest.raises(ValueError, match="VERSION_CORRUPTED"):
+        store.get("3")
+
+
 @pytest.mark.parametrize("bad", ["../etc/passwd", "x", "", "20260101T000000Z_" + "0" * 64])
 def test_restore_rejects_unknown_or_malformed_ids(office, bad):
     with pytest.raises(ValueError, match="VERSION_NOT_FOUND"):

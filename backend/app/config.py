@@ -30,6 +30,8 @@ class Config:
     STUDENT_DATA_JSON = os.path.join(BASE_DIR, 'data', 'DanhSachSinhVien.json')
     STUDENT_DATA_CSV = os.path.join(BASE_DIR, 'data', 'DanhSachSinhVien.csv')
     AGENT_RUN_STORE = os.path.join(BASE_DIR, 'artifacts', 'agent_runs')
+    # Số bản sao lưu ontology gần nhất được giữ lại (0 = giữ tất cả)
+    ONTOLOGY_MAX_VERSIONS = int(os.environ.get('ONTOLOGY_MAX_VERSIONS', '500'))
     
     # Tham số bộ máy gợi ý
     BEAM_WIDTH = 8

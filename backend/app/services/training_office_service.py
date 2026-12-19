@@ -19,6 +19,7 @@ from backend.app.services.recommendation.constants import (
     NON_GPA_ONE_CREDIT_REGISTRATION_CREDIT, PHYSICAL_EDUCATION_REGISTRATION_CREDIT, PROGRAM_DISPLAY_CREDITS,
     is_excluded_from_accumulation,
 )
+from backend.app.services.ontology_version_store import DEFAULT_MAX_VERSIONS, OntologyVersionStore
 from backend.app.services.source_lock import exclusive_source_lock
 
 BASE = Namespace("http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#")
@@ -63,10 +64,13 @@ UNITS = [
 
 
 class TrainingOfficeService:
-    def __init__(self, ontology_path: str | Path, data_dir: str | Path, artifact_dir: str | Path):
+    def __init__(self, ontology_path: str | Path, data_dir: str | Path, artifact_dir: str | Path,
+                 max_versions: int = DEFAULT_MAX_VERSIONS):
         self.ontology_path = Path(ontology_path).resolve()
         self.data_dir = Path(data_dir).resolve()
-        self.artifact_dir = Path(artifact_dir).resolve() / "ontology_versions"
+        self.versions = OntologyVersionStore(Path(artifact_dir).resolve() / "ontology_versions.sqlite3", max_versions)
+        # Nơi lưu cũ, mỗi bản một file .rdf: chỉ còn đọc, xem scripts/migrate_ontology_versions.py.
+        self.legacy_version_dir = Path(artifact_dir).resolve() / "ontology_versions"
         self.assignment_path = self.data_dir / "advisor_class_assignments.json"
         self.audit_path = self.data_dir / "training_office_audit.json"
         self.class_registry_path = self.data_dir / "academic_classes.json"
@@ -119,24 +123,29 @@ class TrainingOfficeService:
             return matches[0]
         raise ValueError("PROGRAM_NOT_FOUND")
 
-    def _publish(self, graph: Graph, actor: str, action: str, payload: dict) -> dict:
-        before = self._hash()
-        # The graph came from a successful parse, so its own serialisation is well-formed;
-        # skipping the re-parse saves several seconds per save (the backup keeps the previous file).
-        data = graph.serialize(format="xml", encoding="utf-8")
-        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-        self.artifact_dir.mkdir(parents=True, exist_ok=True)
-        backup = self.artifact_dir / f"{stamp}_{before.removeprefix('sha256:')}.rdf"
+    def _replace_ontology(self, data: bytes) -> tuple[str, str]:
+        """Sao lưu bản đang dùng rồi thay bằng `data`; trả về (hash trước khi thay, mã bản sao lưu).
+        Sao lưu lỗi thì ontology giữ nguyên."""
         with exclusive_source_lock(self.ontology_path):
-            backup.write_bytes(self.ontology_path.read_bytes())
+            current = self.ontology_path.read_bytes()
+            digest = sha256(current).hexdigest()
+            version_id = f"{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}_{digest}"
+            self.versions.put(version_id, current)
             with NamedTemporaryFile(dir=self.ontology_path.parent, delete=False) as handle:
                 handle.write(data); temp = Path(handle.name)
             os.replace(temp, self.ontology_path)
+        return "sha256:" + digest, version_id
+
+    def _publish(self, graph: Graph, actor: str, action: str, payload: dict) -> dict:
+        # The graph came from a successful parse, so its own serialisation is well-formed;
+        # skipping the re-parse saves several seconds per save (the backup keeps the previous file).
+        data = graph.serialize(format="xml", encoding="utf-8")
+        before, backup = self._replace_ontology(data)
         after = self._hash()
         self._graph_cache = graph
         self._course_cache = None
         record = {"at": datetime.now(timezone.utc).isoformat(), "actor": actor, "action": action,
-                  "before_hash": before, "after_hash": after, "backup": str(backup), "payload": payload}
+                  "before_hash": before, "after_hash": after, "backup": backup, "payload": payload}
         audit = self._json(self.audit_path, [])
         audit.append(record); self._write_json(self.audit_path, audit)
         return record
@@ -272,23 +281,15 @@ class TrainingOfficeService:
     # ---- Đơn vị quản lý học phần (trường / khoa / bộ môn / trung tâm) ----
     def _append_ontology_text(self, fragment: str, actor: str, action: str, payload: dict) -> dict:
         """Chèn thêm khối RDF/XML vào cuối file ontology mà không serialize lại toàn bộ (diff git nhỏ, có sao lưu)."""
-        before = self._hash()
         text = self.ontology_path.read_text(encoding="utf-8")
         marker = text.rfind("</rdf:RDF>")
         if marker < 0: raise ValueError("ONTOLOGY_FORMAT_UNSUPPORTED")
         updated = text[:marker] + fragment + text[marker:]
         Graph().parse(data=updated.encode("utf-8"), format="xml")  # kiểm tra hợp lệ trước khi thay file
-        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-        self.artifact_dir.mkdir(parents=True, exist_ok=True)
-        backup = self.artifact_dir / f"{stamp}_{before.removeprefix('sha256:')}.rdf"
-        with exclusive_source_lock(self.ontology_path):
-            backup.write_bytes(self.ontology_path.read_bytes())
-            with NamedTemporaryFile(dir=self.ontology_path.parent, delete=False) as handle:
-                handle.write(updated.encode("utf-8")); temp = Path(handle.name)
-            os.replace(temp, self.ontology_path)
+        before, backup = self._replace_ontology(updated.encode("utf-8"))
         self._graph_cache = None
         record = {"at": datetime.now(timezone.utc).isoformat(), "actor": actor, "action": action,
-                  "before_hash": before, "after_hash": self._hash(), "backup": str(backup), "payload": payload}
+                  "before_hash": before, "after_hash": self._hash(), "backup": backup, "payload": payload}
         audit = self._json(self.audit_path, []); audit.append(record); self._write_json(self.audit_path, audit)
         return record
 
@@ -1486,40 +1487,39 @@ class TrainingOfficeService:
 
     def list_versions(self) -> list[dict]:
         """Các mốc khôi phục (mới nhất trước). Mỗi mốc là trạng thái ontology TRƯỚC một thao tác đã ghi nhật ký."""
-        rows = []
+        rows, sizes, current = [], self.versions.sizes(), self._hash()
         for record in self._json(self.audit_path, []):
-            backup = record.get("backup")
+            backup = record.get("backup")  # bản ghi cũ lưu đường dẫn .rdf, bản ghi mới lưu mã phiên bản
             if not backup: continue
             stem = Path(str(backup).replace("\\", "/")).stem
-            path = self.artifact_dir / f"{stem}.rdf"
-            if not self.VERSION_PATTERN.fullmatch(stem) or not path.exists(): continue
+            if not self.VERSION_PATTERN.fullmatch(stem): continue
+            size = sizes.get(stem)
+            if size is None:
+                path = self.legacy_version_dir / f"{stem}.rdf"
+                if not path.exists(): continue
+                size = path.stat().st_size
             payload = record.get("payload") or {}
             rows.append({"version_id": stem, "at": record.get("at"), "actor": record.get("actor"),
-                         "action": record.get("action"), "size_bytes": path.stat().st_size,
+                         "action": record.get("action"), "size_bytes": size,
                          "detail": {k: v for k, v in payload.items() if isinstance(v, (str, int, float, bool)) or v is None},
-                         "is_current": record.get("before_hash") == self._hash()})
+                         "is_current": record.get("before_hash") == current})
         return list(reversed(rows))
 
     def restore_version(self, actor: str, version_id: str) -> dict:
         """Khôi phục ontology về một bản sao lưu; bản hiện tại được sao lưu lại nên thao tác này cũng hoàn tác được."""
         version_id = str(version_id or "").strip()
         if not self.VERSION_PATTERN.fullmatch(version_id): raise ValueError("VERSION_NOT_FOUND")
-        path = self.artifact_dir / f"{version_id}.rdf"
-        if not path.exists(): raise ValueError("VERSION_NOT_FOUND")
-        data = path.read_bytes()
+        data = self.versions.get(version_id)
+        if data is None:
+            path = self.legacy_version_dir / f"{version_id}.rdf"
+            if not path.exists(): raise ValueError("VERSION_NOT_FOUND")
+            data = path.read_bytes()
         try: graph = Graph().parse(data=data, format="xml")  # bản hỏng thì không thay file đang dùng
         except Exception: raise ValueError("VERSION_CORRUPTED")
-        before = self._hash()
-        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-        backup = self.artifact_dir / f"{stamp}_{before.removeprefix('sha256:')}.rdf"
-        with exclusive_source_lock(self.ontology_path):
-            backup.write_bytes(self.ontology_path.read_bytes())
-            with NamedTemporaryFile(dir=self.ontology_path.parent, delete=False) as handle:
-                handle.write(data); temp = Path(handle.name)
-            os.replace(temp, self.ontology_path)
+        before, backup = self._replace_ontology(data)
         self._graph_cache = graph; self._course_cache = None
         record = {"at": datetime.now(timezone.utc).isoformat(), "actor": actor, "action": "ontology_restored",
-                  "before_hash": before, "after_hash": self._hash(), "backup": str(backup),
+                  "before_hash": before, "after_hash": self._hash(), "backup": backup,
                   "payload": {"restored_version": version_id}}
         audit = self._json(self.audit_path, []); audit.append(record); self._write_json(self.audit_path, audit)
         return record

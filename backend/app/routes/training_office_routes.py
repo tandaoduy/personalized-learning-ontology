@@ -166,7 +166,7 @@ def restore_ontology_version(version_id):
     if session.get("role") not in ALLOWED_ROLES: return _deny()
     try:
         record = _service().restore_version(session["username"], version_id); _reload()
-        return jsonify(success=True, data={"restored_version": version_id, "backup_of_previous": record["backup"].replace("\\", "/").split("/")[-1]})
+        return jsonify(success=True, data={"restored_version": version_id, "backup_of_previous": record["backup"]})
     except ValueError as exc:
         return jsonify(success=False, error=str(exc)), 404 if str(exc) == "VERSION_NOT_FOUND" else 400
 
