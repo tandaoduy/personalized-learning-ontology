@@ -221291,16 +221291,23 @@
         "major": "Hệ thống thông tin quản lý",
         "specialization": "Chưa chọn chuyên ngành",
         "study_goal": "đúng hạn",
-        "total_credits_accumulated": 9,
-        "gpa_accumulated": 7.78,
+        "total_credits_accumulated": 23,
+        "gpa_accumulated": 7.65,
         "academic_class": "65.TTQL",
-        "current_semester": 1,
-        "next_semester": 2,
+        "current_semester": 2,
+        "next_semester": 3,
         "passed_courses": {
             "85065": "Giáo dục thể chất (Chạy)",
+            "85097": "Giáo dục thể chất (Bóng đá)",
+            "ACC325": "Nguyên lý kế toán",
             "FLS312": "Tiếng Anh A2.1",
+            "FLS313": "Tiếng Anh A2.2",
             "INS301": "Nhập môn ngành Hệ thống thông tin quản lý",
+            "INS324": "Lập trình CSDL (Access/Excel/VBA)",
+            "INS330": "Cơ sở dữ liệu",
+            "MAT327": "Toán 1",
             "POL307": "Triết học Mác-Lênin",
+            "POL309": "Kinh tế Chính trị Mác - Lênin",
             "SOT381": "Tin học đại cương A (LT+TH)",
             "SSH313": "Pháp luật đại cương"
         },
@@ -221313,8 +221320,29 @@
                 "grade_specified": false
             },
             {
+                "course_code": "85097",
+                "course_name": "Giáo dục thể chất (Bóng đá)",
+                "grade": 8.0,
+                "status": "Đạt",
+                "grade_specified": true
+            },
+            {
+                "course_code": "ACC325",
+                "course_name": "Nguyên lý kế toán",
+                "grade": 8.0,
+                "status": "Đạt",
+                "grade_specified": true
+            },
+            {
                 "course_code": "FLS312",
                 "course_name": "Tiếng Anh A2.1",
+                "grade": 6.0,
+                "status": "Đạt",
+                "grade_specified": true
+            },
+            {
+                "course_code": "FLS313",
+                "course_name": "Tiếng Anh A2.2",
                 "grade": 6.0,
                 "status": "Đạt",
                 "grade_specified": true
@@ -221327,8 +221355,36 @@
                 "grade_specified": true
             },
             {
+                "course_code": "INS324",
+                "course_name": "Lập trình CSDL (Access/Excel/VBA)",
+                "grade": 8.0,
+                "status": "Đạt",
+                "grade_specified": true
+            },
+            {
+                "course_code": "INS330",
+                "course_name": "Cơ sở dữ liệu",
+                "grade": 6.0,
+                "status": "Đạt",
+                "grade_specified": true
+            },
+            {
+                "course_code": "MAT327",
+                "course_name": "Toán 1",
+                "grade": 8.0,
+                "status": "Đạt",
+                "grade_specified": true
+            },
+            {
                 "course_code": "POL307",
                 "course_name": "Triết học Mác-Lênin",
+                "grade": 8.0,
+                "status": "Đạt",
+                "grade_specified": true
+            },
+            {
+                "course_code": "POL309",
+                "course_name": "Kinh tế Chính trị Mác - Lênin",
                 "grade": 8.0,
                 "status": "Đạt",
                 "grade_specified": true
@@ -221413,6 +221469,217 @@
                 "semester_taken": 1,
                 "actual_term": 1,
                 "academic_year": "2023-2024",
+                "attempt_number": 1,
+                "grade_specified": true
+            },
+            {
+                "course_code": "FLS313",
+                "course_name": "Tiếng Anh A2.2",
+                "grade": 6.0,
+                "status": "Đạt",
+                "semester_taken": 2,
+                "actual_term": 2,
+                "academic_year": "2023-2024",
+                "attempt_number": 1,
+                "grade_specified": true
+            },
+            {
+                "course_code": "INS330",
+                "course_name": "Cơ sở dữ liệu",
+                "grade": 6.0,
+                "status": "Đạt",
+                "semester_taken": 2,
+                "actual_term": 2,
+                "academic_year": "2023-2024",
+                "attempt_number": 1,
+                "grade_specified": true
+            },
+            {
+                "course_code": "INS324",
+                "course_name": "Lập trình CSDL (Access/Excel/VBA)",
+                "grade": 8.0,
+                "status": "Đạt",
+                "semester_taken": 2,
+                "actual_term": 2,
+                "academic_year": "2023-2024",
+                "attempt_number": 1,
+                "grade_specified": true
+            },
+            {
+                "course_code": "POL309",
+                "course_name": "Kinh tế Chính trị Mác - Lênin",
+                "grade": 8.0,
+                "status": "Đạt",
+                "semester_taken": 2,
+                "actual_term": 2,
+                "academic_year": "2023-2024",
+                "attempt_number": 1,
+                "grade_specified": true
+            },
+            {
+                "course_code": "85097",
+                "course_name": "Giáo dục thể chất (Bóng đá)",
+                "grade": 8.0,
+                "status": "Đạt",
+                "semester_taken": 2,
+                "actual_term": 2,
+                "academic_year": "2023-2024",
+                "attempt_number": 1,
+                "grade_specified": true
+            },
+            {
+                "course_code": "ACC325",
+                "course_name": "Nguyên lý kế toán",
+                "grade": 8.0,
+                "status": "Đạt",
+                "semester_taken": 2,
+                "actual_term": 2,
+                "academic_year": "2023-2024",
+                "attempt_number": 1,
+                "grade_specified": true
+            },
+            {
+                "course_code": "MAT327",
+                "course_name": "Toán 1",
+                "grade": 8.0,
+                "status": "Đạt",
+                "semester_taken": 1,
+                "actual_term": 1,
+                "academic_year": "2023-2024",
+                "attempt_number": 1,
+                "grade_specified": true
+            }
+        ]
+    },
+    {
+        "student_id": "68130001",
+        "name": "Nguyễn Văn A",
+        "year_admitted": 2026,
+        "major": "Khoa học máy tính",
+        "specialization": "Chưa chọn chuyên ngành",
+        "study_goal": "đúng hạn",
+        "total_credits_accumulated": 12,
+        "gpa_accumulated": 8.5,
+        "academic_class": "68.KHMT",
+        "current_semester": 1,
+        "next_semester": 2,
+        "passed_courses": {
+            "ENL6025": "Tiếng Anh sơ cấp",
+            "INT6001": "Kỹ năng số",
+            "INT6300": "Cơ sở lập trình",
+            "MAT6000": "Toán ứng dụng 1",
+            "PHE6000": "Giáo dục thể chất chung",
+            "POL307": "Triết học Mác-Lênin"
+        },
+        "course_grades": [
+            {
+                "course_code": "ENL6025",
+                "course_name": "Tiếng Anh sơ cấp",
+                "grade": 8.0,
+                "status": "Đạt",
+                "grade_specified": true
+            },
+            {
+                "course_code": "INT6001",
+                "course_name": "Kỹ năng số",
+                "grade": 9.0,
+                "status": "Đạt",
+                "grade_specified": true
+            },
+            {
+                "course_code": "INT6300",
+                "course_name": "Cơ sở lập trình",
+                "grade": 9.0,
+                "status": "Đạt",
+                "grade_specified": true
+            },
+            {
+                "course_code": "MAT6000",
+                "course_name": "Toán ứng dụng 1",
+                "grade": 8.0,
+                "status": "Đạt",
+                "grade_specified": true
+            },
+            {
+                "course_code": "PHE6000",
+                "course_name": "Giáo dục thể chất chung",
+                "grade": 8.0,
+                "status": "Đạt",
+                "grade_specified": true
+            },
+            {
+                "course_code": "POL307",
+                "course_name": "Triết học Mác-Lênin",
+                "grade": 8.0,
+                "status": "Đạt",
+                "grade_specified": true
+            }
+        ],
+        "failed_courses": [],
+        "course_attempts": [
+            {
+                "course_code": "PHE6000",
+                "course_name": "Giáo dục thể chất chung",
+                "grade": 8.0,
+                "status": "Đạt",
+                "semester_taken": 1,
+                "actual_term": 1,
+                "academic_year": "2026-2027",
+                "attempt_number": 1,
+                "grade_specified": true
+            },
+            {
+                "course_code": "ENL6025",
+                "course_name": "Tiếng Anh sơ cấp",
+                "grade": 8.0,
+                "status": "Đạt",
+                "semester_taken": 1,
+                "actual_term": 1,
+                "academic_year": "2026-2027",
+                "attempt_number": 1,
+                "grade_specified": true
+            },
+            {
+                "course_code": "INT6001",
+                "course_name": "Kỹ năng số",
+                "grade": 9.0,
+                "status": "Đạt",
+                "semester_taken": 1,
+                "actual_term": 1,
+                "academic_year": "2026-2027",
+                "attempt_number": 1,
+                "grade_specified": true
+            },
+            {
+                "course_code": "INT6300",
+                "course_name": "Cơ sở lập trình",
+                "grade": 9.0,
+                "status": "Đạt",
+                "semester_taken": 1,
+                "actual_term": 1,
+                "academic_year": "2026-2027",
+                "attempt_number": 1,
+                "grade_specified": true
+            },
+            {
+                "course_code": "MAT6000",
+                "course_name": "Toán ứng dụng 1",
+                "grade": 8.0,
+                "status": "Đạt",
+                "semester_taken": 1,
+                "actual_term": 1,
+                "academic_year": "2026-2027",
+                "attempt_number": 1,
+                "grade_specified": true
+            },
+            {
+                "course_code": "POL307",
+                "course_name": "Triết học Mác-Lênin",
+                "grade": 8.0,
+                "status": "Đạt",
+                "semester_taken": 1,
+                "actual_term": 1,
+                "academic_year": "2026-2027",
                 "attempt_number": 1,
                 "grade_specified": true
             }
