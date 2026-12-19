@@ -118,7 +118,8 @@ class StandardValidator:
                         fact = self.evidence_service.get_prerequisite_evidence(code, knowledge.versions.ontology_version,
                                                                                program_id=getattr(knowledge, "program_id", None))
                         item = evaluate_prerequisites(fact, student, knowledge.versions,
-                                                      waived=getattr(knowledge, "waived_courses", frozenset()))
+                                                      waived=getattr(knowledge, "waived_courses", frozenset()),
+                                                      out_of_program=self._out_of_program(code, knowledge))
                     elif rule == "corequisite":
                         fact = self.evidence_service.get_corequisite_evidence(code, knowledge.versions.ontology_version,
                                                                               program_id=getattr(knowledge, "program_id", None))
@@ -139,6 +140,14 @@ class StandardValidator:
         checked = tuple(rule for rule in REQUIRED_RULES if any(c.rule_id == rule for c in checks)
             and all(c.status in {"pass", "fail"} for c in checks if c.rule_id == rule))
         return finish(checked)
+
+    @staticmethod
+    def _out_of_program(code, knowledge) -> frozenset[str]:
+        """Tiên quyết không áp dụng vì nằm ngoài CTĐT; học phần thật sự thuộc CTĐT không bao giờ được bỏ qua."""
+        declared = (getattr(knowledge, "out_of_program_prerequisites", None) or {}).get(code, ())
+        if not declared or not getattr(knowledge, "program_id", None):
+            return frozenset()
+        return frozenset(declared) - frozenset(knowledge.curriculum_courses or ())
 
     def _category_evidence(self, code, knowledge):
         """Học phần do khung CTĐT riêng liệt kê không cần phân loại theo khung chung."""

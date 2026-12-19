@@ -288,6 +288,22 @@ def save_student_feedback():
     }), 201
 
 
+def _chain_guidance(path):
+    """Một câu cho biết cần làm gì với học phần đang xem, chỉ dựa vào trạng thái trong chuỗi."""
+    target = next((c for c in path if c["relation"] == "target"), None)
+    if target is None:
+        return ""
+    unlocks = sum(1 for c in path if c["relation"] == "after" and c["direct"])
+    if target["status"] == "completed":
+        return target["message"] + "."
+    names = {c["course_code"]: c["course_name"] for c in path}
+    missing = [f"{names.get(code, code)} ({code})" for code in target["missing_prerequisites"]]
+    if missing:
+        return f"Cần đạt trước: {', '.join(missing)}."
+    text = "Chưa đạt, cần học lại." if target["status"] == "failed" else "Đã đủ điều kiện tiên quyết."
+    return text + (f" Đạt học phần này sẽ mở đường cho {unlocks} học phần tiếp theo." if unlocks else "")
+
+
 @bp.route("/courses/<course_code>/prerequisite-chain", methods=["GET"])
 def get_course_prerequisite_chain(course_code):
     """Lấy chuỗi tiên quyết và phân tích trạng thái học phần."""
@@ -323,27 +339,18 @@ def get_course_prerequisite_chain(course_code):
         analysis_result = engine.analyze_prerequisite_path(course_code, student)
         
         # Build API response
+        course_code = engine._normalize_course_code(course_code)
         target_info = engine.course_data.get(course_code, {})
-        
-        # Generate some simple guidance based on critical course
-        guidance = "Chuỗi học phần tiên quyết đã hoàn thành hoặc không có."
+
         critical = analysis_result.get("critical_course")
-        path = analysis_result.get("path", [])
-        if critical:
-            crit_name = engine.course_data.get(critical, {}).get("name", critical)
-            
-            critical_index = next((i for i, c in enumerate(path) if c["course_code"] == critical), -1)
-            
-            if critical_index != -1 and critical_index < len(path) - 1:
-                guidance = f"Cần hoàn thành {critical} - {crit_name} trước để có thể mở khóa các học phần tiếp theo trong chuỗi."
-            else:
-                guidance = f"Cần hoàn thành {critical} - {crit_name}."
+        guidance = _chain_guidance(analysis_result["path"])
 
         response_data = {
             "target_course": {
                 "course_code": course_code,
                 "course_name": target_info.get("name", course_code)
             },
+            "program_id": analysis_result.get("program_id"),
             "prerequisite_chain": analysis_result["path"],
             "critical_course": critical,
             "guidance": guidance

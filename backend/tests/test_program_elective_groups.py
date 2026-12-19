@@ -116,14 +116,19 @@ def test_group_electives_respect_prerequisite_and_odd_even_offering(engine):
     # Học kỳ kế tiếp = 5 (kỳ lẻ).
     valid, excluded = eligible_and_excluded(engine, student({"REQ1", "REQ2"}))
     codes, rules = {c.code for c in valid}, rules_of(excluded)
-    assert {"E1", "E3", "E5"} <= codes            # mở kỳ lẻ/mọi kỳ, đủ tiên quyết
+    assert "E1" in codes                           # kỳ 5, mở kỳ lẻ
     assert rules["E2"] == "open_semester"          # chỉ mở kỳ chẵn
     assert rules["E4"] == "prerequisite"           # thiếu PRE9
     assert rules["OUT"] == "not_in_program"
-    # E5 được xếp ở kỳ 7 nhưng thuộc nhóm bắt đầu từ kỳ 5: được gợi ý sớm, không khóa vào một kỳ.
-    assert next(c for c in valid if c.code == "E5").recommended_semester == 5
+    # Học phần tự chọn theo học kỳ ghi trong CTĐT của chính nó, không theo học kỳ sớm nhất của nhóm (kỳ 5).
+    assert rules["E3"] == rules["E5"] == "recommended_semester"   # kỳ 6, kỳ 7
+    valid, _ = eligible_and_excluded(engine, student({"REQ1", "REQ2"}, semester=6))   # kế tiếp = 7
+    assert {c.code: c.recommended_semester for c in valid if c.code in {"E1", "E3", "E5"}} == {"E1": 5, "E3": 6, "E5": 7}
+    ahead, _ = eligible_and_excluded(engine, student({"REQ1", "REQ2"}, goal="học vượt"))
+    assert next(c for c in ahead if c.code == "E5").recommended_semester == 7   # học vượt vẫn chọn được, ghi đúng kỳ 7
     # Môn "tự chọn" trong danh mục chung nhưng bắt buộc trong CTĐT này được xếp hạng như môn bắt buộc.
-    assert next(c for c in valid if c.code == "GLOBALELEC").priority_tier == "mandatory_on_time"
+    assert next(c for c in eligible_and_excluded(engine, student({"REQ1", "REQ2"}))[0]
+                if c.code == "GLOBALELEC").priority_tier == "mandatory_on_time"
 
 
 def test_group_electives_wait_for_group_start_semester(engine):
@@ -137,7 +142,7 @@ def test_completed_group_is_no_longer_recommended(engine):
 
 
 def test_beam_search_fills_only_the_remaining_group_credits(engine):
-    profile = student({"REQ1", "REQ2", "E1"})  # còn thiếu 3 TC của nhóm
+    profile = student({"REQ1", "REQ2", "E1"}, semester=6)  # kế tiếp = 7: E3, E5 đều đến kỳ; còn thiếu 3 TC của nhóm
     valid, _ = eligible_and_excluded(engine, profile)
     passed, _ = engine._normalize_student_data(profile)
     selected, excluded = engine._beam_search_optimize(profile, valid, {}, "đúng hạn", random.Random(1), passed)
@@ -221,3 +226,69 @@ def test_current_class_program_overrides_stale_student_program(engine):
     engine.graph.add((BASE.SV_T1, BASE.followsTrainingProgram, other))
     assert engine.program_curriculum_for("T1") is None or engine.program_curriculum_for("T1")["program_id"] != "P1"
     assert engine.program_curriculum_for("T1", "70.TEST-1")["program_id"] == "P1"
+
+
+def test_program_credit_summary_follows_program_and_specialization(engine):
+    # Chung: REQ1, REQ2, GLOBALELEC, PRE9 (12 TC) + tự chọn chung 6 TC; GDTC (I.4) không cộng.
+    cnpm = engine.program_credit_summary(student(set(), specialization="Công nghệ phần mềm"))
+    assert cnpm == {"program_id": "P1", "total": 18 + 3 + 3, "non_accumulated": {}}      # + SP1 + nhóm tự chọn CN 3 TC
+    assert engine.program_credit_summary(student(set(), specialization="Hệ Thống Thông Tin"))["total"] == 18 + 3
+    assert engine.program_credit_summary(student(set()))["total"] == 24                  # chưa chọn: chuyên ngành lớn nhất
+    engine.course_data["REQ1"]["excluded_from_accumulation"] = True
+    assert engine.program_credit_summary(student(set()))["non_accumulated"] == {"REQ1": 3.0}
+    outsider = student(set()); outsider.student_id = "UNKNOWN"
+    assert engine.program_credit_summary(outsider) is None
+
+
+def test_prerequisite_chain_follows_the_program(engine):
+    engine.course_data["OUT"]["prereqs"] = ["REQ2"]      # học phần ngoài CTĐT cần REQ2
+    engine.course_data["HT1"]["prereqs"] = ["REQ2"]      # thuộc chuyên ngành khác
+    engine.course_data["REQ2"]["prereqs"] = ["REQ1", "OUT2"]   # OUT2 ngoài CTĐT: không áp dụng
+    engine.course_data["OUT2"] = {"name": "OUT2", "credit": 3, "prereqs": [], "recommended_sem": 1}
+    result = engine.analyze_prerequisite_path("req2", student(set(), specialization="Công nghệ phần mềm"))
+    path = {c["course_code"]: c for c in result["path"]}
+    assert result["program_id"] == "P1"
+    assert [c["course_code"] for c in result["path"]] == ["REQ1", "REQ2", "E3"]   # không có OUT2, OUT, HT1
+    assert [path[c]["relation"] for c in ("REQ1", "REQ2", "E3")] == ["before", "target", "after"]
+    assert path["E3"]["recommended_semester"] == 6 and path["E3"]["direct"]       # học kỳ theo CTĐT
+    assert path["REQ2"]["missing_prerequisites"] == ["REQ1"]
+
+
+def test_prerequisite_chain_hides_waived_english_levels(engine):
+    for low, high in (("FLS312", "FLS313"), ("FLS313", "FLS314")):
+        engine.course_data.setdefault(low, {"name": low, "credit": 4, "prereqs": []})
+        engine.course_data[high] = {"name": high, "credit": 4, "prereqs": [low]}
+    path = engine.analyze_prerequisite_path("FLS314", student({"FLS313"}))["path"]
+    assert [c["course_code"] for c in path] == ["FLS313", "FLS314"]       # chuỗi tiếng Anh là ngoại lệ: bậc ngoài CTĐT vẫn hiện
+    path = engine.analyze_prerequisite_path("FLS314", student({"FLS312"}))["path"]
+    assert [c["course_code"] for c in path] == ["FLS312", "FLS313", "FLS314"]   # bậc còn thiếu là học phần điều kiện
+
+
+def test_prerequisite_outside_the_program_does_not_block(engine):
+    engine.course_data["REQ1"]["prereqs"] = ["OUT"]
+    valid, _ = eligible_and_excluded(engine, student(set()))
+    assert "REQ1" in {c.code for c in valid}
+    program = engine.program_curriculum_for("T1")
+    assert engine.out_of_program_prereqs("REQ1", program) == {"OUT"}
+    own = {**program, "courses": {**program["courses"], "REQ1": {**program["courses"]["REQ1"], "prereqs": ["OUT"]}}}
+    assert engine._effective_prereqs("REQ1", own) == ["OUT"]               # CTĐT tự khai báo thì giữ
+    assert engine._effective_prereqs("REQ1") == ["OUT"]                    # không có CTĐT: theo danh mục
+
+
+def test_validator_skips_only_prerequisites_truly_outside_the_program():
+    from backend.app.schemas.evidence import OntologyFactEvidence
+    from backend.app.validation.prerequisite_rule import RULE_VERSION, evaluate_prerequisites
+    from backend.app.validation.validator import StandardValidator
+    knowledge = SimpleNamespace(program_id="P1", curriculum_courses=frozenset({"X", "IN"}),
+                                out_of_program_prerequisites={"X": ("IN", "OUT")})
+    skipped = StandardValidator._out_of_program("X", knowledge)
+    assert skipped == {"OUT"}
+    versions = KnowledgeVersion(student_version="s", curriculum_version="c", ontology_version="o",
+                                rule_version=RULE_VERSION, offering_version="f")
+    fact = OntologyFactEvidence.model_construct(evidence_id="E", course_code="X", ontology_version="o",
+        prerequisite_codes=("IN", "OUT"), triples=(), query_id="Q", query_text="q", captured_at=datetime.now(timezone.utc))
+    learner = lambda *done: SimpleNamespace(student_id="T1", student_version="s", completed_courses=frozenset(done))
+    assert evaluate_prerequisites(fact, learner(), versions, out_of_program=skipped).rule_result == "Missing: IN"
+    passed = evaluate_prerequisites(fact, learner("IN"), versions, out_of_program=skipped)
+    assert passed.result == "pass" and "OUT" in passed.rule_result
+    assert any(b.variable == "out_of_program_prerequisites" for b in passed.rule_inputs)

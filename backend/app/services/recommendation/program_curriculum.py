@@ -15,7 +15,7 @@ from typing import Any, Dict, List, Optional, Set
 
 from rdflib import RDF, URIRef
 
-from .constants import BASE_URI, ENGLISH_LEVEL_CHAINS, EQUIVALENT_COURSES, english_start_index
+from .constants import BASE_URI, ENGLISH_LEVEL_CHAINS, EQUIVALENT_COURSES, english_start_index, is_excluded_from_accumulation
 
 
 def _p(local: str) -> URIRef:
@@ -136,6 +136,7 @@ class ProgramCurriculumMixin:
                 label = f"{block} {graph.value(snode, _p('knowledgeBlockName')) or ''}".strip()
                 groups[section_id] = {
                     "group_id": section_id,
+                    "block": block,
                     "name": label + (f" – CN {spec_name}" if spec_name else ""),
                     "required": float(x),
                     "unit": str(graph.value(snode, _p("electiveRequirementUnit")) or "credits"),
@@ -173,11 +174,64 @@ class ProgramCurriculumMixin:
         return {"program_id": code, "courses": courses, "groups": groups}
 
     def _effective_prereqs(self, code: str, program: Optional[Dict[str, Any]] = None) -> list:
-        """Tiên quyết áp dụng cho sinh viên của `program`: ghi đè của CTĐT nếu có, ngược lại theo danh mục."""
+        """Tiên quyết áp dụng cho sinh viên của `program`: ghi đè của CTĐT nếu có, ngược lại theo danh mục nhưng
+        bỏ những học phần không thuộc CTĐT (xem out_of_program_prereqs)."""
         entry = program["courses"].get(code) if program else None
         if entry is not None and entry.get("prereqs") is not None:
             return entry["prereqs"]
-        return self.course_data.get(code, {}).get("prereqs", [])
+        outside = self.out_of_program_prereqs(code, program)
+        return [p for p in self.course_data.get(code, {}).get("prereqs", []) if p not in outside]
+
+    def out_of_program_prereqs(self, code: str, program: Optional[Dict[str, Any]] = None) -> frozenset:
+        """Tiên quyết khai báo chung trong danh mục nhưng không thuộc CTĐT: không áp dụng cho sinh viên CTĐT đó
+        (quyết định của chủ dự án, 2026-12-19). Ngoại lệ là chuỗi bậc tiếng Anh: bậc thấp vẫn là học phần điều kiện.
+        Tiên quyết do chính CTĐT khai báo riêng luôn được giữ."""
+        if not program or (program["courses"].get(code) or {}).get("prereqs") is not None:
+            return frozenset()
+        english = next((set(chain) for chain in ENGLISH_LEVEL_CHAINS if code in chain), set())
+        return frozenset(p for p in self.course_data.get(code, {}).get("prereqs", [])
+                         if p not in program["courses"] and p not in english)
+
+    def program_credit_summary(self, student) -> Optional[Dict[str, Any]]:
+        """Tổng tín chỉ CTĐT của sinh viên, cùng cách tính với totalCredits trong ontology: phần chung + phần chuyên
+        ngành đã chọn (chưa chọn: chuyên ngành có tổng lớn nhất); khối I.4 (chứng chỉ riêng) không cộng vào tổng.
+
+        `non_accumulated` là các học phần bắt buộc nằm trong tổng nhưng không tính tích lũy (vd. Nhập môn ngành).
+        Trả về None khi sinh viên chưa có khung CTĐT."""
+        program = self.program_curriculum_for(getattr(student, "student_id", None), getattr(student, "academic_class", None))
+        if not program:
+            return None
+        from backend.app.services.training_office_service import TrainingOfficeService
+        skipped = TrainingOfficeService.NON_CREDIT_BLOCKS
+        info = lambda code: self.course_data.get(code) or self.course_data.get(EQUIVALENT_COURSES.get(code, "")) or {}
+        totals: Dict[Any, float] = {None: 0.0}
+        matches: Dict[Any, bool] = {}
+        non_accumulated: Dict[Any, Dict[str, float]] = {}
+
+        def add(part, credits):
+            spec = part.get("specialization")
+            totals[spec] = totals.get(spec, 0.0) + credits
+            if spec is not None:
+                matches[spec] = self._program_spec_matches(part, student)
+
+        for code, entry in program["courses"].items():
+            for variant in entry.get("variants") or [entry]:
+                if variant["kind"] != "required" or variant["block"] in skipped:
+                    continue
+                course = info(code)
+                credits = float(course.get("credit") or 0)
+                add(variant, credits)
+                if is_excluded_from_accumulation(code, course.get("is_physical_education_course"),
+                                                 course.get("excluded_from_accumulation")):
+                    non_accumulated.setdefault(variant.get("specialization"), {})[code] = credits
+        for group in program["groups"].values():
+            if group["unit"] == "credits" and group["block"] not in skipped:
+                add(group, group["required"])
+        specs = [s for s in totals if s is not None]
+        chosen = next((s for s in specs if matches[s]), None) or max(specs, key=lambda s: totals[s], default=None)
+        return {"program_id": program["program_id"],
+                "total": totals[None] + (totals[chosen] if chosen is not None else 0.0),
+                "non_accumulated": {**non_accumulated.get(None, {}), **(non_accumulated.get(chosen, {}) if chosen else {})}}
 
     def english_bridge_courses(self, program: Optional[Dict[str, Any]], passed, failed=()) -> Dict[str, str]:
         """Bậc tiếng Anh ngoài CTĐT cần học bổ sung kế tiếp: {mã bậc cần học: mã học phần CTĐT đang bị chặn}.
@@ -315,7 +369,8 @@ class ProgramCurriculumMixin:
 
     @staticmethod
     def _program_entry_semester(program: Dict[str, Any], entry: Dict[str, Any]) -> int:
-        """Học phần trong nhóm tự chọn được xét từ học kỳ sớm nhất của nhóm, không bị khóa vào một kỳ."""
-        if entry.get("group") and entry["group"] in program["groups"]:
+        """Học kỳ khuyến nghị của học phần theo CTĐT. Học phần tự chọn cũng theo học kỳ ghi cho chính nó (vd. ACC352
+        ở HK4 dù nhóm bắt đầu từ HK3); chỉ khi chưa được xếp học kỳ mới lấy học kỳ sớm nhất của nhóm."""
+        if not entry.get("placed", True) and entry.get("group") in program["groups"]:
             return program["groups"][entry["group"]]["start_semester"]
         return entry["semester"]

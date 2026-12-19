@@ -1,6 +1,6 @@
 """Extracted existing behavior; operates on RecommendationEngine shared context."""
 
-from typing import Dict, Any, List, Set, Optional
+from typing import Dict, Any, List, Set, Optional, Tuple
 from rdflib import Graph, URIRef
 from rdflib.namespace import RDF
 from .constants import (
@@ -459,33 +459,57 @@ class OntologyMixin:
             return lambda code: self._effective_prereqs(code, program)
         return lambda code: self.course_data.get(code, {}).get("prereqs", [])
 
-    def get_full_dependency_order(self, course_code: str, program: Optional[Dict[str, Any]] = None) -> List[str]:
+    def _chain_semester_for(self, program: Optional[Dict[str, Any]]):
+        """Học kỳ khuyến nghị hiển thị trong chuỗi: theo CTĐT của sinh viên; không có CTĐT thì theo danh mục."""
+        def semester(code: str) -> Optional[int]:
+            if program:
+                entry = program["courses"].get(code)
+                return int(self._program_entry_semester(program, entry)) if entry is not None else None
+            try:
+                value = int(self.course_data.get(code, {}).get("recommended_sem"))
+            except (TypeError, ValueError):
+                return None
+            return value if 1 <= value <= 12 else None
+        return semester
+
+    def _dependency_sides(self, course_code: str, program: Optional[Dict[str, Any]] = None, student: Any = None,
+                          skip: Any = frozenset()) -> Tuple[Set[str], Set[str]]:
+        """(học phần cần học trước, học phần được mở khóa) của `course_code`, tính bắc cầu."""
+        code = self._normalize_course_code(course_code)
+        prereqs_of = self._prereqs_for(program)
+        if program:
+            scope = {c for c, entry in program["courses"].items()
+                     if c in self.course_data and (student is None or self._program_spec_matches(entry, student))}
+        else:
+            scope = set(self.course_data)
+
+        def walk(neighbours) -> Set[str]:
+            found: Set[str] = set()
+            pending = [code]
+            while pending:
+                for other in neighbours(pending.pop()):
+                    if other != code and other not in found and other not in skip:
+                        found.add(other)
+                        pending.append(other)
+            return found
+
+        before = walk(prereqs_of)
+        after = walk(lambda current: [c for c in scope if current in prereqs_of(c)]) - before
+        return before, after
+
+    def get_full_dependency_order(self, course_code: str, program: Optional[Dict[str, Any]] = None, student: Any = None,
+                                  skip: Any = frozenset()) -> List[str]:
         """
         Trả về thứ tự học các học phần bao gồm CẢ tổ tiên (tiên quyết) và con cháu (bị phụ thuộc),
         sắp xếp theo topological order.
+
+        Có `program`: con cháu chỉ gồm học phần của CTĐT (đúng chuyên ngành nếu có `student`). Tổ tiên theo tiên quyết
+        áp dụng cho CTĐT (_effective_prereqs), tức không gồm tiên quyết ngoài CTĐT, trừ chuỗi tiếng Anh. `skip`: học phần được miễn.
         """
+        before, after = self._dependency_sides(course_code, program, student, skip)
         code = self._normalize_course_code(course_code)
         prereqs_of = self._prereqs_for(program)
-
-        # 1. Thu thập tổ tiên
-        ancestors = set()
-        def get_ancestors(curr: str):
-            for p in prereqs_of(curr):
-                if p not in ancestors:
-                    ancestors.add(p)
-                    get_ancestors(p)
-        get_ancestors(code)
-
-        # 2. Thu thập con cháu
-        descendants = set()
-        def get_descendants(curr: str):
-            for other_code in self.course_data:
-                if curr in prereqs_of(other_code) and other_code not in descendants:
-                    descendants.add(other_code)
-                    get_descendants(other_code)
-        get_descendants(code)
-
-        related = ancestors | {code} | descendants
+        related = before | {code} | after
 
         # 3. Topological Sort trên tập related
         ordered: List[str] = []
@@ -500,7 +524,7 @@ class OntologyMixin:
                 return
 
             processing.add(curr)
-            for prereq_code in prereqs_of(curr):
+            for prereq_code in sorted(prereqs_of(curr)):
                 dfs(prereq_code)
 
             processing.remove(curr)
@@ -508,7 +532,8 @@ class OntologyMixin:
             ordered.append(curr)
 
         # Chạy DFS cho tất cả các học phần trong tập related
-        for c in related:
+        semester_of = self._chain_semester_for(program)
+        for c in sorted(related, key=lambda item: (semester_of(item) or 99, item)):
             if c not in visited:
                 dfs(c)
 
@@ -528,13 +553,18 @@ class OntologyMixin:
         program = self._program_for_profile(student) if hasattr(self, "_program_for_profile") else None
         prereqs_of = self._prereqs_for(program)
         waived = english_waived_levels(passed_courses, failed_courses)
-        ordered_codes = self.get_full_dependency_order(course_code, program)
+        code_viewed = self._normalize_course_code(course_code)
+        # Bậc tiếng Anh được miễn không còn trong chuỗi, trừ khi đang xem chính nó.
+        skipped = waived - {code_viewed}
+        before, _ = self._dependency_sides(code_viewed, program, student, skipped)
+        ordered_codes = self.get_full_dependency_order(code_viewed, program, student, skipped)
+        semester_of = self._chain_semester_for(program)
         path = []
         critical_course = None
 
         for code in ordered_codes:
             info = self.course_data.get(code, {})
-            prereqs = list(prereqs_of(code))
+            prereqs = [p for p in prereqs_of(code) if p not in skipped]
 
             if code in passed_courses:
                 status = "completed"
@@ -549,7 +579,7 @@ class OntologyMixin:
                     critical_course = code
             elif all(prereq in passed_courses or prereq in waived for prereq in prereqs):
                 status = "available"
-                message = "Đủ điều kiện đăng ký"
+                message = "Đủ điều kiện tiên quyết"
                 if critical_course is None:
                     critical_course = code
             else:
@@ -564,14 +594,21 @@ class OntologyMixin:
                 "course_code": code,
                 "course_name": info.get("name", code),
                 "credits": info.get("credit", 0),
-                "recommended_semester": info.get("recommended_sem"),
+                "recommended_semester": semester_of(code),
                 "prerequisites": prereqs,
+                "prerequisite_names": {p: self.course_data.get(p, {}).get("name", p) for p in prereqs},
+                "missing_prerequisites": [p for p in prereqs if p not in passed_courses],
                 "status": status,
                 "message": message,
+                # Vị trí so với học phần đang xem; direct = nối trực tiếp, không qua học phần trung gian.
+                "relation": "target" if code == code_viewed else "before" if code in before else "after",
+                "direct": code in prereqs_of(code_viewed) or code_viewed in prereqs,
+                "in_program": program is None or code in program["courses"],
             })
 
         return {
             "target_course": course_code,
+            "program_id": program["program_id"] if program else None,
             "path": path,
             "critical_course": critical_course
         }

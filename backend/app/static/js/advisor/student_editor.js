@@ -572,6 +572,17 @@
             });
     }
 
+    // Thứ tự hiển thị: năm học, học kỳ, mã học phần, lần học; lần học chưa có năm học xếp cuối.
+    function compareAttemptsByTerm(a, b) {
+        const yearA = String(a.academic_year || "");
+        const yearB = String(b.academic_year || "");
+        if (Boolean(yearA) !== Boolean(yearB)) return yearA ? -1 : 1;
+        return yearA.localeCompare(yearB)
+            || Number(a.semester_taken || 0) - Number(b.semester_taken || 0)
+            || String(a.code || "").localeCompare(String(b.code || ""), undefined, { numeric: true })
+            || Number(a.attempt_number || 1) - Number(b.attempt_number || 1);
+    }
+
     function renderAttempts() {
         const container = document.getElementById("courseAttemptsBody");
         if (!container) return;
@@ -584,11 +595,7 @@
 
         attempts
             .slice()
-            .sort((a, b) => {
-                const codeDifference = String(a.code || "").localeCompare(String(b.code || ""), undefined, { numeric: true });
-                if (codeDifference !== 0) return codeDifference;
-                return Number(a.attempt_number || 1) - Number(b.attempt_number || 1);
-            })
+            .sort(compareAttemptsByTerm)
             .forEach((attempt, i) => {
                 const originalIndex = attempts.indexOf(attempt);
                 const row = document.createElement("tr");

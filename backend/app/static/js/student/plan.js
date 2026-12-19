@@ -1170,9 +1170,11 @@ window.openPrerequisiteModal = function(courseCode) {
     document.body.style.overflow = 'hidden';
     body.innerHTML = `<div style="text-align: center; padding: 20px; color: #6b7280;">Đang phân tích đồ thị học phần...</div>`;
 
-    fetch(`/api/courses/${courseCode}/prerequisite-chain?student_id=${studentId}`)
+    modal.dataset.course = courseCode;
+    fetch(`/api/courses/${encodeURIComponent(courseCode)}/prerequisite-chain?student_id=${encodeURIComponent(studentId)}`)
         .then(r => r.json())
         .then(res => {
+            if (modal.dataset.course !== courseCode) return; // đã mở học phần khác trong lúc chờ
             if(res.success && res.data) {
                 renderPrerequisiteTimeline(res.data, body);
             } else {
@@ -1201,7 +1203,7 @@ function renderPrerequisiteTimeline(data, container) {
                 <strong>💡 Chỉ dẫn:</strong> ${escapeHtml(data.guidance)}
             </div>
         </div>
-        <div class="timeline-container" style="position: relative; margin-left: 14px; padding-left: 24px; border-left: 2px solid #e5e7eb;">
+        <div class="chain-process">
     `;
 
     const statusColors = {
@@ -1231,10 +1233,8 @@ function renderPrerequisiteTimeline(data, container) {
         }
 
         html += `
-            <div class="timeline-item" style="position: relative; margin-bottom: ${index === data.prerequisite_chain.length - 1 ? '0' : '20px'};">
-                <div class="timeline-dot" style="position: absolute; left: -36px; top: 12px; width: 22px; height: 22px; border-radius: 50%; background: white; border: 2px solid ${style.border}; display: flex; align-items: center; justify-content: center; font-size: 12px; z-index: 12;">
-                    ${style.icon}
-                </div>
+            <div class="chain-process__step${item.status === 'completed' ? ' is-done' : ''}${isTarget ? ' is-target' : ''}" style="--tone: ${style.border}; --tone-bg: ${style.bg};">
+                <div class="chain-process__node">${style.icon}</div>
                 <div class="timeline-content" style="background: ${isTarget ? '#fffbf0' : style.bg}; border: 1px solid ${style.border}; border-radius: 8px; padding: 12px 16px; transition: all 0.2s; ${highlightStyle}">
                     <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px;">
                         <strong style="color: ${style.color}; font-size: 15px; display: flex; align-items: center; flex-wrap: wrap; gap: 8px;">
@@ -1246,7 +1246,7 @@ function renderPrerequisiteTimeline(data, container) {
                     <div style="font-size: 13px; color: ${style.color}; font-weight: 500;">
                         Trạng thái: ${escapeHtml(item.message)}
                     </div>
-                    ${item.prerequisites && item.prerequisites.length > 0 ? `<div style="font-size: 12px; color: #6b7280; margin-top: 6px;">Tiên quyết: ${escapeHtml(item.prerequisites.join(', '))}</div>` : ''}
+                    ${item.prerequisites && item.prerequisites.length > 0 ? `<div style="font-size: 12px; color: #6b7280; margin-top: 6px;">Học phần tiên quyết: ${escapeHtml(item.prerequisites.map(code => `${code} ${item.prerequisite_names?.[code] || ''}`.trim()).join(', '))}</div>` : ''}
                 </div>
             </div>
         `;

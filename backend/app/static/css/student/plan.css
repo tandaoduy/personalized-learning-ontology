@@ -347,6 +347,25 @@
     height: auto;
     max-height: min(85vh, 680px);
 }
+#prerequisiteModal .modal-header h3 { margin: 0; font-size: 18px; line-height: 1.4; font-weight: 700; color: #0f172a; }
+#prerequisiteModal .modal-close { width: 36px; height: 36px; border-radius: 10px; line-height: 1; }
+#prerequisiteModal .modal-close:hover { background: #f1f5f9; color: #0f172a; }
+/* Thanh tiến trình: mỗi bước vẽ nửa đoạn trên và nửa đoạn dưới; đoạn đi ra từ bước đã đạt có màu xanh. */
+.chain-process { padding-left: 64px; }
+.chain-process__step { position: relative; margin-bottom: 20px; }
+.chain-process__step:last-child { margin-bottom: 0; }
+.chain-process__step::before, .chain-process__step::after { content: ""; position: absolute; left: -44px; width: 4px; background: #e2e8f0; }
+.chain-process__step::before { top: -10px; bottom: 50%; }
+.chain-process__step::after { top: 50%; bottom: -10px; }
+.chain-process__step:first-child::before, .chain-process__step:last-child::after { display: none; }
+.chain-process__step.is-done::after, .chain-process__step.is-done + .chain-process__step::before { background: #34d399; }
+.chain-process__node { position: absolute; z-index: 12; left: -64px; top: 50%; display: grid; place-items: center; width: 44px; height: 44px; border: 3px solid var(--tone); border-radius: 50%; background: var(--tone-bg); box-shadow: 0 0 0 4px #fff, 0 3px 8px rgba(15, 23, 42, 0.14); font-size: 21px; line-height: 1; transform: translateY(-50%); }
+.chain-process__step.is-target .chain-process__node { border-color: #fbbf24; background: #fffbeb; box-shadow: 0 0 0 5px #fef3c7, 0 4px 12px rgba(245, 158, 11, 0.35); }
+@media (max-width: 480px) {
+    .chain-process { padding-left: 50px; }
+    .chain-process__step::before, .chain-process__step::after { left: -34px; }
+    .chain-process__node { left: -50px; width: 36px; height: 36px; font-size: 17px; }
+}
 .modal-lg { max-width: 700px; }
 .modal-header { display: flex; justify-content: space-between; align-items: center; padding: 16px 24px; border-bottom: 1px solid var(--border-color, #e5e7eb); }
 .modal-close { background: none; border: none; font-size: 24px; cursor: pointer; color: #6b7280; }

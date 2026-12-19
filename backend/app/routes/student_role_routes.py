@@ -61,6 +61,9 @@ def dashboard():
     student_id = session.get("username", "")
     student = current_app.student_data_service.get_student(student_id)
     student_data = student.to_dict() if student else None
+    if student_data:
+        from backend.app.routes.student_routes import program_credits_of
+        student_data["program_credits"] = program_credits_of(student)
 
     course_catalog = []
     engine = current_app.recommendation_engine

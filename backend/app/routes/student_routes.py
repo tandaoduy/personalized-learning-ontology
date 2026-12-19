@@ -403,6 +403,18 @@ def list_cohorts():
         }), 500
 
 
+def program_credits_of(student):
+    """Tổng tín chỉ CTĐT của sinh viên (None khi chưa có CTĐT hoặc chưa nạp được)."""
+    summary = getattr(current_app.recommendation_engine, "program_credit_summary", None)
+    if not summary:
+        return None
+    try:
+        return summary(student)
+    except Exception:
+        current_app.logger.exception("Không tính được tổng tín chỉ CTĐT")
+        return None
+
+
 @bp.route("/<student_id>", methods=["GET"])
 def get_student(student_id: str):
     """Trả về hồ sơ của một sinh viên."""
@@ -431,6 +443,7 @@ def get_student(student_id: str):
             if semester_taken > 0:
                 start_year = student.year_admitted + (semester_taken - 1) // 3
                 attempt["academic_year"] = f"{start_year}-{start_year + 1}"
+        data_dict["program_credits"] = program_credits_of(student)
         analyzer = getattr(current_app, "progress_risk_analyzer", None)
         if not analyzer:
             from backend.app.services.progress_risk_analyzer import ProgressRiskAnalyzer

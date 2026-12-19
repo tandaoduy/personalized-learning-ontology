@@ -34,7 +34,7 @@ def load_knowledge_context(context: ToolCallContext, request: PlanningRequest, s
             if engine.curriculum_framework_kind(student.student_id, getattr(student, "academic_class", None)) is None:
                 raise ValueError("PROGRAM_CURRICULUM_MISSING: sinh viên chưa thuộc CTĐT nào có khung chương trình "
                                  f"(lớp {getattr(student, 'academic_class', None) or 'chưa xếp lớp'})")
-        groups, bridges = (), {}
+        groups, bridges, outside_prereqs = (), {}, {}
         failed_codes = set(student.failed_courses)
         passed_codes = set(student.completed_courses) - failed_codes
         waived = english_waived_levels(passed_codes, failed_codes)
@@ -64,6 +64,10 @@ def load_knowledge_context(context: ToolCallContext, request: PlanningRequest, s
             program, bridges = engine.with_english_bridge(program, passed_codes, failed_codes)
             if bridges:
                 policy["program"]["bridge_courses"] = dict(sorted(bridges.items()))
+            outside_prereqs = {c: tuple(sorted(codes)) for c in sorted(program["courses"])
+                               if (codes := engine.out_of_program_prereqs(c, program))}
+            if outside_prereqs:
+                policy["program"]["out_of_program_prerequisites"] = {c: list(v) for c, v in outside_prereqs.items()}
         # Kỳ mở theo khung CTĐT của sinh viên (mọi học phần của khung) và theo luật học lại (học phần đang rớt).
         offering_types, offering_sources = {}, {}
         if hasattr(engine, "course_offering_types"):
@@ -94,6 +98,7 @@ def load_knowledge_context(context: ToolCallContext, request: PlanningRequest, s
             # versioned prerequisite relation from ontology_v23; a distinct policy
             # source is still declared unavailable in source_manifest.json.
             waived_courses=waived,
+            out_of_program_prerequisites=outside_prereqs,
             prior_study_requirements=tuple({"course_code": code,
                 "required_courses": tuple(p for p in (engine._effective_prereqs(code, program) if program
                                                       else engine.course_data[code].get("prereqs", ())) if p not in waived)} for code in sorted(codes)),

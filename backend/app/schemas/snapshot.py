@@ -93,6 +93,8 @@ class KnowledgeSnapshot(SchemaModel):
     bridge_courses: tuple[BridgeCourse, ...] = ()
     # Bậc tiếng Anh sinh viên được miễn vì đã học bậc cao hơn: không còn là tiên quyết bắt buộc.
     waived_courses: frozenset[CourseCode] = frozenset()
+    # Tiên quyết khai báo chung trong danh mục nhưng không thuộc CTĐT của sinh viên: không áp dụng.
+    out_of_program_prerequisites: dict[CourseCode, tuple[CourseCode, ...]] = Field(default_factory=dict)
     prior_study_requirements: tuple[PriorStudyRequirement, ...] = ()
     elective_quotas: tuple[ElectiveQuota, ...] = ()
     # Khi sinh viên theo CTĐT có khung riêng, nhóm tự chọn (theo tín chỉ) của CTĐT thay cho
