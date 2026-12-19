@@ -80,7 +80,10 @@ main:has(.page-crumbs) { width: 100%; min-width: 0; }
 
 /* Trang của từng CTĐT: hình và màu theo nhóm ngành (services/program_art.py chọn nhóm) */
 [class*="page-hero--p-"] .page-hero__art { width: 230px; height: 130px; }
-.page-hero--p-it { --label: #bfdbfe; background: radial-gradient(260px 180px at 92% 50%, rgba(255, 255, 255, .14), transparent), linear-gradient(100deg, #0f172a, #1e40af); } /* công nghệ thông tin */
+.page-hero--p-it { --label: #bfdbfe; background: radial-gradient(rgba(147, 197, 253, .13) 1px, transparent 1px) 0 0 / 18px 18px, radial-gradient(320px 220px at 80% 50%, rgba(59, 130, 246, .35), transparent), linear-gradient(100deg, #0f172a, #1e3a8a); } /* công nghệ thông tin: lập trình, cơ sở dữ liệu, đám mây và máy chủ */
+.page-hero--p-it .page-hero__art { width: 360px; height: 165px; }
+.page-hero--p-mis { --label: #ddd6fe; background: radial-gradient(rgba(221, 214, 254, .12) 1px, transparent 1px) 0 0 / 18px 18px, radial-gradient(320px 220px at 80% 50%, rgba(167, 139, 250, .35), transparent), linear-gradient(100deg, #2e1065, #6d28d9); } /* hệ thống thông tin quản lý: ERP nối các phân hệ */
+.page-hero--p-mis .page-hero__art { width: 360px; height: 165px; }
 .page-hero--p-ai { --label: #a5f3fc; background: radial-gradient(260px 180px at 92% 50%, rgba(255, 255, 255, .14), transparent), linear-gradient(100deg, #083344, #155e75); } /* khoa học máy tính, AI */
 .page-hero--p-auto { --label: #fca5a5; background: radial-gradient(260px 180px at 92% 50%, rgba(255, 255, 255, .14), transparent), linear-gradient(100deg, #18181b, #3f3f46); } /* ô tô */
 .page-hero--p-ship { --label: #a5f3fc; background: radial-gradient(260px 180px at 92% 50%, rgba(255, 255, 255, .14), transparent), linear-gradient(100deg, #0c4a6e, #0e7490); } /* tàu thủy, hàng hải */

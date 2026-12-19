@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1] / "app"
 
 
 @pytest.mark.parametrize("major, art", [
-    ("Công Nghệ Thông Tin", "p-it"), ("Hệ thống thông tin quản lý", "p-it"), ("Khoa học máy tính", "p-ai"),
+    ("Công Nghệ Thông Tin", "p-it"), ("Hệ thống thông tin quản lý", "p-mis"), ("Hệ thống thông tin", "p-it"), ("Khoa học máy tính", "p-ai"),
     ("Kỹ thuật ô tô", "p-auto"), ("Kỹ thuật tàu thủy", "p-ship"), ("Kỹ thuật cơ điện tử", "p-mech"),
     ("Kỹ thuật điện", "p-electric"), ("Kỹ thuật xây dựng", "p-civil"), ("Công nghệ chế biến thủy sản", "p-food"),
     ("Nuôi trồng thủy sản", "p-fish"), ("Công nghệ sinh học", "p-bio"), ("Quản trị khách sạn", "p-tourism"),

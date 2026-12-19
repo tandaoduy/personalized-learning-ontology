@@ -10,6 +10,7 @@ import unicodedata
 KEYWORDS = (
     ("p-law", ("luat",)),
     ("p-tourism", ("du lich", "khach san", "nha hang", "lu hanh")),
+    ("p-mis", ("he thong thong tin quan ly",)),
     ("p-ai", ("khoa hoc may tinh", "tri tue nhan tao", "khoa hoc du lieu")),
     ("p-it", ("cong nghe thong tin", "he thong thong tin", "phan mem", "may tinh", "an toan thong tin")),
     ("p-business", ("kinh te", "kinh doanh", "ke toan", "kiem toan", "tai chinh", "ngan hang", "marketing", "thuong mai", "logistics")),
@@ -25,7 +26,7 @@ KEYWORDS = (
 )
 # Đầu mã ngành đại học (danh mục cấp IV của Bộ GD&ĐT); mã dài được ưu tiên.
 CODE_PREFIXES = {
-    "7480101": "p-ai", "748": "p-it", "738": "p-law", "781": "p-tourism", "731": "p-business", "734": "p-business",
+    "7340405": "p-mis", "7480101": "p-ai", "748": "p-it", "738": "p-law", "781": "p-tourism", "731": "p-business", "734": "p-business",
     "722": "p-language", "7510205": "p-auto", "7520130": "p-auto", "7520122": "p-ship", "784": "p-ship",
     "754": "p-food", "76203": "p-fish", "758": "p-civil", "75102": "p-mech", "75201": "p-mech",
     "75103": "p-electric", "75202": "p-electric", "75104": "p-bio", "75203": "p-bio", "742": "p-bio", "744": "p-bio",
