@@ -4,7 +4,7 @@
 {% block extra_head %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/training-office.css', v='13') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-relations.css', v='24') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-programs.css', v='28') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-programs.css', v='31') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-home.css', v='24') }}">
 {% endblock %}
 {% block content %}
@@ -14,25 +14,11 @@
   {% set summary %}Mã CTĐT <b>{{ program.program_id }}</b> · {{ program.classes_count }} lớp · {{ program.students_count }} sinh viên{% endset %}
   {{ hero(program.name, summary, program_art, pill="Đã lưu trữ" if program.archived else "Đang áp dụng", class="page-hero--spaced") }}
 
-  <p class="pce-error" data-pc-error role="alert"></p>
-  <div data-pv-body>
-    <div class="pce-card">
-      <span class="pc-label">I. Thông tin chung về chương trình</span>
-      <dl class="pv-info" data-pv-info></dl>
-    </div>
-    <div class="pce-card" data-pv-overview-card>
-      <span class="pc-label">Cấu trúc chương trình đào tạo</span>
-      <div data-pc-overview></div>
-    </div>
-    <div class="pc-structure" data-pc-structure><p class="pc-muted">Đang tải khung chương trình…</p></div>
-    <div class="pce-card pv-classes">
-      <span class="pc-label">Lớp hành chính áp dụng</span>
-      <div data-pv-classes></div>
-    </div>
-  </div>
+  {% set classes_label = "Lớp hành chính áp dụng" %}
+  {% include "_program_view_body.html" %}
 </section>
 {% endblock %}
 {% block extra_scripts %}
-<script defer src="{{ url_for('static', filename='js/training-office/program-courses.js', v='noside-7') }}"></script>
-<script defer src="{{ url_for('static', filename='js/training-office/program-view-page.js', v='stt-1') }}"></script>
+<script defer src="{{ url_for('static', filename='js/training-office/program-courses.js', v='noside-11') }}"></script>
+<script defer src="{{ url_for('static', filename='js/training-office/program-view-page.js', v='stt-2') }}"></script>
 {% endblock %}

@@ -341,9 +341,9 @@ def test_every_page_has_breadcrumb_and_banner():
     """Mọi trang trừ trang chủ đều có breadcrumb; trang chức năng có thêm banner đầu trang."""
     program = app.training_office_service.list_programs()[0]["program_id"]
     pages = {
-        "student": ["/student", "/student/profile", "/student/history", "/student/plan", "/account", "/students"],
+        "student": ["/student", "/student/profile", "/student/history", "/student/plan", "/student/program", "/account", "/students"],
         "advisor": ["/advisor", "/advisor/students", "/advisor/at-risk", "/advisor/profile", "/advisor/student-editor",
-                    "/advisor/scenarios", "/advisor/reports"],
+                    "/advisor/scenarios", "/advisor/programs", "/advisor/reports"],
         "training_office": ["/training-office", *(f"/training-office/{w}" for w in
                             ("relations", "programs", "students", "classes", "assignments")),
                             f"/training-office/programs/{program}", f"/training-office/programs/{program}/view"],
@@ -386,3 +386,71 @@ def test_grades_open_on_their_own_printable_page(role, parent):
     assert client.get("/training-office/students/NOPE999").status_code == 404
     for other in ("student", "advisor"):      # sinh viên, cố vấn xem điểm ở trang riêng của mình
         assert _role_client(other).get(f"/training-office/students/{student.student_id}").status_code == 302
+
+
+def _embedded_program(html):
+    import json
+    import re
+    match = re.search(r'<script type="application/json" data-pv-data>(.*?)</script>', html, re.S)
+    return json.loads(match.group(1)) if match else None
+
+
+def test_student_sees_only_own_program():
+    service = app.training_office_service
+    student = next(s for s in app.student_data_service.get_all_students()
+                   if service.student_program_id(s.student_id, s.academic_class))
+    client = app.test_client()
+    with client.session_transaction() as sess:
+        sess["role"], sess["username"] = "student", student.student_id
+    html = client.get("/student/program").get_data(as_text=True)
+    detail = _embedded_program(html)
+    assert detail["program_id"] == service.student_program_id(student.student_id, student.academic_class)
+    assert not {"classes", "classes_count", "students_count"} & set(detail)
+    assert "data-pce-save" not in html and "data-pc-add" not in html
+    assert 'href="/student/program"' in client.get("/student").get_data(as_text=True)
+    assert client.get("/advisor/programs").status_code == 302
+    assert client.get(f"/api/training-office/programs/{detail['program_id']}").status_code == 403
+    # Không có CTĐT thì báo rõ, không lấy CTĐT khác thay thế.
+    with client.session_transaction() as sess:
+        sess["username"] = "KHONG_TON_TAI"
+    html = client.get("/student/program").get_data(as_text=True)
+    assert _embedded_program(html) is None and "chưa được gán chương trình đào tạo" in html
+
+
+def test_advisor_sees_all_programs_own_classes_first(monkeypatch):
+    service = app.training_office_service
+    ids = [p["program_id"] for p in service.list_programs()]
+    own = ids[-1]
+    monkeypatch.setattr(service, "class_program",
+                        lambda c: {"program_id": own, "name": own} if c == "LOP_A" else None)
+    assigned = ["LOP_A", "LOP_CHUA_GAN"]
+    monkeypatch.setattr(service, "assignments",
+                        lambda: [{"advisor_username": "CV_TEST", "academic_class": c} for c in assigned])
+    client = app.test_client()
+    with client.session_transaction() as sess:
+        sess["role"], sess["username"] = "advisor", "CV_TEST"
+    html = client.get("/advisor/programs").get_data(as_text=True)
+    assert _embedded_program(html)["program_id"] == own  # CTĐT của lớp phụ trách mở sẵn
+    assert html.count('class="pv-tab"') == len(ids) and "LOP_CHUA_GAN" in html
+    for program_id in ids:
+        detail = _embedded_program(client.get(f"/advisor/programs?id={program_id}").get_data(as_text=True))
+        assert detail["program_id"] == program_id and "students_count" not in detail
+    assert client.get("/advisor/programs?id=KHONG_CO").status_code == 302
+    assert client.get(f"/api/training-office/programs/{own}").status_code == 403  # vẫn chỉ xem
+    assert 'href="/advisor/programs"' in client.get("/advisor").get_data(as_text=True)
+    # Chưa được phân công lớp nào vẫn xem được mọi CTĐT.
+    monkeypatch.setattr(service, "assignments", lambda: [])
+    assert client.get("/advisor/programs").get_data(as_text=True).count('class="pv-tab"') == len(ids)
+
+
+def test_student_cannot_pick_another_program():
+    """Sinh viên chỉ xem CTĐT của lớp mình, tham số ?id= không có tác dụng."""
+    service = app.training_office_service
+    student = next(s for s in app.student_data_service.get_all_students() if service.class_program(s.academic_class))
+    own = service.class_program(student.academic_class)["program_id"]
+    other = next(p["program_id"] for p in service.list_programs() if p["program_id"] != own)
+    client = app.test_client()
+    with client.session_transaction() as sess:
+        sess["role"], sess["username"] = "student", student.student_id
+    html = client.get(f"/student/program?id={other}").get_data(as_text=True)
+    assert _embedded_program(html)["program_id"] == own and other not in html

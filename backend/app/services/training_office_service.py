@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import threading
 from tempfile import NamedTemporaryFile
+from types import SimpleNamespace
 import unicodedata
 
 from rdflib import Graph, Literal, Namespace, RDF, RDFS, URIRef, OWL
@@ -1663,6 +1664,19 @@ class TrainingOfficeService:
         program = next((p for n in nodes for p in [graph.value(n, BASE.followsTrainingProgram)] if p is not None), None)
         if program is None: return None
         return {"program_id": self._program_code(graph, program), "name": str(graph.value(program, BASE.programName) or "")}
+
+    def class_program(self, academic_class: str) -> dict | None:
+        """CTĐT (mã, tên) đang gán cho lớp hành chính; None nếu lớp chưa được gán."""
+        return self._class_program(self._graph(), str(academic_class or "").strip())
+
+    def student_program_id(self, student_id: str, academic_class: str | None) -> str | None:
+        """Mã CTĐT của chính sinh viên, xác định giống engine gợi ý; không lấy CTĐT khác thay thế."""
+        from backend.app.services.recommendation.program_curriculum import ProgramCurriculumMixin
+        graph = self._graph()
+        node = ProgramCurriculumMixin.program_node_for(SimpleNamespace(graph=graph), student_id, academic_class)
+        if node is not None: return self._program_code(graph, node)
+        program = self.class_program(academic_class)
+        return program["program_id"] if program else None
 
     def class_program_name(self, academic_class: str) -> str | None:
         """Tên CTĐT đang gán cho lớp hành chính (None nếu lớp chưa được gán)."""

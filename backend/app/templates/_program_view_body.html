@@ -1,0 +1,20 @@
+{# Thân trang xem khung CTĐT (chỉ đọc), dùng chung cho Phòng Đào tạo, sinh viên và cố vấn.
+   Biến: classes_label (bỏ trống thì không hiện thẻ lớp); dữ liệu do js/training-office/program-view-page.js đổ vào. #}
+  <p class="pce-error" data-pc-error role="alert"></p>
+  <div data-pv-body>
+    <div class="pce-card">
+      <span class="pc-label">I. Thông tin chung về chương trình</span>
+      <dl class="pv-info" data-pv-info></dl>
+    </div>
+    <div class="pce-card" data-pv-overview-card>
+      <span class="pc-label">Cấu trúc chương trình đào tạo</span>
+      <div data-pc-overview></div>
+    </div>
+    <div class="pc-structure" data-pc-structure><p class="pc-muted">Đang tải khung chương trình…</p></div>
+    {% if classes_label %}
+    <div class="pce-card pv-classes">
+      <span class="pc-label">{{ classes_label }}</span>
+      <div data-pv-classes></div>
+    </div>
+    {% endif %}
+  </div>

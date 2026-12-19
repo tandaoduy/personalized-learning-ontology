@@ -4,7 +4,7 @@
 {% block extra_head %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/training-office.css', v='13') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-relations.css', v='24') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-programs.css', v='28') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-programs.css', v='31') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-home.css', v='24') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-preview.css', v='1') }}">
 {% endblock %}
@@ -16,7 +16,7 @@
         <span data-pce-meta></span> · {{ program.classes_count }} lớp · {{ program.students_count }} sinh viên{% endset %}
   {% call hero(program.name, summary, program_art, class="page-hero--spaced", title_attrs="data-pce-title") %}
       <span class="pce-dirty" data-pce-dirty hidden><i data-lucide="circle-dot"></i> Có thay đổi chưa lưu</span>
-      <button type="button" class="toh-btn toh-btn--light" data-pce-save><i data-lucide="save"></i> Lưu khung CTĐT</button>
+      <button type="button" class="toh-btn toh-btn--light" data-pce-save hidden><i data-lucide="save"></i> Lưu khung CTĐT</button>
   {% endcall %}
 
   <div class="pce-layout pc-editor" data-program-courses>
@@ -62,7 +62,7 @@
 {% endblock %}
 {% block extra_scripts %}
 <script defer src="{{ url_for('static', filename='js/training-office/program-info-form.js', v='8') }}"></script>
-<script defer src="{{ url_for('static', filename='js/training-office/program-courses.js', v='noside-7') }}"></script>
+<script defer src="{{ url_for('static', filename='js/training-office/program-courses.js', v='noside-11') }}"></script>
 <script defer src="{{ url_for('static', filename='js/training-office/change-preview.js', v='2') }}"></script>
-<script defer src="{{ url_for('static', filename='js/training-office/program-editor-page.js', v='11') }}"></script>
+<script defer src="{{ url_for('static', filename='js/training-office/program-editor-page.js', v='12') }}"></script>
 {% endblock %}

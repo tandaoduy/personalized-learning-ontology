@@ -36,21 +36,30 @@
         <tbody>${body}</tbody></table></div>`;
   }
 
-  async function load() {
+  /** Sinh viên và cố vấn: khung CTĐT nhúng sẵn trong trang (họ không có quyền gọi API Phòng Đào tạo). */
+  const embedded = $('[data-pv-data]');
+  async function fetchDetail() {
+    if (embedded) return JSON.parse(embedded.textContent);
     const res = await fetch(`/api/training-office/programs/${encodeURIComponent(page.dataset.programId)}`);
     const payload = await res.json();
     if (!res.ok || !payload.success) throw new Error(payload.error || 'Không thể xử lý yêu cầu.');
-    const detail = payload.data;
+    return payload.data;
+  }
+
+  async function load() {
+    const detail = await fetchDetail();
     const info = detail.info || {};
     renderInfo(detail.name, info);
-    $('[data-pv-classes]').innerHTML = (detail.classes || []).map((c) => `<span class="pv-class">${esc(c.name || c.code)}</span>`).join('')
+    const classesBox = $('[data-pv-classes]');
+    if (classesBox) classesBox.innerHTML = (detail.classes || []).map((c) => `<span class="pv-class">${esc(c.name || c.code)}</span>`).join('')
       || '<span class="pc-muted">Chưa có lớp nào được gán chương trình này.</span>';
     if (!detail.has_own_curriculum) { renderLegacy(detail); return; }
+    const courses = (detail.semesters || []).flatMap((sem) => (sem.courses || []).map((c) => ({ ...c, semester: sem.semester })));
     await window.ProgramCourseEditor.mount(page,
-      (detail.semesters || []).flatMap((sem) => (sem.courses || []).map((c) => ({ ...c, semester: sem.semester }))),
+      courses,
       detail.sections || [],
       { block_options: detail.block_options, specialization_options: detail.specialization_options,
-        semester_limit: info.semester_limit, readonly: true });
+        semester_limit: info.semester_limit, readonly: true, catalog: embedded ? courses : null });
   }
 
   load().catch((err) => {

@@ -26,7 +26,9 @@
   const currentInfo = () => JSON.stringify(infoForm().collect(infoRoot));
   const infoDirty = () => Boolean(savedInfo) && currentInfo() !== savedInfo;
   const isDirty = () => Boolean(editor()?.isDirty()) || infoDirty();
-  const refreshDirty = () => { dirtyBadge.hidden = !isDirty(); };
+  // Nút Lưu và nhãn "Có thay đổi chưa lưu" chỉ hiện khi có thay đổi.
+  const showDirty = (dirty) => { dirtyBadge.hidden = !dirty; saveBtn.hidden = !dirty; };
+  const refreshDirty = () => showDirty(isDirty());
   const syncSpecs = () => editor()?.setSpecializations?.(infoForm().selectedSpecializations(infoRoot));
 
   function renderMeta(name, info) {
@@ -61,6 +63,9 @@
   let saving = false;   // nút Lưu và Ctrl+S không gửi chồng nhau
   async function save() {
     if (saving) return;
+    // Ctrl+S khi đang gõ ô X: rời ô để ghi nhận giá trị trước khi lưu.
+    if (document.activeElement?.matches('[data-pc-x]')) document.activeElement.blur();
+    if (!isDirty()) return;
     if (infoDirty()) {
       const invalid = infoForm().validate(infoRoot);
       if (invalid) { infoCard.open = true; toast(invalid, 'error'); return; }
@@ -102,6 +107,9 @@
   infoRoot.addEventListener('input', () => { refreshDirty(); syncSpecs(); });
   infoRoot.addEventListener('change', () => { refreshDirty(); syncSpecs(); });
   root.addEventListener('pc:change', refreshDirty);
+  // Ô X chỉ ghi nhận khi rời ô: hiện nút Lưu ngay lúc gõ, rời ô thì xét lại theo thay đổi thật.
+  root.addEventListener('input', (e) => { if (e.target.matches('[data-pc-x]')) showDirty(true); });
+  root.addEventListener('focusout', (e) => { if (e.target.matches('[data-pc-x]')) refreshDirty(); });
   document.addEventListener('keydown', (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(); }
   });

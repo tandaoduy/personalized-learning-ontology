@@ -102,6 +102,39 @@ def progress():
     )
 
 
+def render_program_view(program_id, class_names, notice="", programs=()):
+    """Trang xem khung CTĐT (chỉ đọc) cho sinh viên và cố vấn; chỉ đưa ra trình duyệt các lớp người xem được biết."""
+    from backend.app.services.program_art import program_art
+    detail = None
+    if program_id:
+        detail = current_app.training_office_service.program_detail(program_id)
+        for key in ("classes", "classes_count", "students_count"):
+            detail.pop(key, None)
+    info = (detail or {}).get("info") or {}
+    return render_template(
+        "program_readonly.html",
+        detail=detail,
+        class_names=class_names,
+        notice=notice,
+        programs=list(programs),
+        program_art=program_art({"name": detail["name"], "major_name": info.get("major_name"),
+                                 "major_code": info.get("major_code")}) if detail else "p-general",
+    )
+
+
+@bp.route("/program")
+def program():
+    """Khung chương trình đào tạo mà sinh viên đang theo học."""
+    if session.get("role") != "student":
+        return redirect(url_for("index"))
+    student = current_app.student_data_service.get_student(session.get("username", ""))
+    program_id = current_app.training_office_service.student_program_id(
+        student.student_id, student.academic_class) if student else None
+    if not program_id:
+        return render_program_view(None, [], "Bạn chưa được gán chương trình đào tạo. Hãy liên hệ Phòng Đào tạo hoặc cố vấn học tập.")
+    return render_program_view(program_id, [student.academic_class] if student.academic_class else [])
+
+
 @bp.route("/profile")
 def profile():
     """Student profile and course-history entry page."""

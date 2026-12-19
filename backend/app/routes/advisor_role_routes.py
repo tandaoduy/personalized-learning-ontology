@@ -194,6 +194,34 @@ def scenarios():
     )
 
 
+@bp.route("/programs")
+def programs():
+    """Xem mọi CTĐT (chỉ đọc, ?id= chọn CTĐT); CTĐT của các lớp được phân công xếp trước và mở sẵn."""
+    if session.get("role") != "advisor":
+        return redirect(url_for("index"))
+    from backend.app.routes.student_role_routes import render_program_view
+    service = current_app.training_office_service
+    own, missing = {}, []
+    for academic_class in sorted(c for c in advisor_classes() if c):
+        item = service.class_program(academic_class)
+        if item is None:
+            missing.append(academic_class)
+        else:
+            own.setdefault(item["program_id"], []).append(academic_class)
+    rows = [{"program_id": p["program_id"], "name": p["name"], "archived": p["archived"],
+             "classes": own.get(p["program_id"], [])} for p in service.list_programs()]
+    rows.sort(key=lambda p: (not p["classes"], p["archived"], p["name"].casefold()))
+    wanted = (request.args.get("id") or "").strip()
+    chosen = next((p for p in rows if p["program_id"] == wanted), None) if wanted else next(iter(rows), None)
+    if wanted and chosen is None:
+        return redirect(url_for("advisor_role.programs"))
+    if not rows:
+        notice = "Hệ thống chưa có chương trình đào tạo nào."
+    else:
+        notice = f"Lớp phụ trách chưa được gán chương trình đào tạo: {', '.join(missing)}." if missing else ""
+    return render_program_view(chosen["program_id"] if chosen else None, chosen["classes"] if chosen else [], notice, rows)
+
+
 @bp.route("/consultation")
 def consultation():
     """Chốt kế hoạch và ghi nhận xét; chỉ mở cho một sinh viên, đi từ trang Sinh kế hoạch."""

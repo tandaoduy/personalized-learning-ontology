@@ -1,0 +1,43 @@
+{# Trang xem CTĐT của sinh viên (CTĐT của mình) và cố vấn (mọi CTĐT).
+   detail: khung CTĐT đã lọc theo quyền người xem, nhúng thẳng vào trang nên không cần gọi API của Phòng Đào tạo. #}
+{% extends "base.html" %}
+{% block title %}Chương trình đào tạo{% if detail %} {{ detail.program_id }}{% endif %}{% endblock %}
+{% block main_class %}training-office-main mx-auto w-full px-4 py-6 sm:px-6 lg:px-8{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/training-office.css', v='13') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-relations.css', v='24') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-programs.css', v='31') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/training-office-home.css', v='24') }}">
+{% endblock %}
+{% block content %}
+{% from "_page_head.html" import crumbs, hero, icon %}
+<section class="to-dashboard pce-page" {% if detail %}data-program-view-page data-program-id="{{ detail.program_id }}"{% endif %}>
+  {{ crumbs([("Chương trình đào tạo", none, "book")]) }}
+  {% if detail %}
+  {% set summary %}Mã CTĐT <b>{{ detail.program_id }}</b>{% if class_names %} · Lớp {{ class_names | join(", ") }}{% endif %}{% endset %}
+  {{ hero(detail.name, summary, program_art, pill="Đã lưu trữ" if detail.archived else "Đang áp dụng", class="page-hero--spaced") }}
+  {% else %}
+  {{ hero("Chương trình đào tạo", "", "p-general", class="page-hero--spaced") }}
+  {% endif %}
+
+  {% if programs | length > 1 %}
+  <nav class="pv-tabs" aria-label="Chọn chương trình đào tạo">
+    {% for p in programs %}
+    <a class="pv-tab" href="{{ url_for('advisor_role.programs', id=p.program_id) }}" {% if p.program_id == detail.program_id %}aria-current="page"{% endif %}>
+      <b>{{ p.name }}</b><small>{{ p.program_id }}{% if p.archived %} · Đã lưu trữ{% endif %}{% if p.classes %} · Lớp phụ trách: {{ p.classes | join(", ") }}{% endif %}</small></a>
+    {% endfor %}
+  </nav>
+  {% endif %}
+  {% if notice %}<p class="pv-note">{{ notice }}</p>{% endif %}
+  {% if detail %}
+  {% include "_program_view_body.html" %}
+  <script type="application/json" data-pv-data>{{ detail | tojson }}</script>
+  {% endif %}
+</section>
+{% endblock %}
+{% block extra_scripts %}
+{% if detail %}
+<script defer src="{{ url_for('static', filename='js/training-office/program-courses.js', v='noside-11') }}"></script>
+<script defer src="{{ url_for('static', filename='js/training-office/program-view-page.js', v='stt-2') }}"></script>
+{% endif %}
+{% endblock %}

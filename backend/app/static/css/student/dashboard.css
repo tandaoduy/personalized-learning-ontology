@@ -354,3 +354,11 @@ body:has(.home-dashboard--student) { background: #f3f6fa; }
   .credit-overview__stats { grid-template-columns: 1fr; }
   .credit-overview__head { flex-direction: column; align-items: flex-start; gap: 4px; }
 }
+
+/* Trang chủ sinh viên có 5 thẻ chức năng */
+@media (min-width: 1101px) {
+  .home-dashboard--student .home-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .home-dashboard--student .home-grid .home-card .ui-card__title { font-size: clamp(1rem, 1.2vw, 1.25rem); white-space: normal; }
+}
+@media (min-width: 901px) and (max-width: 1100px) { .home-dashboard--student .home-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.home-card--program:hover { border-color: #67e8f9; }

@@ -29,7 +29,6 @@
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmt = (n) => (Math.round(Number(n || 0) * 10) / 10).toString();
   const sectionId = (block, spec) => block.replace('.', '_') + (spec ? `_${spec}` : '');
-  const defaultUnit = (block) => (NON_CREDIT_BLOCKS.has(block) ? 'courses' : 'credits');
 
   let catalogPromise = null;
   function loadCatalog() {
@@ -77,7 +76,7 @@
     });
     return [...map.values()].map((s) => {
       const req = editor.requirements[s.id] || {};
-      const unit = req.unit || defaultUnit(s.block);
+      const unit = req.unit || 'credits';
       const optionCredits = s.elective.reduce((sum, r) => sum + credits(r.code), 0);
       return { ...s, unit, x: s.elective.length ? req.x : null, requiredCredits: s.required.reduce((sum, r) => sum + credits(r.code), 0),
         optionCredits, available: unit === 'courses' ? s.elective.length : optionCredits };
@@ -155,7 +154,7 @@
       <th>Kiến thức bắt buộc</th><th>Tỷ lệ %</th><th>Kiến thức tự chọn</th><th>Tỷ lệ %</th></tr></thead><tbody>${body}</tbody></table>`;
   }
 
-  /** Thứ tự hiển thị (khối → phần chung/chuyên ngành → bắt buộc/tự chọn → mã học phần) và số TT của từng học phần. */
+  /** Thứ tự hiển thị (khối → phần chung/chuyên ngành → bắt buộc/tự chọn → học kỳ khuyến nghị → mã học phần) và số TT của từng học phần. */
   function orderedSections(secs) {
     const order = [];
     editor.blocks.forEach((b) => {
@@ -163,10 +162,11 @@
         .sort((x, y) => (x.spec ? 1 : 0) - (y.spec ? 1 : 0) || String(specName(x.spec)).localeCompare(String(specName(y.spec))))
         .forEach((s) => order.push(s));
     });
-    const byCode = (a, b) => a.code.localeCompare(b.code, undefined, { numeric: true });
+    // Học kỳ khuyến nghị tăng dần, cùng học kỳ thì theo mã học phần.
+    const bySemester = (a, b) => a.semester - b.semester || a.code.localeCompare(b.code, undefined, { numeric: true });
     const tt = new Map(); let n = 0;
-    order.forEach((s) => { [...s.required].sort(byCode).forEach((r) => tt.set(r.code, ++n)); [...s.elective].sort(byCode).forEach((r) => tt.set(r.code, ++n)); });
-    return { order, tt, byCode };
+    order.forEach((s) => { [...s.required].sort(bySemester).forEach((r) => tt.set(r.code, ++n)); [...s.elective].sort(bySemester).forEach((r) => tt.set(r.code, ++n)); });
+    return { order, tt, bySemester };
   }
 
   function relationCell(row, rel, tt) {
@@ -175,9 +175,8 @@
     const nums = codes.filter((c) => tt.has(c)).map((c) => tt.get(c)).sort((a, b) => a - b);
     const others = codes.filter((c) => !tt.has(c)).sort();
     const text = [...nums, ...others].join(', ');
-    const mode = row[rel].mode;
-    const title = `${RELATIONS[rel].label}: ${codes.length ? codes.join(', ') : 'không có'} (${mode === 'catalog' ? 'theo danh mục' : mode === 'none' ? 'bỏ trong CTĐT này' : 'riêng của CTĐT này'})`;
-    return `<td class="pc-t-rel ${mode !== 'catalog' ? 'is-override' : ''}" title="${esc(title)}">${esc(text)}${mode !== 'catalog' ? '<sup>*</sup>' : ''}</td>`;
+    const title = `${RELATIONS[rel].label}: ${codes.length ? codes.join(', ') : 'không có'}`;
+    return `<td class="pc-t-rel" title="${esc(title)}">${esc(text)}</td>`;
   }
 
   function semesterSums(rows, n) {
@@ -293,10 +292,7 @@
       : `<span class="pc-x"> – chọn
           <input class="to-select-course" type="number" min="${s.unit === 'courses' ? 1 : 0.5}" step="${s.unit === 'courses' ? 1 : 0.5}"
                  data-pc-x="${esc(s.id)}" value="${s.x ?? ''}" placeholder="X">
-          <select class="to-select-course" data-pc-unit="${esc(s.id)}">
-            <option value="credits" ${s.unit === 'credits' ? 'selected' : ''}>tín chỉ</option>
-            <option value="courses" ${s.unit === 'courses' ? 'selected' : ''}>học phần</option>
-          </select>
+          <span>${s.unit === 'courses' ? 'học phần' : 'tín chỉ'}</span>
           <small class="${over || !(s.x > 0) ? 'pc-warn' : 'pc-muted'}">/ ${fmt(s.available)} ${unitLabel} được đưa ra</small></span>`;
   }
   const electiveValue = (s) => (s.unit === 'credits' && s.x > 0 ? fmt(s.x) : (s.x > 0 ? `${s.x} HP` : '?'));
@@ -309,7 +305,7 @@
 
   /** Khối có chuyên ngành (II.2): phần chung như thường, sau đó "Các HP bắt buộc theo chuyên ngành" rồi
    *  "Các HP tự chọn theo chuyên ngành"; dưới mỗi nhóm là từng chuyên ngành với tổng và danh sách học phần. */
-  function specializationRows(specs, tt, byCode, n) {
+  function specializationRows(specs, tt, bySemester, n) {
     let html = '';
     const required = specs.filter((s) => s.required.length);
     if (required.length) {
@@ -317,7 +313,7 @@
       html += summaryRow('pc-t-specgroup', 'Các HP bắt buộc theo chuyên ngành', fmt(top), Array(n).fill(0));
       required.forEach((s) => {
         html += summaryRow('pc-t-specname', esc(specName(s.spec)), fmt(s.requiredCredits), semesterSums(s.required, n));
-        html += [...s.required].sort(byCode).map((r) => courseRow(r, tt, n)).join('');
+        html += [...s.required].sort(bySemester).map((r) => courseRow(r, tt, n)).join('');
       });
     }
     const elective = specs.filter((s) => s.elective.length);
@@ -327,13 +323,13 @@
       elective.forEach((s) => {
         const label = `${esc(specName(s.spec))}${electiveControl(s)}`;
         html += summaryRow('pc-t-specname', label, `${electiveValue(s)}*`, electiveSemesterCredits(s.elective, n), true);
-        html += [...s.elective].sort(byCode).map((r) => courseRow(r, tt, n)).join('');
+        html += [...s.elective].sort(bySemester).map((r) => courseRow(r, tt, n)).join('');
       });
     }
     return html;
   }
 
-  function sectionRows(s, tt, byCode, n) {
+  function sectionRows(s, tt, bySemester, n) {
     const sumRow = (label, rows, value, extra = '', star = false) => {
       const sums = star ? electiveSemesterCredits(rows, n) : semesterSums(rows, n);
       return `<tr class="pc-t-group"><td></td><td colspan="2">${label}${extra}</td><td class="pc-t-num">${value}</td><td></td><td></td>
@@ -342,18 +338,18 @@
     let html = '';
     if (s.required.length) {
       html += sumRow('Các HP bắt buộc', s.required, fmt(s.requiredCredits));
-      html += [...s.required].sort(byCode).map((r) => courseRow(r, tt, n)).join('');
+      html += [...s.required].sort(bySemester).map((r) => courseRow(r, tt, n)).join('');
     }
     if (s.elective.length) {
       html += sumRow('Các HP tự chọn', s.elective, electiveValue(s), electiveControl(s), true);
-      html += [...s.elective].sort(byCode).map((r) => courseRow(r, tt, n)).join('');
+      html += [...s.elective].sort(bySemester).map((r) => courseRow(r, tt, n)).join('');
     }
     return html;
   }
 
   function courseTable(secs, t) {
     const n = semCount();
-    const { order, tt, byCode } = orderedSections(secs);
+    const { order, tt, bySemester } = orderedSections(secs);
     const countedRows = editor.rows.filter(counted);
     const reqSums = semesterSums(countedRows.filter((r) => r.kind === 'required'), n);
     const eleSums = Array(n).fill(0);
@@ -372,8 +368,8 @@
         const v = blockValue(bsecs);
         body += `<tr class="pc-t-block"><td>${b.block}</td><td colspan="2">${esc(b.name)}</td>
           <td class="pc-t-num">${bsecs.length ? fmt(v.req + v.ele) : ''}</td><td colspan="${2 + n + tailCols()}">${bsecs.length ? '' : '<small class="pc-muted">Chưa có học phần</small>'}</td></tr>`;
-        bsecs.filter((s) => !s.spec).forEach((s) => { body += sectionRows(s, tt, byCode, n); });
-        body += specializationRows(bsecs.filter((s) => s.spec), tt, byCode, n);
+        bsecs.filter((s) => !s.spec).forEach((s) => { body += sectionRows(s, tt, bySemester, n); });
+        body += specializationRows(bsecs.filter((s) => s.spec), tt, bySemester, n);
       });
     });
     const head = Array.from({ length: n }, (_, i) => `<th class="pc-t-sem">${i + 1}</th>`).join('');
@@ -382,7 +378,7 @@
         <tr class="pc-t-h2">${head}</tr></thead>
       <tbody>${body}</tbody></table></div>
       <small class="pc-muted">${editor.readonly ? '' : 'Bấm ⚙ để đổi khối, loại, học kỳ, tiên quyết/song hành hoặc bỏ học phần.'}
-        Số ở cột tiên quyết/song hành là TT của học phần trong bảng; dấu * là quy định riêng của CTĐT này.</small>`;
+        Số ở cột tiên quyết/song hành là TT của học phần trong bảng.</small>`;
   }
 
   function render() {
@@ -558,11 +554,6 @@
         editor.requirements[id] = { ...(editor.requirements[id] || {}), x: e.target.value === '' ? null : Number(e.target.value) };
         touch(); return;
       }
-      if (e.target.matches('[data-pc-unit]')) {
-        const id = e.target.dataset.pcUnit;
-        editor.requirements[id] = { ...(editor.requirements[id] || {}), unit: e.target.value };
-        touch(); return;
-      }
       const tr = e.target.closest('[data-pc-row]'); if (!tr) return;
       // Mọi ô chọn trong ô ⚙ chỉ sửa bản nháp; khung chỉ đổi khi bấm Xác nhận.
       const row = editor.drafts.get(Number(tr.dataset.pcRow)); if (!row) return;
@@ -626,7 +617,7 @@
     }
     render();
     try {
-      const catalog = await loadCatalog();
+      const catalog = options.catalog || await loadCatalog();   // trang xem của sinh viên/cố vấn đưa sẵn tên và tín chỉ học phần
       editor.catalog = new Map(catalog.map((c) => [String(c.code).toUpperCase(), c]));
       if (!editor.readonly) root.querySelector('[data-pc-datalist]').innerHTML = catalog.filter((c) => !c.archived)
         .map((c) => `<option value="${esc(c.code)}">${esc(c.name)} (${fmt(courseCredits(c))} TC)</option>`).join('');

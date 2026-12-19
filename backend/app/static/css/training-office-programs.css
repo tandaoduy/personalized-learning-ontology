@@ -635,7 +635,7 @@
 .pce-page { max-width: 1480px; }
 .pce-dirty { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: #fef3c7; color: #92400e; font-size: .82rem; font-weight: 700; }
 .pce-dirty svg { width: 14px; height: 14px; }
-.pce-dirty[hidden] { display: none; }
+.pce-dirty[hidden], .toh-btn[data-pce-save][hidden] { display: none; }
 .toh-btn[disabled] { opacity: .6; pointer-events: none; }
 .pce-layout.pc-editor { border-top: 0; padding-top: 0; }
 .pce-main { min-width: 0; }
@@ -723,7 +723,6 @@
 .pc-t-name { min-width: 200px; }
 .pc-t-tt { color: #64748b; font-weight: 700; }
 .pc-t-rel { color: #0f766e; font-weight: 700; }
-.pc-t-rel.is-override { color: #c026d3; }
 .pc-t-course td { background: #fff; }
 .pc-t-course:hover td { background-color: #f8fafc; }
 .pc-t-course .pc-t-sem.is-on { font-weight: 800; color: #1e293b; }
@@ -820,6 +819,11 @@
 .pv-info dd { margin: 2px 0 0; font-size: .88rem; color: #0f172a; font-weight: 600; }
 .pv-note { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: #fffbeb; color: #78350f; font-size: .84rem; }
 .pv-classes { margin-top: 14px; }
+.pv-tabs { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 16px; }
+.pv-tab { display: grid; gap: 2px; max-width: 420px; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 12px; background: #fff; color: #0f172a; font-size: .88rem; text-decoration: none; }
+.pv-tab small { color: #64748b; }
+.pv-tab:hover { border-color: #2563eb; }
+.pv-tab[aria-current] { border-color: #2563eb; background: #eff6ff; box-shadow: inset 0 0 0 1px #2563eb; }
 .pv-class { display: inline-block; margin: 0 6px 6px 0; padding: 4px 10px; border-radius: 8px; background: #eef2ff; color: #3730a3; font-size: .82rem; font-weight: 700; }
 
 /* Trang xem và sửa CTĐT: bảng màu theo mẫu văn bản (hàng đầu xanh da trời, tổng xanh lá, phần cam, khối màu da) */
@@ -835,9 +839,11 @@
 
 /* Nhóm học phần theo chuyên ngành (khối II.2) */
 .pc-t-specgroup td { background: #F7CAAC; color: #5c2a0d; font-weight: 800; border-color: #eab08a; }
-.pc-t-specname td { background: #fff; font-style: italic; font-weight: 800; color: #1e293b; }
+.pc-t-specname td { background: #43bdff; border-color: #1fa3ea; font-style: italic; font-weight: 800; color: #0b2942; }
 .pc-t-specname td:nth-child(2) { padding-left: 18px; }
-.pc-t-specname .pc-x { font-style: normal; font-weight: 400; }
+.pc-t-specname .pc-x { font-style: normal; font-weight: 400; margin-left: 4px; }
+.pc-t-specname .pc-x .pc-muted { color: #0b2942; }
+.pc-t-specname .pc-x .pc-warn { color: #7f1d1d; }
 .pc-t-specgroup td:last-child, .pc-t-specname td:last-child { text-align: left; }
 
 /* Bảng bị margin-top 16px từ style chung của <table>: tạo khoảng trắng giữa viền khung và hàng tiêu đề */
