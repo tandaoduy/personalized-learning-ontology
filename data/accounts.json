@@ -4109,6 +4109,36 @@
       "status": "approved",
       "created_at": "2026-12-17T15:27:41",
       "created_by": "admin"
+    },
+    {
+      "username": "SV366",
+      "password_hash": "scrypt:32768:8:1$Ds7GWwiCBdWILOt7$ca47916302e51f8404168d8c3186dc9b230b94b0bb01107db2a341865885dd27feff019a02736bb36cb34939cfbbbb537ad6fa5c7a71d287ed1c42cebe433d6b",
+      "role": "student",
+      "display_name": "Sinh viên 366",
+      "full_name": "Sinh viên 366",
+      "status": "disabled",
+      "created_at": "2026-12-19T22:17:49",
+      "created_by": "admin"
+    },
+    {
+      "username": "SV367",
+      "password_hash": "scrypt:32768:8:1$mHmRREEEcFGzgQTe$adaa5f9506e33e8831d5d5a06b7fbbd27d0dc99a6285b679bf62864f7fc890de88d6775dc65846c3eb9a2dd3e10257030ef12672344b0e4caa0a249005a1b0d7",
+      "role": "student",
+      "display_name": "Sinh viên 367",
+      "full_name": "Sinh viên 367",
+      "status": "approved",
+      "created_at": "2026-12-19T22:18:12",
+      "created_by": "admin"
+    },
+    {
+      "username": "SV368",
+      "password_hash": "scrypt:32768:8:1$V6Mkp7RdHAM1JBC8$1fa845678502c2126b5c24c246e4a6509ce794b5662e6c2caec854c210fc7eef202f92987b5892bcac2aead5044b56ca4891f8cf6ff1b82514cac534d93ac80f",
+      "role": "student",
+      "display_name": "Sinh viên 368",
+      "full_name": "Sinh viên 368",
+      "status": "approved",
+      "created_at": "2026-12-19T22:19:24",
+      "created_by": "admin"
     }
   ]
 }

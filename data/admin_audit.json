@@ -33,5 +33,50 @@
       "skipped": [],
       "mode": "fixed"
     }
+  },
+  {
+    "at": "2026-12-19T15:17:49.529327+00:00",
+    "actor": "admin",
+    "action": "student_accounts_created",
+    "payload": {
+      "created": [
+        "SV366"
+      ],
+      "skipped": [],
+      "mode": "fixed"
+    }
+  },
+  {
+    "at": "2026-12-19T15:18:12.439695+00:00",
+    "actor": "admin",
+    "action": "student_accounts_created",
+    "payload": {
+      "created": [
+        "SV367"
+      ],
+      "skipped": [],
+      "mode": "fixed"
+    }
+  },
+  {
+    "at": "2026-12-19T15:18:38.284102+00:00",
+    "actor": "admin",
+    "action": "account_disabled",
+    "payload": {
+      "username": "SV366",
+      "role": "student"
+    }
+  },
+  {
+    "at": "2026-12-19T15:19:24.536943+00:00",
+    "actor": "admin",
+    "action": "student_accounts_created",
+    "payload": {
+      "created": [
+        "SV368"
+      ],
+      "skipped": [],
+      "mode": "fixed"
+    }
   }
 ]
