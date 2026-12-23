@@ -66,10 +66,14 @@ def real():
     return OntologyEvidenceService(Config.ONTOLOGY_PATH)
 
 
-def test_real_ontology_course_without_descriptions_yet(real):
-    info = get_course_info(real, "SOT315", real.ontology_version)
-    assert info.name and info.credits and "description" in info.missing and "outcomes" in info.missing
-    assert info.prerequisites == real.get_prerequisite_evidence("SOT315", real.ontology_version).prerequisite_codes
+def test_real_ontology_reports_what_the_syllabus_left_empty(real):
+    """Đề cương ECS330 để trống mục mô tả nhưng có CLO: công cụ phải nói thiếu mô tả, không bịa, và vẫn trả CLO."""
+    info = get_course_info(real, "ECS330", real.ontology_version)
+    assert info.name and info.credits and "description" in info.missing and "outcomes" not in info.missing
+    assert info.outcomes and all(o.text for o in info.outcomes)
+    full = get_course_info(real, "SOT315", real.ontology_version)
+    assert full.description and full.outcomes and not ({"description", "outcomes"} & set(full.missing))
+    assert full.prerequisites == real.get_prerequisite_evidence("SOT315", real.ontology_version).prerequisite_codes
 
 
 def test_program_specific_relations_are_used_when_program_given(real):

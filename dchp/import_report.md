@@ -1,0 +1,145 @@
+# Báo cáo nhập đề cương học phần
+
+- Trạng thái: chạy thử, chưa ghi
+- conflict: 1, skip: 2, unchanged: 120
+
+## Ontology đã có nội dung khác (giữ nguyên) (1)
+
+- **POL307** Triết học Mác - Lênin → POL307; mô tả: có; CLO: 4; ontology đã có nội dung khác
+  - lưu ý: ontology đã có nội dung KHÁC; giữ nguyên (không ghi đè); muốn đổi thì sửa tay trên giao diện
+
+## Đã đúng, không đổi (120)
+
+- **(không mã)** Chuyên đề Công nghệ thông tin → SOT6206 (khớp theo tên); mô tả: có; CLO: 4; ontology đã có đúng nội dung này
+  - lưu ý: mã đề cương '(trống)' không có trong ontology; khớp theo tên với SOT6206
+- **(không mã)** Khoa học dữ liệu → INS6200 (khớp theo tên); mô tả: có; CLO: 4; ontology đã có đúng nội dung này
+  - lưu ý: mã đề cương '(trống)' không có trong ontology; khớp theo tên với INS6200
+- **85065** Giáo dục thể chất (Chạy) → 85065; mô tả: có; CLO: 5; ontology đã có đúng nội dung này
+- **85097** Giáo dục thể chất (Bóng đá) → 85097; mô tả: có; CLO: 6; ontology đã có đúng nội dung này
+- **85098** Giáo dục thể chất (Bóng chuyền) → 85098; mô tả: có; CLO: 5; ontology đã có đúng nội dung này
+- **85105** Giáo dục thể chất (Cầu lông) → 85105; mô tả: có; CLO: 5; ontology đã có đúng nội dung này
+- **85108** Giáo dục thể chất (Taekwondo) → 85108; mô tả: có; CLO: 5; ontology đã có đúng nội dung này
+- **851111** Giáo dục thể chất (Aerobic) → 851111; mô tả: có; CLO: 6; ontology đã có đúng nội dung này
+- **ACC325** Nguyên lý kế toán → ACC325; mô tả: có; CLO: 4; ontology đã có đúng nội dung này
+- **ACC352** Kế toán tài chính → ACC352; mô tả: có; CLO: 3; ontology đã có đúng nội dung này
+- **BUA3014** Hệ thống hoạch định nguồn lực doanh nghiệp → BUA3014; mô tả: có; CLO: 6; ontology đã có đúng nội dung này
+- **BUA3024** Tiếng Anh kinh doanh → BUA3024; mô tả: có; CLO: 3; ontology đã có đúng nội dung này
+- **BUA319** Nhập môn Quản trị học → BUA319; mô tả: có; CLO: 5; ontology đã có đúng nội dung này
+- **BUA325** Quản trị học → BUA325; mô tả: có; CLO: 5; ontology đã có đúng nội dung này
+- **BUA329** Hệ thống thông tin quản lý → BUA329; mô tả: có; CLO: 4; ontology đã có đúng nội dung này
+- **BUA336** Luật kinh doanh → BUA336; mô tả: có; CLO: 6; ontology đã có đúng nội dung này
+- **ECS329** Kinh tế vi mô → ECS329; mô tả: có; CLO: 5; ontology đã có đúng nội dung này
+- **ECS330** Kinh tế vĩ mô → ECS330; mô tả: trống; CLO: 5; ontology đã có đúng nội dung này
+- **ECS332** Kinh tế lượng → ECS332; mô tả: có; CLO: 5; ontology đã có đúng nội dung này
+- **ECS335** Marketing căn bản → ECS335; mô tả: có; CLO: 5; ontology đã có đúng nội dung này
+- **ECS375** Thống kê ứng dụng trong kinh tế và kinh doanh → ECS375; mô tả: có; CLO: 5; ontology đã có đúng nội dung này
+- **FIB343** Tài chính doanh nghiệp → FIB343; mô tả: có; CLO: 4; ontology đã có đúng nội dung này
+- **INS301** Nhập môn ngành Hệ thống thông tin quản lý → INS301; mô tả: có; CLO: 3; ontology đã có đúng nội dung này
+- **INS302** Thiết kế và lập trình Web 1 → INS302; mô tả: có; CLO: 5; ontology đã có đúng nội dung này
+- **INS303** Thiết kế giao diện → INS303; mô tả: có; CLO: 4; ontology đã có đúng nội dung này
+- **INS304** Phân tích số liệu và Kinh doanh thông minh → INS304; mô tả: có; CLO: 5; ontology đã có đúng nội dung này
+- **INS305** Hệ hỗ trợ quyết định → INS305; mô tả: có; CLO: 5; ontology đã có đúng nội dung này
+- **INS324** Lập trình CSDL (Access/Excel/VBA) → INS324; mô tả: có; CLO: 4; ontology đã có đúng nội dung này
+- **INS325** Hệ điều hành → INS325; mô tả: có; CLO: 4; ontology đã có đúng nội dung này
+- **INS326** Cấu trúc dữ liệu và giải thuật → INS326; mô tả: có; CLO: 4; ontology đã có đúng nội dung này
+- **INS327** Kiến trúc máy tính và hệ điều hành → INS327; mô tả: có; CLO: 5; ontology đã có đúng nội dung này
+- **INS330** Cơ sở dữ liệu → INS330; mô tả: có; CLO: 5; ontology đã có đúng nội dung này
+- **INS335** Thống kê máy tính → INS335; mô tả: có; CLO: 3; ontology đã có đúng nội dung này
+- **INS339** Hệ quản trị cơ sở dữ liệu → INS339; mô tả: có; CLO: 5; ontology đã có đúng nội dung này
+- **INS344** Phân tích thiết kế hệ thống thông tin (HTTTQL) → INS344; mô tả: có; CLO: 4; ontology đã có đúng nội dung này
+- **INS360** Phân tích thiết kế hệ thống thông tin → INS360; mô tả: có; CLO: 4; ontology đã có đúng nội dung này
+- **INS361** Cơ sở dữ liệu phân tán → INS361; mô tả: có; CLO: 3; ontology đã có đúng nội dung này
+- **INS362** Khai phá dữ liệu → INS362; mô tả: có; CLO: 3; ontology đã có đúng nội dung này
+- **INS365** Hệ thống thông tin địa lý (GIS) → INS336 (khớp theo tên); mô tả: có; CLO: 3; ontology đã có đúng nội dung này
+  - lưu ý: mã đề cương 'INS365' không có trong ontology; khớp theo tên với INS336
+- **INS366** Công nghệ XML và ứng dụng → INS366; mô tả: có; CLO: 7; ontology đã có đúng nội dung này
+- **INT6201** Học sâu ứng dụng → INT6201; mô tả: có; CLO: 5; ontology đã có đúng nội dung này
+- **INT6202** Dữ liệu đa phương tiện → INT6202; mô tả: có; CLO: 6; ontology đã có đúng nội dung này
+- **INT6203** Đồ án cơ sở ngành → INT6203; mô tả: có; CLO: 4; ontology đã có đúng nội dung này
+- **INT6204** Hệ thống hoạch định nguồn lực doanh nghiệp → INT6204; mô tả: có; CLO: 3; ontology đã có đúng nội dung này
+- **INT6205** Linux server và quản trị mạng → INT6205; mô tả: có; CLO: 5; ontology đã có đúng nội dung này
+- **INT6206** Lý thuyết đồ thị trong Hệ thống mạng → INT6206; mô tả: có; CLO: 6; ontology đã có đúng nội dung này
+- **INT6207** IoT và Ứng dụng → INT6207; mô tả: có; CLO: 8; ontology đã có đúng nội dung này
+- **INT6208** Phát triển phần mềm hướng đối tượng → INT6220 (khớp theo tên); mô tả: có; CLO: 6; ontology đã có đúng nội dung này
+  - lưu ý: mã đề cương 'INT6208' không có trong ontology; khớp theo tên với INT6220
+- **INT6209** Các chủ đề nâng cao trong công nghệ phần mềm → INT6209; mô tả: có; CLO: 3; ontology đã có đúng nội dung này
+- **INT6210** Quản lý rủi ro → INT6210; mô tả: có; CLO: 3; ontology đã có đúng nội dung này
+- **INT6211** Ứng dụng cơ sở dữ liệu → INT6211; mô tả: có; CLO: 3; ontology đã có đúng nội dung này
+- **INT6212** Xử lý tín hiệu số → INT6212; mô tả: có; CLO: 5; ontology đã có đúng nội dung này
+- **INT6213** Chuyên đề Truyền thông và Mạng máy tính → INT6213; mô tả: có; CLO: 5; ontology đã có đúng nội dung này
+- **INT6214** Mạng thế hệ mới → INT6214; mô tả: có; CLO: 5; ontology đã có đúng nội dung này
+- **INT6215** Kỹ thuật phát hiện và tấn công mạng → INT6215; mô tả: có; CLO: 5; ontology đã có đúng nội dung này
+- **INT6217** Học máy → INT6217; mô tả: có; CLO: 5; ontology đã có đúng nội dung này
+- **INT6900** Thực tập ngành nghề → INT6900; mô tả: có; CLO: 4; ontology đã có đúng nội dung này
+- **INT6901** Đồ án tốt nghiệp (Công nghệ Thông tin) → INT6901; mô tả: có; CLO: 4; ontology đã có đúng nội dung này
+- **INT6902** Chuyên đề tốt nghiệp (CNTT) → INT6902; mô tả: có; CLO: 4; ontology đã có đúng nội dung này
+- **INT6903** Đồ án cơ sở ngành → INT6903; mô tả: có; CLO: 4; ontology đã có đúng nội dung này
+- **MAT322** Xác suất - Thống kê → MAT322; mô tả: có; CLO: 4; ontology đã có đúng nội dung này
+- **MAT327** Toán 1 → MAT327; mô tả: có; CLO: 5; ontology đã có đúng nội dung này
+- **MAT328** Toán 2 → MAT328; mô tả: có; CLO: 5; ontology đã có đúng nội dung này
+- **MIS6900** Thực tập doanh nghiệp → MIS6900; mô tả: có; CLO: 5; ontology đã có đúng nội dung này
+- **MKT372** Nhập môn Marketing → MKT372; mô tả: có; CLO: 5; ontology đã có đúng nội dung này
+- **NEC311** Lập trình Python → NEC311; mô tả: có; CLO: 5; ontology đã có đúng nội dung này
+- **NEC321** Kiến trúc máy tính → NEC321; mô tả: có; CLO: 5; ontology đã có đúng nội dung này
+- **NEC324** Mạng không dây và di động → NEC324; mô tả: có; CLO: 7; ontology đã có đúng nội dung này
+- **NEC326** An toàn và bảo mật thông tin → NEC326; mô tả: có; CLO: 4; ontology đã có đúng nội dung này
+- **NEC327** Nguyên lý máy học → CCN6203 (khớp theo tên); mô tả: có; CLO: 6; ontology đã có đúng nội dung này
+  - lưu ý: mã đề cương 'NEC327' không có trong ontology; khớp theo tên với CCN6203
+- **NEC329** Mạng máy tính → NEC329; mô tả: có; CLO: 6; ontology đã có đúng nội dung này
+- **NEC331** Lập trình Java → NEC331; mô tả: có; CLO: 5; ontology đã có đúng nội dung này
+- **NEC335** Mạng máy tính và bảo mật → NEC335; mô tả: có; CLO: 5; ontology đã có đúng nội dung này
+- **NEC350** Thiết kế và cài đặt mạng → NEC350; mô tả: có; CLO: 5; ontology đã có đúng nội dung này
+- **NEC355** An toàn mạng → NEC355; mô tả: có; CLO: 5; ontology đã có đúng nội dung này
+- **PHY310** Vật lý đại cương 1 → PHY310; mô tả: có; CLO: 4; ontology đã có đúng nội dung này
+- **PHY311** T.Hành Vật lý đại cương 1 → PHY311; mô tả: có; CLO: 4; ontology đã có đúng nội dung này
+- **POL308** Chủ nghĩa xã hội khoa học → POL308; mô tả: có; CLO: 4; ontology đã có đúng nội dung này
+- **POL309** Kinh tế chính trị Mác - Lênin → POL309; mô tả: có; CLO: 3; ontology đã có đúng nội dung này
+- **POL310** Lịch sử Đảng Cộng sản Việt Nam → POL310; mô tả: có; CLO: 5; ontology đã có đúng nội dung này
+- **POL333** Tư tưởng Hồ Chí Minh → POL333; mô tả: có; CLO: 4; ontology đã có đúng nội dung này
+- **QPAD011** Giáo dục Quốc phòng - An ninh 1 (Đường lối quốc phòng của Đảng Cộng sản Việt Nam) → QPAD011; mô tả: có; CLO: 4; ontology đã có đúng nội dung này
+- **QPAD02** Giáo dục Quốc phòng - An ninh 2 (Công tác quốc phòng và an ninh) → QPAD02; mô tả: có; CLO: 4; ontology đã có đúng nội dung này
+- **QPAD033** Giáo dục Quốc phòng - An ninh 3 (Quân sự chung) → QPAD033; mô tả: có; CLO: 3; ontology đã có đúng nội dung này
+- **QPAD044** Giáo dục Quốc phòng - An ninh 4 (Kỹ thuật chiến đấu bộ binh và chiến thuật) → QPAD044; mô tả: có; CLO: 3; ontology đã có đúng nội dung này
+- **SOT301** Nhập môn ngành Công nghệ thông tin → SOT301; mô tả: trống; CLO: 4; ontology đã có đúng nội dung này
+  - lưu ý: nối 'b. chức của Đoàn thanh niên, các …' vào mục trước (PDF ngắt giữa câu)
+  - lưu ý: nối 'e. đức cá nhân và nghề nghiệp.…' vào mục trước (PDF ngắt giữa câu)
+- **SOT305** Quản lý dự án Công nghệ thông tin → SOT305; mô tả: có; CLO: 5; ontology đã có đúng nội dung này
+- **SOT306** Thiết kế lập trình Web 2 → SOT306; mô tả: có; CLO: 3; ontology đã có đúng nội dung này
+- **SOT315** Nhập môn lập trình → SOT315; mô tả: có; CLO: 4; ontology đã có đúng nội dung này
+- **SOT320** Kỹ thuật lập trình (2LT + 1TH) → SOT320; mô tả: có; CLO: 4; ontology đã có đúng nội dung này
+- **SOT331** Lập trình hướng đối tượng → SOT331; mô tả: có; CLO: 5; ontology đã có đúng nội dung này
+- **SOT332** Toán rời rạc → SOT332; mô tả: có; CLO: 4; ontology đã có đúng nội dung này
+- **SOT335** Thiết kế giao diện Web → SOT335; mô tả: có; CLO: 4; ontology đã có đúng nội dung này
+- **SOT336** Kỹ thuật đồ họa → SOT336; mô tả: có; CLO: 4; ontology đã có đúng nội dung này
+- **SOT341** Xử lý ảnh → SOT341; mô tả: có; CLO: 4; ontology đã có đúng nội dung này
+- **SOT344** Trí tuệ nhân tạo → SOT344; mô tả: có; CLO: 4; ontology đã có đúng nội dung này
+- **SOT345** Lập trình thiết bị nhúng → SOT345; mô tả: có; CLO: 5; ontology đã có đúng nội dung này
+- **SOT347** Thiết kế Web → SOT347; mô tả: có; CLO: 5; ontology đã có đúng nội dung này
+- **SOT349** Công nghệ phần mềm → SOT349; mô tả: có; CLO: 5; ontology đã có đúng nội dung này
+- **SOT352** Quản lý dự án phần mềm → SOT352; mô tả: có; CLO: 5; ontology đã có đúng nội dung này
+- **SOT355** Phát triển ứng dụng Web → SOT355; mô tả: có; CLO: 3; ontology đã có đúng nội dung này
+- **SOT357** Kiểm thử phần mềm → SOT357; mô tả: có; CLO: 5; ontology đã có đúng nội dung này
+- **SOT366** Phát triển phần mềm mã nguồn mở → SOT366; mô tả: có; CLO: 4; ontology đã có đúng nội dung này
+- **SOT375** Tiếng Anh chuyên ngành (CN thông tin) → SOT375; mô tả: có; CLO: 5; ontology đã có đúng nội dung này
+- **SOT378** Phát triển ứng dụng Web 1 → SOT378; mô tả: có; CLO: 3; ontology đã có đúng nội dung này
+- **SOT379** Lập trình thiết bị di động → SOT379; mô tả: có; CLO: 6; ontology đã có đúng nội dung này
+- **SOT380** Kiến trúc và thiết kế phần mềm → SOT380; mô tả: có; CLO: 4; ontology đã có đúng nội dung này
+- **SOT381** Tin học đại cương A (LT+TH) → SOT381; mô tả: có; CLO: 5; ontology đã có đúng nội dung này
+- **SOT383** Phát triển ứng dụng Web 2 → SOT383; mô tả: có; CLO: 5; ontology đã có đúng nội dung này
+- **SOT384** Đồ án phát triển ứng dụng web → SOT384; mô tả: có; CLO: 5; ontology đã có đúng nội dung này
+- **SOT385** Đám bảo và kiểm soát chất lượng phần mềm → INT6238 (khớp theo tên); mô tả: có; CLO: 5; ontology đã có đúng nội dung này
+  - lưu ý: mã đề cương 'SOT385' không có trong ontology; khớp theo tên với INT6238
+- **SOT389** Xử lý ảnh và nhận dạng → SOT389; mô tả: có; CLO: 3; ontology đã có đúng nội dung này
+- **SSH313** Pháp luật đại cương → SSH313; mô tả: có; CLO: 4; ontology đã có đúng nội dung này
+- **SSH378** Tư duy phản biện → SSH378; mô tả: có; CLO: 6; ontology đã có đúng nội dung này
+- **SSH379** Ngôn ngữ học thuật → SSH379; mô tả: có; CLO: 5; ontology đã có đúng nội dung này
+- **SSH381** Thường thức mỹ thuật → SSH381; mô tả: có; CLO: 5; ontology đã có đúng nội dung này
+- **SSH383** Khởi nghiệp và đổi mới sáng tạo → SSH383; mô tả: có; CLO: 4; ontology đã có đúng nội dung này
+- **TRE312** Thương mại điện tử (CNTT) → TRE312; mô tả: có; CLO: 4; ontology đã có đúng nội dung này
+- **TRE344** Thương mại điện tử → TRE344; mô tả: có; CLO: 4; ontology đã có đúng nội dung này
+- **TRE365** Quản trị chuỗi cung ứng → TRE365; mô tả: có; CLO: 4; ontology đã có đúng nội dung này
+
+## Bỏ qua (2)
+
+- **INS304** Phân tích số liệu và Kinh doanh thông minh → INS304; mô tả: có; CLO: 5; trùng đề cương giống hệt INS304
+- **SOT386** Bảo mật và ứng dụng web → None; mô tả: có; CLO: 4; không có mã trong ontology và không có học phần cùng tên

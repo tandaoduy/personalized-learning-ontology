@@ -473,6 +473,51 @@ class TrainingOfficeService:
             self._append_ontology_text("".join(blocks), actor, "course_text_schema_ensured", {"declared": len(blocks)})
         return len(blocks)
 
+    def import_course_texts(self, actor: str, rows: list[dict]) -> dict:
+        """Thêm hàng loạt mô tả/CLO cho học phần CHƯA có nội dung đó, trong MỘT lần lưu (tất cả hoặc không gì cả).
+
+        Mỗi dòng: {"code", "description" (bỏ qua nếu không có khóa này), "outcomes": [{"text", "level"?}] (bỏ qua nếu không có khóa)}.
+        Chỉ chèn thêm khối RDF/XML vào cuối file (diff git nhỏ, không serialize lại cả file 20 MB); vì vậy không ghi đè được
+        nội dung đã có: học phần đã có mô tả/CLO cho trường được gửi thì báo lỗi COURSE_TEXT_ALREADY_SET, dùng update_course để sửa.
+        Không đụng tên, tín chỉ, tiên quyết, song hành."""
+        from xml.sax.saxutils import escape, quoteattr
+        graph = self._graph(); ns = str(BASE)
+        header = self.ontology_path.read_text(encoding="utf-8")[:2000]
+        local_ns = ("" if f'xmlns="{ns}"' in header else f' xmlns="{ns}"') + \
+                   ("" if "xmlns:rdfs=" in header else ' xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"')
+        blocks, codes, seen = [], [], set()
+        for row in rows:
+            course = self._course(graph, row["code"]); code = str(row["code"]).strip().upper()
+            if code in seen: raise ValueError(f"DUPLICATE_COURSE_IN_IMPORT:{code}")
+            seen.add(code)
+            description, outcomes = self._validate_course_text(row["description"] if "description" in row else UNSET,
+                                                               row["outcomes"] if "outcomes" in row else UNSET)
+            if (description not in (UNSET, "") and graph.value(course, BASE.courseDescription) is not None) or \
+               (outcomes not in (UNSET, []) and next(graph.objects(course, BASE.hasLearningOutcome), None) is not None):
+                raise ValueError(f"COURSE_TEXT_ALREADY_SET:{code}")
+            props, nodes = "", ""
+            if description not in (UNSET, ""): props += f"    <courseDescription>{escape(description)}</courseDescription>\n"
+            for item in [] if outcomes in (UNSET, None) else outcomes:
+                node = f"{ns}CLO_{code}_{item['label']}"
+                props += f"    <hasLearningOutcome rdf:resource={quoteattr(node)}/>\n"
+                nodes += (f"  <rdf:Description rdf:about={quoteattr(node)}{local_ns}>\n"
+                          f'    <rdf:type rdf:resource="{OWL}NamedIndividual"/>\n    <rdf:type rdf:resource="{ns}CourseLearningOutcome"/>\n'
+                          f"    <cloLabel>{item['label']}</cloLabel>\n"
+                          f'    <cloOrder rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">{item["order"]}</cloOrder>\n'
+                          f"    <cloText>{escape(item['text'])}</cloText>\n"
+                          + (f"    <cloLevel>{escape(item['level'])}</cloLevel>\n" if item["level"] else "") + "  </rdf:Description>\n")
+            if props:
+                blocks.append(f"  <rdf:Description rdf:about={quoteattr(str(course))}{local_ns}>\n{props}  </rdf:Description>\n{nodes}")
+                codes.append(code)
+        if not codes: return {"updated": 0, "codes": []}
+        self._append_ontology_text("".join(blocks), actor, "course_texts_imported", {"count": len(codes), "course_codes": codes})
+        self._graph()   # nạp lại từ file mới: course_detail không được đọc dòng cũ trong chỉ mục
+        catalog = {row.get("code"): row for row in self._json(self.course_catalog_path, [])}
+        for code in codes: catalog[code] = self.course_detail(code)
+        self._course_cache = sorted(catalog.values(), key=lambda item: item["code"])
+        self._write_json(self.course_catalog_path, self._course_cache)
+        return {"updated": len(codes), "codes": codes}
+
     def _validate_course_meta(self, graph: Graph, name_en, level, unit_id, excluded=UNSET) -> None:
         """Kiểm tra trước khi sửa graph để lỗi không để lại dữ liệu dở dang trong bộ nhớ đệm."""
         if excluded is not UNSET and not isinstance(excluded, bool): raise ValueError("INVALID_COURSE_DATA")
