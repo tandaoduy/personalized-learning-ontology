@@ -140,3 +140,37 @@ def test_plan_claims_have_no_raw_scores_or_codes():
     assert set(RISK_VI) == {"low", "medium", "high"} and set(STRATEGY_VI) == {"safe", "balanced", "accelerated"}
     source = open(g.__file__, encoding="utf-8").read()
     assert ":.4f" not in source and "chiến lược {strategy}" not in source
+
+
+# ----------------------------------------------------------------------------- học vượt: phải có kết luận
+def _accel(**kw):
+    from backend.app.qa.accelerate import AccelerationResult, AheadCourse
+    course = AheadCourse(code="SOT389", name="Xử lý ảnh", credits=3.0, recommended_semester=7, semesters_ahead=1,
+                         corequisites=(), reasons=(), in_accelerated_plan=True, fits_with_baseline=True,
+                         plan_credits_if_added=16.0, evidence={})
+    base = dict(program_id="P", next_semester=6, credit_min=10.0, credit_max=27.0, baseline_courses=("A",),
+                baseline_credits=13.0, accelerated_courses=("A", "SOT389"), accelerated_credits=16.0, credit_headroom=14.0,
+                candidates=(course,), added_other=(), dropped=(), rule_sources=())
+    return AccelerationResult(**{**base, **kw})
+
+
+def test_acceleration_answer_starts_with_a_conclusion():
+    from backend.app.qa.answer import _Writer, _accelerate
+    w = _Writer({"SOT389": "Xử lý ảnh"})
+    text = _accelerate(w, _accel())
+    assert text.startswith("Kết luận: có, bạn có thể đăng ký thêm môn để học vượt trong học kỳ 6")
+    assert "học vượt SOT389" in text and "Tăng tốc" in text
+    owed = _accelerate(_Writer({}), _accel(retakes=("MAT327",)))
+    assert "Lưu ý: bạn đang nợ 1 học phần (MAT327). Nên ưu tiên học lại cho đạt môn này trước" in owed
+    none = _accelerate(_Writer({}), _accel(candidates=()))
+    assert none.startswith("Kết luận: học kỳ 6 bạn chưa học vượt được")
+    full = _accelerate(_Writer({}), _accel(credit_headroom=0.0))
+    assert full.startswith("Kết luận: học kỳ 6 bạn chưa thêm được môn học vượt") and "Tăng tốc" not in full
+
+
+def test_real_acceleration_answer_is_verified_and_concludes(engine, service, failed_prereq_student):
+    names = {c: d.get("name") for c, d in engine.course_data.items()}
+    question = "học kỳ tới mình có nên đăng ký thêm môn để ra trường sớm không"
+    answer = compose(QAToolRouter(engine, service).answer(failed_prereq_student, question), names, engine.course_data)
+    assert answer.parts[0].intent == "ACCELERATE" and answer.verified, answer.violations
+    assert answer.text.startswith("Kết luận: ") and "INS326" in answer.text          # nhắc môn đang nợ

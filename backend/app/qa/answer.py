@@ -347,13 +347,36 @@ def _substitute(w: _Writer, r: SubstituteResult) -> str:
 
 
 def _accelerate(w: _Writer, r: AccelerationResult) -> str:
+    """Trả lời "có nên/có thể học vượt không": kết luận trước, rồi dữ kiện, phương án học vượt hợp lệ và lưu ý.
+
+    Kết luận chỉ dựa trên kết quả của tool (có môn đủ điều kiện học vượt, còn tín chỉ dưới trần, phương án học vượt đã
+    qua kiểm tra ràng buộc, môn đang nợ); không tự đặt ngưỡng học lực. Quyết định cuối cùng là của sinh viên."""
     limit = w.rule("REGISTER_MAX_CREDITS", "trần tín chỉ đăng ký mỗi học kỳ")
     base = w.rule("ON_TIME_PLAN", "kế hoạch đúng tiến độ do bộ máy gợi ý tính (Beam Search, đã kiểm ràng buộc)")
+    def owed_note(can_add: bool) -> str | None:
+        if not r.retakes:
+            return None
+        rec = w.record("RETAKES", "Học phần đang nợ trong hồ sơ sinh viên", ", ".join(r.retakes))
+        owed = ", ".join(w.course(c, rec).split(" – ")[0] for c in r.retakes)
+        these = "các môn này" if len(r.retakes) > 1 else "môn này"
+        return (f"Lưu ý: {w.who} đang nợ {len(r.retakes)} học phần ({owed}). Nên ưu tiên học lại cho đạt {these} trước"
+                + ("; chỉ thêm môn học vượt nếu chắc chắn theo kịp khối lượng." if can_add else "."))
+
     if not r.candidates:
-        return f"Hiện {w.who} chưa có học phần nào của các kỳ sau đủ điều kiện học vượt trong học kỳ {r.next_semester}."
-    lines = [f"Học kỳ {r.next_semester}: kế hoạch đúng tiến độ có {w.credits(r.baseline_credits, base)}, trần là "
-             f"{w.credits(r.credit_max, limit)}, nên {w.who} còn có thể thêm {w.credits(r.credit_headroom, base + limit)}.",
-             f"Các học phần của kỳ sau {w.who} đã đủ điều kiện học vượt:"]
+        return "\n".join(filter(None, [
+            f"Kết luận: học kỳ {r.next_semester} {w.who} chưa học vượt được, vì chưa có học phần nào của các kỳ sau "
+            f"đủ điều kiện. {w.Who} nên học theo kế hoạch đúng tiến độ.", owed_note(False)]))
+    fitting = [c for c in r.candidates if c.fits_with_baseline]
+    can_add = bool(fitting) and r.credit_headroom > 0
+    if can_add:
+        lines = [f"Kết luận: có, {w.who} có thể đăng ký thêm môn để học vượt trong học kỳ {r.next_semester}. Kế hoạch đúng "
+                 f"tiến độ có {w.credits(r.baseline_credits, base)}, trần là {w.credits(r.credit_max, limit)}, nên còn "
+                 f"thêm được {w.credits(r.credit_headroom, base + limit)}; có {len(fitting)} môn của kỳ sau thêm vừa."]
+    else:
+        lines = [f"Kết luận: học kỳ {r.next_semester} {w.who} chưa thêm được môn học vượt, vì kế hoạch đúng tiến độ "
+                 f"({w.credits(r.baseline_credits, base)}) không còn chỗ cho môn nào của kỳ sau dưới trần "
+                 f"{w.credits(r.credit_max, limit)}."]
+    lines.append(f"Các học phần của kỳ sau {w.who} đã đủ điều kiện học vượt:")
     for c in r.candidates:
         eids = tuple(e for k in ("prerequisites", "offering") for e in w.onto(c.evidence.get(k), f"Điều kiện của {c.code}"))
         eids += w.triples(c.evidence.get("membership") or (), f"{c.code} thuộc khung CTĐT")
@@ -361,6 +384,21 @@ def _accelerate(w: _Writer, r: AccelerationResult) -> str:
         coreq = ("; phải học cùng " + w.course_list(c.corequisites, lambda x: eids)) if c.corequisites else ""
         lines.append(f"- {w.course(c.code, eids, c.name)}, {w.credits(c.credits, eids)}, xếp ở kỳ {c.recommended_semester} "
                      f"(sớm {c.semesters_ahead} kỳ), {fit}{coreq}")
+    if r.added_in_plan:
+        accel = w.rule("ACCELERATED_PLAN", "kế hoạch học vượt do bộ máy gợi ý tính, đã kiểm ràng buộc cứng (tiên quyết, "
+                       "song hành, kỳ mở, trần tín chỉ)")
+        added = ", ".join(w.course(c, accel).split(" – ")[0] for c in r.added_in_plan)
+        text = (f"Gợi ý: phương án học vượt hợp lệ gồm {len(r.accelerated_courses)} học phần, tổng "
+                f"{w.credits(r.accelerated_credits, accel)}, trong đó học vượt {added}.")
+        if r.dropped:
+            text += " Phương án này đổi bớt " + ", ".join(w.course(c, accel).split(" – ")[0] for c in r.dropped) + \
+                    " của kế hoạch đúng tiến độ."
+        lines.append(text)
+    if r.retakes:
+        lines.append(owed_note(can_add))
+    if can_add:
+        lines.append(f"Học vượt hay không còn tùy sức học và thời gian của {w.who}; nếu chưa chắc, hãy trao đổi với cố vấn "
+                     "học tập. Để áp dụng, vào trang Kế hoạch học tập và chọn mục tiêu \u201cTăng tốc\u201d.")
     return "\n".join(lines)
 
 
