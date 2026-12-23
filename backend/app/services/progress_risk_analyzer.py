@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from types import SimpleNamespace
-from typing import Any, Dict, Iterable, List, Mapping, Set
+from typing import Any, Dict, Iterable, List, Mapping, Optional, Set
 import unicodedata
 
 
@@ -296,10 +296,11 @@ class ProgressRiskAnalyzer:
         if info.get("is_required_major"): return "major"
         return "specialization"
 
-    def progress_by_group(self, student: Any, recommendation_engine=None) -> Dict[str, Any]:
+    def progress_by_group(self, student: Any, recommendation_engine=None, pending_limit: Optional[int] = 12) -> Dict[str, Any]:
         """Tín chỉ đã đạt / cần có theo từng nhóm trong CTĐT, học phần nợ, học phần bị chặn và việc cần làm tiếp.
 
-        Mọi con số lấy từ chương trình đào tạo trong ontology (khung của lớp sinh viên) và lịch sử học."""
+        Mọi con số lấy từ chương trình đào tạo trong ontology (khung của lớp sinh viên) và lịch sử học.
+        `pending_limit`: số học phần chờ học tối đa liệt kê mỗi nhóm (mặc định 12 cho giao diện); None = liệt kê đầy đủ."""
         engine = recommendation_engine or self.recommendation_engine
         if engine is None:
             return {"available": False, "message": "Chưa nạp được chương trình đào tạo."}
@@ -327,8 +328,8 @@ class ProgressRiskAnalyzer:
         if program:
             student_obj = SimpleNamespace(**student) if isinstance(student, dict) else student
             program = engine.resolve_program_for_student(program, student_obj)
-            return self._progress_from_program(student_obj, engine, program, passed, failed_all, name, credit, current_semester)
-        return self._progress_from_catalog(student, engine, passed, failed_all, name, credit, current_semester)
+            return self._progress_from_program(student_obj, engine, program, passed, failed_all, name, credit, current_semester, pending_limit)
+        return self._progress_from_catalog(student, engine, passed, failed_all, name, credit, current_semester, pending_limit)
 
     def _finish_progress(self, groups, electives, debts, blocking, overdue, name, required_codes_remaining=None):
         steps = []
@@ -348,7 +349,7 @@ class ProgressRiskAnalyzer:
                           "percent": round(100 * earned_all / total_all) if total_all else 0},
                 "debts": debts, "blocking": blocking, "overdue_count": len(overdue), "next_steps": steps}
 
-    def _progress_from_program(self, student, engine, program, passed, failed_all, name, credit, current_semester):
+    def _progress_from_program(self, student, engine, program, passed, failed_all, name, credit, current_semester, pending_limit=12):
         from backend.app.services.recommendation.constants import english_credited_levels, english_waived_levels
         from backend.app.services.training_office_service import TrainingOfficeService as TOS
         # Bậc tiếng Anh được miễn không còn là học phần chờ học/nợ/trễ; đã đạt bậc cao hơn thì được công nhận tín chỉ.
@@ -371,7 +372,7 @@ class ProgressRiskAnalyzer:
             groups.append({"key": sid, "label": label, "earned_credits": earned, "total_credits": total,
                            "percent": round(100 * earned / total) if total else 0,
                            "completed_courses": sum(1 for c in codes if c in passed), "total_courses": len(codes),
-                           "pending_courses": [{"code": c, "name": name(c), "credits": credit(c), "failed": c in failed_all} for c in pending[:12]]})
+                           "pending_courses": [{"code": c, "name": name(c), "credits": credit(c), "failed": c in failed_all} for c in pending[:pending_limit]]})
         electives = []
         satisfied_groups = set()
         for gid, group in program["groups"].items():
@@ -399,7 +400,7 @@ class ProgressRiskAnalyzer:
                          key=lambda c: (entries[c]["semester"], c))
         return {**self._finish_progress(groups, electives, debts, blocking, overdue, name), "source": "program"}
 
-    def _progress_from_catalog(self, student, engine, passed, failed_all, name, credit, current_semester):
+    def _progress_from_catalog(self, student, engine, passed, failed_all, name, credit, current_semester, pending_limit=12):
         """CTĐT cũ chưa có khung riêng: suy từ cờ loại học phần trong danh mục chung."""
         curriculum = self._curriculum(engine, student)
         courses = curriculum["courses"]
@@ -416,7 +417,7 @@ class ProgressRiskAnalyzer:
             groups.append({"key": key, "label": label, "earned_credits": earned, "total_credits": total,
                            "percent": round(100 * earned / total) if total else 0,
                            "completed_courses": len(codes) - len(pending), "total_courses": len(codes),
-                           "pending_courses": [{"code": c, "name": name(c), "credits": credit(c), "failed": c in failed_all} for c in pending[:12]]})
+                           "pending_courses": [{"code": c, "name": name(c), "credits": credit(c), "failed": c in failed_all} for c in pending[:pending_limit]]})
         quotas = getattr(engine, "elective_quotas", {}) or {}
         passed_by_group: Dict[str, Set[str]] = defaultdict(set)
         for code in passed:

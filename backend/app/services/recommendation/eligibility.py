@@ -31,10 +31,25 @@ class EligibilityMixin:
         Benchmark và kiểm thử tích hợp dùng phương thức này thay vì gọi trực
         tiếp các bước lọc nội bộ.
         """
+        eligible_courses, _, passed_courses, completed_elective_counts, study_goal, _ = \
+            self.get_eligibility_report(student, priority_mode)
+        return eligible_courses, passed_courses, completed_elective_counts, study_goal
+
+    def get_eligibility_report(
+        self,
+        student: StudentProfile,
+        priority_mode: str = "standard",
+        study_goal: Optional[str] = None,
+    ) -> Tuple[List[RecommendedCourse], List[ExcludedCourse], Set[str], Dict[str, int], str, int]:
+        """Như get_eligible_courses nhưng trả thêm danh sách học phần bị loại kèm lý do từng quy tắc.
+
+        `study_goal` ("đúng hạn" | "học vượt") ghi đè mục tiêu trong hồ sơ để so sánh hai chế độ mà không sửa
+        hồ sơ sinh viên. Trả về (ứng viên, bị loại, đã đạt, số tự chọn đã xong, mục tiêu, học kỳ kế tiếp).
+        """
         current_sem = max(1, student.current_semester)
         next_sem = current_sem + 1
         sem_type = 1 if next_sem % 2 != 0 else 2
-        study_goal = (student.study_goal or "đúng hạn").strip().lower()
+        study_goal = (study_goal or student.study_goal or "đúng hạn").strip().lower()
         if study_goal not in {"đúng hạn", "học vượt"}:
             study_goal = "đúng hạn"
 
@@ -46,7 +61,7 @@ class EligibilityMixin:
             key: max(0, self.elective_quotas.get(key, 0) - completed_elective_counts.get(key, 0))
             for key in ELECTIVE_QUOTA_KEYS
         }
-        valid_courses, _ = self._get_valid_courses(
+        valid_courses, excluded_courses = self._get_valid_courses(
             student,
             passed_courses,
             failed_courses,
@@ -57,11 +72,12 @@ class EligibilityMixin:
             remaining_elective_counts,
             priority_mode,
         )
-        eligible_courses, _ = self._filter_by_elective_quota(
+        eligible_courses, quota_excluded = self._filter_by_elective_quota(
             valid_courses,
             remaining_elective_counts,
         )
-        return eligible_courses, passed_courses, completed_elective_counts, study_goal
+        return (eligible_courses, list(excluded_courses) + list(quota_excluded), passed_courses,
+                completed_elective_counts, study_goal, next_sem)
 
     def _normalize_student_data(self, student: StudentProfile) -> Tuple[Set[str], Set[str]]:
         """Chuẩn hóa dữ liệu sinh viên"""

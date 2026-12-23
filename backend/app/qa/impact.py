@@ -20,12 +20,12 @@ from rdflib import URIRef
 
 from backend.app.schemas import OntologyFactEvidence, RDFTriple
 from backend.app.services.ontology_evidence_service import BASE, EvidenceSourceError, OntologyEvidenceService, QUERY_PATH
+from backend.app.qa.program_context import MEMBERSHIP_QUERY, check_snapshot, membership_triples, resolve_student_program
 from backend.app.services.recommendation import constants
 from backend.app.services.recommendation.constants import EQUIVALENT_COURSES
 
 QUERY_ID = "Q_QA_DEPENDENTS_02+03"
 EDGE_QUERY = QUERY_PATH.parent / "qa" / "edge_evidence.rq"
-MEMBERSHIP_QUERY = QUERY_PATH.parent / "qa" / "program_membership.rq"
 COURSE_NAME = URIRef(BASE + "courseName")
 COREQ = URIRef(BASE + "corequisiteWith")
 
@@ -68,22 +68,14 @@ class ImpactResult:
 def find_impacted_courses(engine, service: OntologyEvidenceService, student, course_code: str,
                           expected_ontology_version: str) -> ImpactResult:
     """Các môn của CTĐT sinh viên bị ảnh hưởng khi sinh viên rớt `course_code`."""
-    if expected_ontology_version != service.ontology_version:
-        raise EvidenceSourceError("Ontology snapshot version mismatch")
+    check_snapshot(engine, service, expected_ontology_version)
     code = engine._normalize_course_code(course_code)
     graph = service.graph
-    if engine.graph is not graph and len(engine.graph) != len(graph):
-        raise EvidenceSourceError("Engine and evidence service use different ontology graphs")
     if code not in engine.course_data:
         raise EvidenceSourceError("Course code is unknown: " + code)
 
-    program_node = engine.program_node_for(student.student_id, getattr(student, "academic_class", None))
-    program = engine._program_for_profile(student)
-    if program_node is None or program is None:
-        # Không có khung CTĐT riêng của sinh viên thì không có căn cứ để nói môn nào thuộc CTĐT.
-        raise EvidenceSourceError("STUDENT_PROGRAM_FRAMEWORK_MISSING")
-    scope = {c for c, entry in program["courses"].items()
-             if c in engine.course_data and engine._program_spec_matches(entry, student)}
+    resolved = resolve_student_program(engine, student)
+    program_node, program, scope = resolved.node, resolved.program, set(resolved.scope)
     prereqs = {c: list(engine._effective_prereqs(c, program)) for c in scope}
     coreqs = {c: list(engine._effective_coreqs(c, program)) for c in scope}
     reverse: dict[str, list[str]] = {}
@@ -93,7 +85,6 @@ def find_impacted_courses(engine, service: OntologyEvidenceService, student, cou
     passed = {c.strip().upper() for c in getattr(student, "passed_courses", [])}
 
     edge_query = EDGE_QUERY.read_text(encoding="utf-8")
-    member_query = MEMBERSHIP_QUERY.read_text(encoding="utf-8")
     cache: dict = {}
 
     def iri(course):
@@ -131,17 +122,9 @@ def find_impacted_courses(engine, service: OntologyEvidenceService, student, cou
         return out
 
     def membership(dep: str) -> tuple[RDFTriple, ...]:
-        """Triple chứng minh `dep` nằm trong khung CTĐT (program -> section -> course)."""
         key = ("member", dep)
         if key not in cache:
-            found: list[RDFTriple] = []
-            for d in iri(dep):
-                for section, predicate, obj in graph.query(
-                        member_query, initBindings={"program": program_node, "course": d}):
-                    found.append(RDFTriple(subject=str(program_node), predicate=BASE + "hasCurriculumSection",
-                                           object=str(section)))
-                    found.append(RDFTriple(subject=str(section), predicate=str(predicate), object=str(obj)))
-            cache[key] = tuple(sorted(set(found), key=lambda t: t.model_dump_json()))
+            cache[key] = membership_triples(service, program_node, dep, iri(dep))
         return cache[key]
 
     def name_of(course: str) -> str | None:
@@ -180,7 +163,7 @@ def find_impacted_courses(engine, service: OntologyEvidenceService, student, cou
 
     ordered = sorted(results.values(), key=lambda c: (c.depth, c.code))
     all_triples = tuple(sorted({t for c in ordered for t in c.triples}, key=lambda t: t.model_dump_json()))
-    query_text = edge_query + "\n" + member_query
+    query_text = edge_query + "\n" + MEMBERSHIP_QUERY.read_text(encoding="utf-8")
     query_version = "sha256:" + sha256(query_text.encode()).hexdigest()
     root = next(iter(service.course_subjects(code)), None)
     program_id = program["program_id"]

@@ -1,0 +1,124 @@
+"""Điều phối: ý định đã hiểu -> gọi đúng QA tool. Không sinh nội dung học vụ, chỉ trả kết quả có bằng chứng của tool.
+
+PLAN_REQUEST không chạy ở đây: router trả `route_to_pipeline` kèm tham số đã hiểu để Agent pipeline lập kế hoạch
+(và Validator kiểm tra); sau đó gọi lại router với `run_id` để trả lời WHY_PLAN.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any
+
+from backend.app.services.ontology_evidence_service import EvidenceSourceError
+
+from .accelerate import find_acceleration
+from .course_info import get_course_info
+from .graduation_gap import find_graduation_gap
+from .impact import find_impacted_courses
+from .program_context import resolve_student_program
+from .substitute import find_substitutes
+from .understanding import (ACCELERATE, COURSE_INFO, GRAD_GAP, IMPACT, NEEDS_COURSE, PLAN_REQUEST, SUBSTITUTE, UNKNOWN,
+                            WHY_PLAN, EntityLinker, HybridParser, ParsedIntent, ParsedQuestion, QAContext)
+from .why_plan import explain_plan
+
+TOOL_NAMES = {COURSE_INFO: "get_course_info", IMPACT: "find_impacted_courses", GRAD_GAP: "find_graduation_gap",
+              SUBSTITUTE: "find_substitutes", ACCELERATE: "find_acceleration", WHY_PLAN: "explain_plan",
+              PLAN_REQUEST: "agent_pipeline"}
+
+
+@dataclass(frozen=True)
+class QAOutcome:
+    status: str                  # ok | needs_clarification | needs_plan | route_to_pipeline | unsupported | error
+    intent: str
+    tool: str | None = None
+    result: Any = None
+    clarification: dict | None = None
+    error_code: str | None = None
+    planning_hints: dict = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class QAResponse:
+    question: str
+    parsed: ParsedQuestion
+    outcomes: tuple[QAOutcome, ...]
+
+
+class QAToolRouter:
+    def __init__(self, engine, service, run_store=None, llm_call=None):
+        self.engine, self.service, self.run_store, self.llm_call = engine, service, run_store, llm_call
+        self.version = service.ontology_version
+
+    def _parser(self, student) -> HybridParser:
+        try:
+            scope = resolve_student_program(self.engine, student).scope      # ưu tiên học phần thuộc CTĐT của sinh viên
+        except EvidenceSourceError:
+            scope = frozenset()
+        return HybridParser(EntityLinker(self.engine.course_data, scope), self.llm_call)
+
+    def answer(self, student, question: str, context: QAContext | None = None, run_id: str | None = None,
+               run_result: dict | None = None) -> QAResponse:
+        context = context if context is not None else QAContext()
+        parsed = self._parser(student).parse(question, context)
+        run_result = run_result or self._load_run(run_id or context.last_run_id)
+        outcomes = tuple(self._dispatch(student, item, run_result) for item in parsed.intents)
+        codes = tuple(dict.fromkeys(c for item in parsed.intents for c in item.course_codes))
+        if codes:
+            context.last_codes = codes
+        if run_result and run_result.get("run_id"):
+            context.last_run_id = run_result["run_id"]
+        return QAResponse(question, parsed, outcomes)
+
+    def _load_run(self, run_id):
+        if not run_id or self.run_store is None:
+            return None
+        try:
+            return self.run_store.load_result(run_id)
+        except (OSError, ValueError, KeyError):
+            return None
+
+    def _dispatch(self, student, item: ParsedIntent, run_result) -> QAOutcome:
+        intent = item.intent
+        if intent == UNKNOWN:
+            return QAOutcome("unsupported", intent, error_code="QA_INTENT_UNSUPPORTED")
+        tool = TOOL_NAMES[intent]
+        if intent in NEEDS_COURSE:
+            if not item.mentions:
+                return QAOutcome("needs_clarification", intent, tool, clarification={"reason": "course_missing"})
+            ambiguous = [m for m in item.mentions if m.ambiguous]
+            if ambiguous:
+                return QAOutcome("needs_clarification", intent, tool, clarification={
+                    "reason": "course_ambiguous", "mention": ambiguous[0].text, "candidates": list(ambiguous[0].candidates)})
+        if intent == PLAN_REQUEST:
+            return QAOutcome("route_to_pipeline", intent, tool, planning_hints=dict(item.params))
+        try:
+            return QAOutcome("ok", intent, tool, result=self._run_tool(student, item, run_result))
+        except EvidenceSourceError as exc:
+            code = str(exc)
+            if code == "WHY_PLAN_NO_EXPLANATIONS" and run_result is None:
+                return QAOutcome("needs_plan", intent, tool, error_code=code)
+            return QAOutcome("error", intent, tool, error_code=code)
+
+    def _run_tool(self, student, item: ParsedIntent, run_result):
+        v = self.version
+        if item.intent == GRAD_GAP:
+            return find_graduation_gap(self.engine, self.service, student, v)
+        if item.intent == ACCELERATE:
+            return find_acceleration(self.engine, self.service, student, v, item.params.get("target_credits"))
+        if item.intent == WHY_PLAN:
+            if run_result is None:
+                raise EvidenceSourceError("WHY_PLAN_NO_EXPLANATIONS")
+            return explain_plan(run_result, v, course_code=item.course_codes[0] if item.course_codes else None)
+        # Các tool dưới đây nhận một học phần; hỏi nhiều học phần thì trả kết quả cho từng học phần.
+        runners = {
+            COURSE_INFO: lambda c: get_course_info(self.service, c, v, program_id=self._program_id(student)),
+            IMPACT: lambda c: find_impacted_courses(self.engine, self.service, student, c, v),
+            SUBSTITUTE: lambda c: find_substitutes(self.engine, self.service, student, c, v),
+        }
+        results = tuple(runners[item.intent](code) for code in item.course_codes)
+        return results[0] if len(results) == 1 else results
+
+    def _program_id(self, student) -> str | None:
+        try:
+            return resolve_student_program(self.engine, student).program_id
+        except EvidenceSourceError:
+            return None

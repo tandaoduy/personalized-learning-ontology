@@ -1,0 +1,10 @@
+# Q_QA_GRADGAP_01: yêu cầu của một CTĐT: tổng tín chỉ và từng section của khung (khối kiến thức, yêu cầu tự chọn). Bind ?program.
+# Dùng làm bằng chứng cho "còn thiếu gì để tốt nghiệp"; tiến độ của sinh viên đến từ hồ sơ học, không nằm trong ontology.
+PREFIX : <http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#>
+SELECT ?s ?p ?o WHERE {
+  { ?program ?p ?o . FILTER (?p IN (:programCode, :totalCredits, :requiredCredits, :electiveCredits)) BIND(?program AS ?s) }
+  UNION
+  { ?program :hasCurriculumSection ?s . ?s ?p ?o .
+    FILTER (?p IN (:knowledgeBlock, :knowledgeBlockName, :requiredCredits, :electiveRequirement, :electiveRequirementUnit, :countsTowardTotal, :startSemester)) }
+}
+ORDER BY STR(?s) STR(?p)

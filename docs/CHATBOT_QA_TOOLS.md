@@ -1,0 +1,193 @@
+# Công cụ hỏi đáp học vụ cho chatbot (QA tools)
+
+Tài liệu kỹ thuật cho tầng công cụ của chatbot "hỏi đáp + gợi ý kế hoạch" (kế hoạch tổng thể: [KE_HOACH_CHATBOT_ONTOLOGY_QA.md](KE_HOACH_CHATBOT_ONTOLOGY_QA.md)).
+Mã nguồn: [backend/app/qa/](../backend/app/qa/). Truy vấn SPARQL: [knowledge/queries/qa/](../knowledge/queries/qa/).
+
+## 1. Nguyên tắc
+
+- **Dữ kiện học vụ chỉ đến từ ontology và rule engine.** LLM (làm sau) chỉ hiểu câu hỏi và diễn đạt kết quả; không chọn môn, không tự nêu tiên quyết/tín chỉ.
+- **Mọi công cụ theo CTĐT của chính sinh viên** (khung theo lớp/hồ sơ, mục theo chuyên ngành đã chọn). Không có khung CTĐT riêng thì từ chối (`STUDENT_PROGRAM_FRAMEWORK_MISSING`), không đoán.
+- **Không tự viết lại quy tắc.** Công cụ gọi lại hàm của `RecommendationEngine`/`ProgressRiskAnalyzer` rồi gắn bằng chứng, nên không lệch với Eligibility, Validator và trang tiến độ.
+- **Fail-closed:** mã môn lạ, lệch version ontology, thiếu bằng chứng → `EvidenceSourceError`, hoặc đưa vào danh sách bị loại kèm lý do. Dữ liệu thiếu (vd. môn chưa có mô tả) được báo ở `missing`, không bịa.
+- **Công cụ chỉ gợi ý.** Áp dụng vào kế hoạch phải đi qua `AgentPipeline.replan_from_feedback` để `StandardValidator` kiểm lại (xem mục 6).
+
+## 2. Kiến trúc
+
+```
+Câu hỏi (VI)
+   │  understanding.py: HybridParser (luật trước, LLM chỉ khi luật không hiểu) + EntityLinker
+   ▼  ParsedQuestion = [ParsedIntent(intent, mentions→mã môn, fields, params)]
+   │  router.py: QAToolRouter chọn tool theo intent
+   ▼
+┌─────────────────────────── backend/app/qa ───────────────────────────┐
+│ find_impacted_courses   get_course_info    find_graduation_gap       │
+│ find_substitutes        find_acceleration    explain_plan (WHY_PLAN) │
+│            └──────── program_context.py (CTĐT sinh viên, bằng chứng) │
+└───────┬───────────────────────┬─────────────────────────┬────────────┘
+        ▼                       ▼                         ▼
+RecommendationEngine     OntologyEvidenceService    ProgressRiskAnalyzer
+(khung CTĐT, eligibility, (SPARQL, triple, version)  (tiến độ theo nhóm)
+ Beam Search)
+        │                       │
+        └──────────► kết quả có cấu trúc + OntologyFactEvidence ──► (chưa làm) composer + verifier ──► câu trả lời
+Áp dụng vào kế hoạch: FeedbackOperation ──► AgentPipeline.replan_from_feedback ──► StandardValidator
+```
+
+Mỗi công cụ là hàm thuần (đồng bộ, không ghi dữ liệu), nhận `engine`, `service` (`OntologyEvidenceService`), `student` (`StudentProfile`), `expected_ontology_version`. Engine và service phải dùng cùng một đồ thị ontology (`OntologyEvidenceService(path, graph=engine.graph)`), nếu không sẽ báo lỗi.
+
+## 3. Danh sách công cụ
+
+| Công cụ | Câu hỏi mẫu | File | Hàm vào |
+|---|---|---|---|
+| `IMPACT` | "Rớt môn A thì ảnh hưởng môn nào?" | [impact.py](../backend/app/qa/impact.py) | `find_impacted_courses(engine, service, student, code, version)` |
+| `COURSE_INFO` | "Cho tôi biết thông tin môn A" | [course_info.py](../backend/app/qa/course_info.py) | `get_course_info(service, code, version, program_id=None)` |
+| `GRAD_GAP` | "Em còn thiếu gì để tốt nghiệp?" | [graduation_gap.py](../backend/app/qa/graduation_gap.py) | `find_graduation_gap(engine, service, student, version)` |
+| `SUBSTITUTE` | "Tôi không thích môn A, thay bằng môn nào?" | [substitute.py](../backend/app/qa/substitute.py) | `find_substitutes(engine, service, student, code, version)` |
+| `ACCELERATE` | "Tôi có thể học vượt những môn nào?" | [accelerate.py](../backend/app/qa/accelerate.py) | `find_acceleration(engine, service, student, version, target_credits=None)` |
+| `WHY_PLAN` | "Vì sao Agent đề xuất kế hoạch này / môn X?" | [why_plan.py](../backend/app/qa/why_plan.py) | `explain_plan(run_result, version, plan_id=None, course_code=None)` |
+
+Câu hỏi lập kế hoạch kỳ sau (`PLAN_REQUEST`) và xác nhận kế hoạch dùng thẳng pipeline Agent có sẵn, xem mục 6; router chỉ chuyển tham số đã hiểu sang pipeline.
+
+### 3.1 IMPACT: môn bị ảnh hưởng khi rớt một môn
+- Duyệt ngược đồ thị tiên quyết (BFS, đường ngắn nhất) trên tiên quyết **hiệu lực của CTĐT sinh viên**: `engine._effective_prereqs`, `_effective_coreqs`, `_program_spec_matches`.
+- Tiên quyết là "phải đạt tất cả": rớt A thì mọi môn có A trong danh sách tiên quyết đều bị chặn, bất kể các tiên quyết còn lại.
+- Tiên quyết lan truyền (depth 1 = trực tiếp, ≥2 = gián tiếp). Song hành chỉ ảnh hưởng trực tiếp, không lan.
+- Môn sinh viên đã đạt không bị ảnh hưởng và không truyền tiếp (`already_passed`).
+- Bằng chứng từng cạnh: `Q_QA_DEPENDENTS_02` (`edge_evidence.rq`: tiên quyết danh mục hoặc nút ghi đè của CTĐT) và `Q_QA_DEPENDENTS_03` (`program_membership.rq`: môn thuộc khung). Cạnh không có trong ontology (chuỗi tiếng Anh) ghi ở `rule_sources` với tên hằng số.
+
+### 3.2 COURSE_INFO: thông tin học phần
+- Sáu mục: tên, tín chỉ, tiên quyết, song hành, mô tả, CLO; mỗi mục có `OntologyFactEvidence` riêng (`info.evidence_for(field)`).
+- Tín chỉ qua `service.get_course_credit_evidence` (có quy tắc đăng ký: tiếng Anh 4 TC, GDTC 1 TC). Tiên quyết/song hành qua `get_prerequisite_evidence`/`get_corequisite_evidence` (truyền `program_id` để lấy ghi đè của CTĐT).
+- Tên, mô tả, CLO qua `Q_QA_COURSE_TEXT_01` (`course_text.rq`). Mục trống nằm ở `info.missing`; chatbot phải nói "chưa có dữ liệu".
+- Mô tả/CLO được nhập ở trang Phòng Đào tạo (`TrainingOfficeService.create_course/update_course`, tham số `description`, `outcomes`); thuộc tính ontology: `courseDescription`, `CourseLearningOutcome`, `hasLearningOutcome`, `cloLabel/cloText/cloOrder/cloLevel`.
+
+### 3.3 GRAD_GAP: còn thiếu gì để tốt nghiệp
+- Bọc `ProgressRiskAnalyzer.progress_by_group(student.__dict__, engine, pending_limit=None)` (cùng nguồn với `/student/progress`) để lấy danh sách môn bắt buộc còn thiếu **đầy đủ**, nhóm tự chọn còn thiếu, môn nợ, môn bị chặn, môn trễ.
+- Tổng tín chỉ CTĐT từ `engine.program_credit_summary(student)`; tín chỉ tích lũy lấy từ hồ sơ sinh viên; `credits_remaining = max(0, tổng - tích lũy)`.
+- Bằng chứng: `Q_QA_GRADGAP_01` (`program_requirements.rq`: `programCode`, `totalCredits`, từng section với `electiveRequirement`...) + triple "môn thuộc khung" cho từng môn còn thiếu. `student_inputs_hash` ghi dấu vân tay hồ sơ (lớp, chuyên ngành, môn đạt/rớt) vì tiến độ sinh viên nằm ngoài ontology.
+- **Không kiểm tra**: điểm trung bình tối thiểu, chuẩn đầu ra ngoại ngữ/tin học, điều kiện xét tốt nghiệp khác. Chúng được liệt kê ở `not_covered`; chatbot không được trả lời như đã kiểm tra.
+- `curriculum_complete` = hết môn bắt buộc, hết nhóm tự chọn thiếu, hết môn nợ.
+
+### 3.4 SUBSTITUTE: thay môn
+1. Tra `program["courses"][A]`:
+   - không thuộc CTĐT → `not_in_program`; đã đạt → `already_passed`;
+   - **bắt buộc → `required_not_substitutable`** (kèm môn tương đương nếu có trong `EQUIVALENT_COURSES`);
+   - tự chọn → bước 2.
+2. Nhóm tự chọn của A (`program["groups"]`); `engine._program_group_remaining` ≤ 0 → `group_already_satisfied` (A vốn không cần).
+3. Ứng viên = môn tự chọn **cùng section** với A. Mỗi ứng viên phải nằm trong `engine.get_eligibility_report` (chế độ đúng hạn → `on_schedule`; chế độ học vượt → `ahead_of_schedule`). Phần còn lại vào `rejected` với `failed_rules` và `reasons` của engine (vd. `prerequisite`, `open_semester`, `elective_quota`).
+4. Mỗi ứng viên có `shortfall_vs_original` (phần yêu cầu nhóm mà môn này đóng góp ít hơn A, tính bằng đơn vị của nhóm: tín chỉ hoặc số học phần), danh sách song hành bắt buộc đăng ký cùng, và bằng chứng: thuộc cùng section, tiên quyết theo CTĐT, học kỳ mở.
+5. Sắp xếp: `on_schedule` trước `ahead_of_schedule`, rồi theo thứ hạng ưu tiên của engine.
+- Trạng thái: `substitutable`, `no_alternatives`, `required_not_substitutable`, `group_already_satisfied`, `already_passed`, `not_in_program`.
+
+### 3.5 ACCELERATE: học vượt
+- "Học vượt" = môn đã đủ điều kiện nhưng khung CTĐT xếp ở kỳ sau. Ứng viên = `eligible("học vượt") − eligible("đúng hạn")`, loại môn học lại (cùng `engine.get_eligibility_report`, đổi `study_goal`, không sửa hồ sơ sinh viên).
+- Chạy hai lần Beam Search giống `capabilities/generation.py` (seed 42, `ranked[:24]`, `_random_select_electives` rồi `_beam_search_optimize`): kế hoạch đúng tiến độ (không trần) và kế hoạch học vượt (trần = `min(target_credits, engine.max_credits)`).
+- Kết quả: `baseline_*`, `accelerated_*`, `credit_headroom = max_credits − baseline_credits`, `candidates` (mỗi môn có `semesters_ahead`, `in_accelerated_plan`, bằng chứng), `added_other` (môn đúng tiến độ mà kế hoạch học vượt chọn thay đổi do xếp ưu tiên khác), `dropped`.
+- Chưa tích hợp phân tích rủi ro; chỉ có số liệu thực (tín chỉ so với trần quy chế). Rủi ro đầy đủ sẽ có khi chạy qua pipeline.
+
+### 3.6 WHY_PLAN: vì sao đề xuất kế hoạch này
+- Không tự suy ra lý do. Đọc `explanations` (`GroundedExplanationBatch`) mà Agent đã sinh ở bước `explain_plans` và lưu trong kết quả run (`AgentRunStore.load_result(run_id)`), rồi trả nguyên văn các `GroundedClaim` kèm `evidence_ids`, `decision_ids`, `source_refs`.
+- Kiểm tra toàn vẹn, thiếu hay lệch là báo lỗi (fail-closed, mã `WHY_PLAN_*`): lược đồ hợp lệ (`GroundedExplanationBatch`, `RankingResult`); băm `ranking_hash(RankingResult)` tính lại phải bằng `batch.ranking_hash` (phát hiện kết quả xếp hạng bị sửa/lệch); `knowledge_versions.ontology_version` của kế hoạch phải bằng phiên bản ontology hiện tại (ontology đổi thì phải lập kế hoạch lại); kế hoạch và `candidates` tương ứng phải tồn tại.
+- Mặc định giải thích kế hoạch được đề xuất (`ranking.recommended_plan_id`); có thể chọn `plan_id` khác hoặc chỉ một `course_code` ("vì sao có môn X": chỉ claim `course_classification` của môn đó; môn không thuộc kế hoạch thì báo lỗi).
+- Kết quả `PlanExplanation`: `plan_id`, `is_recommended`, `strategy` (safe/balanced/accelerated), `courses`, `claims` (xếp theo phân loại, hợp lệ, rủi ro, xếp hạng), `plan_hash/validation_hash/ranking_hash`, `template_version`, `knowledge_versions`, `evidence_ids`.
+
+## 3A. Lớp hiểu câu hỏi
+
+File [understanding.py](../backend/app/qa/understanding.py) (hiểu) và [router.py](../backend/app/qa/router.py) (điều phối). Lớp này chỉ hiểu câu hỏi, không trả lời nội dung học vụ.
+
+| Thành phần | Vai trò |
+|---|---|
+| `normalize(text)` | chữ thường, bỏ dấu (đ→d), bỏ dấu câu; mọi so khớp đều trên văn bản này nên gõ không dấu vẫn hiểu |
+| `EntityLinker(course_data, scope)` | cụm từ → mã học phần: nhận mã (`INS326`) và tên học phần (không phân biệt dấu, theo ranh giới từ, tên dài thắng tên ngắn). Tên trùng nhiều mã thì ưu tiên học phần thuộc CTĐT của sinh viên; vẫn mơ hồ thì `LinkedMention.code=None` và `candidates` có nhiều mã để hỏi lại |
+| `RuleBasedParser` | tách câu thành mệnh đề (theo `? . ! ;` và tại "vì sao/tại sao/lý do"), mỗi mệnh đề gán một ý định theo luật từ khóa có thứ tự ưu tiên, trích `fields` (COURSE_INFO), `params` (`target_credits`, `goal`, `avoided_courses`/`preferred_courses`) |
+| `LLMParser(linker, llm_call)` | `llm_call(prompt) -> str` được tiêm từ ngoài (không gắn cứng nhà cung cấp). Prompt chỉ chứa văn bản câu hỏi, không có điểm hay hồ sơ. LLM chỉ trả cụm từ nguyên văn trong câu hỏi; đầu ra bị kiểm: ý định phải thuộc danh sách, cụm từ phải có trong câu hỏi (chống bịa), mã học phần chỉ lấy qua `EntityLinker`. Sai định dạng thì ném `ValueError` |
+| `HybridParser` | luật trước (nhanh, xác định, không tốn token); chỉ gọi LLM khi luật trả `UNKNOWN` hoặc ý định cần môn mà không tìm thấy môn. LLM lỗi/sai định dạng thì quay về kết quả của luật (`parser="rules(fallback)"`) |
+| `QAContext` | `last_codes`, `last_run_id` để hiểu "môn đó", "kế hoạch vừa rồi"; router tự cập nhật sau mỗi câu |
+| `QAToolRouter(engine, service, run_store=None, llm_call=None).answer(student, question, context=None, run_id=None, run_result=None)` | phân tích, gọi tool, trả `QAResponse(question, parsed, outcomes)` |
+
+Ý định và cách xử lý (thứ tự ưu tiên trong một mệnh đề: WHY_PLAN > SUBSTITUTE > ACCELERATE > IMPACT > GRAD_GAP > PLAN_REQUEST > COURSE_INFO):
+
+| Ý định | Tín hiệu | Tool |
+|---|---|---|
+| `WHY_PLAN` | vì sao, tại sao, lý do, giải thích | `explain_plan` (cần run đã lưu) |
+| `SUBSTITUTE` | thay thế/thay bằng/đổi sang/môn khác; không thích/không muốn học (khi không phải yêu cầu lập kế hoạch) | `find_substitutes` |
+| `ACCELERATE` | học vượt/học trước/học sớm/ra trường sớm | `find_acceleration` |
+| `IMPACT` | rớt/trượt/không đạt/học lại | `find_impacted_courses` |
+| `GRAD_GAP` | tốt nghiệp, còn thiếu, chưa học | `find_graduation_gap` |
+| `PLAN_REQUEST` | kế hoạch, kỳ sau/kỳ tới, nên học, gợi ý | không chạy: trả `route_to_pipeline` + `planning_hints` cho Agent pipeline |
+| `COURSE_INFO` | tín chỉ, tiên quyết, song hành, mô tả, chuẩn đầu ra, thông tin | `get_course_info` |
+
+`QAOutcome.status`: `ok`, `needs_clarification` (thiếu môn hoặc tên mơ hồ, kèm danh sách mã để chọn), `needs_plan` (hỏi WHY_PLAN khi chưa có run), `route_to_pipeline`, `unsupported` (không hiểu, `QA_INTENT_UNSUPPORTED`), `error` (lỗi fail-closed của tool, `error_code`). Câu ghép như "Kỳ sau tôi học những môn nào? Vì sao?" cho hai kết quả: `route_to_pipeline` rồi `needs_plan`; gọi pipeline xong, hỏi lại với `run_id` để nhận WHY_PLAN.
+
+## 4. Mô-đun dùng chung: `program_context.py`
+
+| Hàm | Vai trò |
+|---|---|
+| `check_snapshot(engine, service, version)` | version ontology khớp; engine và service dùng cùng đồ thị |
+| `resolve_student_program(engine, student)` | gọi `engine.program_node_for`, `engine._program_for_profile`, `_program_spec_matches`; trả `StudentProgram(node, program, program_id, scope)` hoặc lỗi `STUDENT_PROGRAM_FRAMEWORK_MISSING` |
+| `membership_triples(service, node, code)` | `Q_QA_DEPENDENTS_03`: triple program → section → course |
+| `section_requirement_triples(...)` | thuộc tính của section chứa môn (yêu cầu tự chọn) |
+| `course_evidence(service, node, code, version, program_id)` | membership + `get_prerequisite_evidence` + `get_semester_offering_evidence` |
+
+## 5. Hàm của hệ thống được dùng lại và phần đã sửa
+
+Dùng lại nguyên trạng: `RecommendationEngine.program_node_for`, `_program_for_profile`, `_effective_prereqs`, `_effective_coreqs`, `_program_spec_matches`, `_program_group_remaining`, `_group_weight`, `_program_entry_semester`, `program_credit_summary`, `_random_select_electives`, `_beam_search_optimize`; `OntologyEvidenceService.get_prerequisite_evidence`, `get_corequisite_evidence`, `get_semester_offering_evidence`, `get_course_evidence`, `get_course_credit_evidence`; `ProgressRiskAnalyzer.progress_by_group`.
+
+Hai thay đổi nhỏ, tương thích ngược, trên code có sẵn:
+- [eligibility.py](../backend/app/services/recommendation/eligibility.py): tách `get_eligibility_report(student, priority_mode, study_goal=None)` (trả thêm danh sách môn bị loại kèm lý do và học kỳ kế tiếp). `get_eligible_courses` gọi lại hàm này nên hành vi cũ không đổi.
+- [progress_risk_analyzer.py](../backend/app/services/progress_risk_analyzer.py): `progress_by_group(..., pending_limit=12)`; giao diện giữ 12, `None` = liệt kê đầy đủ.
+- [ontology_evidence_service.py](../backend/app/services/ontology_evidence_service.py): thêm hai accessor chỉ đọc `graph`, `course_subjects`.
+
+## 6. Áp dụng kết quả vào kế hoạch
+
+Công cụ không sửa kế hoạch. Chatbot tạo thao tác phản hồi rồi gọi pipeline có sẵn (re-planning có kiểm tra bằng `StandardValidator`):
+
+| Ý định | Thao tác `FeedbackOperation` | Hàm hỗ trợ |
+|---|---|---|
+| Thay môn | `{"kind":"replace","course_code":A,"replacement_course_code":B}` | `SubstituteResult.replace_operation(B)` (chỉ nhận B nằm trong `candidates`) |
+| Học vượt | `change_goal` = `accelerated` và `add` từng môn | `AccelerationResult.operations(codes=None)` |
+| Bỏ / thêm môn | `remove` / `add` | dựng trực tiếp |
+
+Luồng: `FeedbackRequest(action="modify", operations=...)` → `AgentPipeline.replan_from_feedback` → `normalize_feedback` → `run_planning_flow` (Eligibility → Generation → Validation → Risk → Ranking → Explanation). Chỉ kế hoạch `status="valid"` được hiển thị.
+
+## 7. Bằng chứng và truy vết
+
+| Query ID | File | Dùng ở |
+|---|---|---|
+| `Q_QA_DEPENDENTS_02` | `edge_evidence.rq` | IMPACT (cạnh tiên quyết) |
+| `Q_QA_DEPENDENTS_03` | `program_membership.rq` | IMPACT, GRAD_GAP, SUBSTITUTE, ACCELERATE (môn thuộc khung) |
+| `Q_QA_COURSE_TEXT_01` | `course_text.rq` | COURSE_INFO (tên, mô tả, CLO) |
+| `Q_QA_GRADGAP_01` | `program_requirements.rq` | GRAD_GAP (yêu cầu CTĐT) |
+| `Q_PREREQ_01/02`, `Q_COREQ_01/02`, `Q_SEMESTER_01`, `Q_CREDIT_01` | `knowledge/queries/*.rq` | có sẵn, dùng trong COURSE_INFO, SUBSTITUTE, ACCELERATE |
+
+Mỗi kết quả mang `OntologyFactEvidence` (`ontology_version`, `query_id`, `query_version`, `query_text`, `triples`, `evidence_id` xác định: cùng đầu vào cho cùng id). Quy tắc nằm trong code chứ không có triple (chuỗi tiếng Anh, môn tương đương, quy tắc lọc của engine) được ghi ở `rule_sources`.
+
+## 8. Giới hạn và quyết định thiết kế
+
+- Tiên quyết = phải đạt **tất cả** (đã xác nhận với chủ dự án).
+- Song hành chỉ ảnh hưởng trực tiếp, không lan truyền.
+- "Môn đã đạt" lấy từ `student.passed_courses` (không xét điểm chi tiết).
+- Mirror Beam Search trong `accelerate._plan` bám `capabilities/generation.py` (seed 42); nếu generation đổi, cần cập nhật theo.
+- Dữ liệu tiến độ sinh viên không nằm trong ontology (file JSON/CSV), nên bằng chứng phía sinh viên là `student_inputs_hash`, không phải triple.
+- Phân tích rủi ro chưa nối vào ACCELERATE/SUBSTITUTE (làm khi áp dụng kế hoạch qua pipeline).
+- Entity linking chỉ khớp chính xác (không dấu, theo ranh giới từ), chưa sửa lỗi gõ sai; tên viết tắt ("CTDL") chưa nhận, sẽ nhờ LLM parser hoặc bảng bí danh sau này. Luật ý định là từ khóa nên câu rất lạ sẽ rơi về `UNKNOWN` hoặc LLM parser.
+- Tốc độ (đo trên dữ liệu thật): nạp engine ~20 s một lần; mỗi lời gọi công cụ 0,1 đến 0,4 s.
+
+## 9. Kiểm thử
+
+| File | Nội dung chính |
+|---|---|
+| [test_qa_impact.py](../backend/tests/test_qa_impact.py) | IMPACT khớp `_dependency_sides` của engine cho mọi môn của 4 CTĐT; môn đã đạt; bằng chứng; fail-closed |
+| [test_qa_course_info.py](../backend/tests/test_qa_course_info.py) | 6 mục + evidence, ghi bằng `TrainingOfficeService` rồi đọc lại; mục thiếu; theo CTĐT |
+| [test_qa_planning_tools.py](../backend/tests/test_qa_planning_tools.py) | GRAD_GAP khớp trang tiến độ và không bị cắt (4 CTĐT), nợ/bị chặn, bằng chứng; SUBSTITUTE: bắt buộc/không thuộc CTĐT/đã đạt/nhóm đã đủ/ứng viên cùng nhóm, hợp lệ theo engine, mọi môn trong nhóm là ứng viên hoặc bị loại có lý do; ACCELERATE: ứng viên chỉ là môn kỳ sau, trần tín chỉ, thao tác đúng schema phản hồi, tính xác định |
+| [test_qa_understanding_why_plan.py](../backend/tests/test_qa_understanding_why_plan.py) | chuẩn hoá, EntityLinker (mã, tên, mơ hồ, ưu tiên CTĐT), ý định và tham số, ngữ cảnh "môn đó", LLM parser (chỉ gọi khi luật yếu, chống bịa, fallback), router trên ontology thật, WHY_PLAN trên run thật của pipeline (nguyên văn claim, fail-closed khi sửa băm/phiên bản/thiếu dữ liệu, đọc từ `AgentRunStore`) |
+| [test_course_description_outcomes.py](../backend/tests/test_course_description_outcomes.py) | lưu/đọc mô tả và CLO, API, kiểm tra đầu vào |
+
+Chạy: `python -m pytest backend/tests/test_qa_impact.py backend/tests/test_qa_course_info.py backend/tests/test_qa_planning_tools.py`.
+
+## 10. Việc còn lại
+
+1. Composer/verifier cho câu trả lời (LLM chỉ diễn đạt, verifier kiểm mọi mã môn/số tín chỉ có trong kết quả tool); adapter gọi LLM thật cho `llm_call` (chưa có, hiện chỉ tiêm hàm).
+2. Nối `PLAN_REQUEST/PLAN_REFINE/PLAN_CONFIRM` vào chat (router mới trả `route_to_pipeline`, chưa tự chạy pipeline).
+3. Endpoint `/api/qa/ask`, giao diện chat có nút "Xem bằng chứng".
+4. Bộ câu hỏi kiểm thử, baseline LLM thuần/RAG và script benchmark.
