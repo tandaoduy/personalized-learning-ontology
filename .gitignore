@@ -48,3 +48,4 @@ delivery/
 
 # macOS
 .DS_Store
+/artifacts/qa_logs/

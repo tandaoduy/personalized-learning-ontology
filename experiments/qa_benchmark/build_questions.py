@@ -30,13 +30,13 @@ from .reference import Reference, fold
 OUT = Path(__file__).resolve().parent
 SEED = 20261223
 ENGLISH = {c for chain in ENGLISH_LEVEL_CHAINS for c in chain}
-# Học phần có quy tắc tín chỉ riêng trong code (không nằm trong ontology): đáp án vàng ghi giá trị của ontology và gắn ghi chú
-# để cố vấn quyết định đáp án đúng.
+# Học phần có quy tắc tín chỉ riêng trong code mà ontology ghi khác (thường là 0 vì không tính GPA/tích lũy).
+# Quyết định 2026-12-23 (sau phiếu duyệt): chatbot và đáp án vàng dùng giá trị của code, không dùng 0 của ontology.
 SPECIAL_CREDIT = {**{c: (ENGLISH_COURSE_CREDITS, "tín chỉ đăng ký học phần tiếng Anh") for c in ENGLISH_COURSES},
-                  **{c: (v, "tín chỉ hiển thị trong khung CTĐT") for c, v in PROGRAM_DISPLAY_CREDITS.items()},
-                  **{c: (NON_GPA_ONE_CREDIT_REGISTRATION_CREDIT, "tín chỉ khi đăng ký, không tính tích lũy/điểm trung bình")
+                  **{c: (v, "tín chỉ của học phần trong khung CTĐT") for c, v in PROGRAM_DISPLAY_CREDITS.items()},
+                  **{c: (NON_GPA_ONE_CREDIT_REGISTRATION_CREDIT, "tính khi đăng ký, không tính tích lũy/điểm trung bình")
                      for c in NON_GPA_ONE_CREDIT_COURSES}}
-SPECIAL_CREDIT_NOTE = "CẦN CỐ VẤN QUYẾT ĐỊNH: ontology ghi {onto:g} tín chỉ, nhưng code của hệ thống dùng {rule:g} ({why}). Đáp án đúng là bao nhiêu?"
+SPECIAL_CREDIT_NOTE = "Ontology ghi {onto:g} tín chỉ; theo quy định đã chốt, đáp án dùng {rule:g} tín chỉ ({why})."
 
 # ----------------------------------------------------------------------------- mẫu câu (tiếng Việt)
 # {n} = tên học phần, {c} = mã học phần, {k} = số tín chỉ. "f" = các trường được hỏi (COURSE_INFO).
@@ -253,10 +253,11 @@ class Builder:
             mentions: list[str] | None = None, notes: str = "") -> bool:
         primary = intents[0]
         fields = gold.get("fields") or {}
-        for code in entities if "credits" in fields else ():
+        for code in entities[:1] if "credits" in fields else ():
             rule, why = SPECIAL_CREDIT.get(code, (None, ""))
             if rule is not None and float(rule) != float(fields["credits"] or 0):
                 notes = "\n".join(filter(None, [notes, SPECIAL_CREDIT_NOTE.format(onto=fields["credits"] or 0, rule=rule, why=why)]))
+                gold = {**gold, "fields": {**fields, "credits": float(rule)}}
         key = (question, student["ref"] if student else None, json.dumps(history or [], ensure_ascii=False))
         if key in self.seen:
             return False                                    # câu trùng hệt (cùng sinh viên, cùng ngữ cảnh): bỏ, build() sẽ sinh bù

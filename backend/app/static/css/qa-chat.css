@@ -1,0 +1,43 @@
+/* Chatbot hỏi đáp học vụ (widget nổi trên các trang sinh viên). */
+.qa-chat { position: fixed; right: 20px; bottom: 20px; z-index: 900; font-size: 14px; }
+.qa-chat__fab { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border: 0; border-radius: 999px;
+  background: #1d4ed8; color: #fff; font-weight: 600; box-shadow: 0 8px 24px rgba(29, 78, 216, .35); cursor: pointer; }
+.qa-chat__fab span { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #fff; color: #1d4ed8; font-weight: 800; }
+.qa-chat[data-open="true"] .qa-chat__fab { display: none; }
+.qa-chat__panel { width: min(440px, calc(100vw - 32px)); height: min(640px, calc(100vh - 40px)); display: flex; flex-direction: column;
+  background: #fff; border: 1px solid #cbd5e1; border-radius: 12px; box-shadow: 0 16px 48px rgba(15, 23, 42, .25); overflow: hidden; }
+.qa-chat__panel[hidden] { display: none; }
+.qa-chat__head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 14px; background: #1d4ed8; color: #fff; }
+.qa-chat__head small { display: block; color: #dbeafe; font-size: 11.5px; }
+.qa-chat__head-actions { display: flex; gap: 6px; }
+.qa-chat__head button { border: 1px solid rgba(255, 255, 255, .5); background: transparent; color: #fff; border-radius: 6px; padding: 2px 8px; cursor: pointer; }
+.qa-chat__log { flex: 1; overflow-y: auto; padding: 12px; background: #f8fafc; display: flex; flex-direction: column; gap: 10px; }
+.qa-msg { max-width: 92%; }
+.qa-msg--user { align-self: flex-end; }
+.qa-msg--user .qa-msg__body { background: #1d4ed8; color: #fff; border-radius: 12px 12px 2px 12px; padding: 8px 12px; white-space: pre-wrap; }
+.qa-msg--bot .qa-msg__body { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px 12px 12px 2px; padding: 10px 12px; line-height: 1.5; }
+.qa-msg__body p { margin: 0 0 6px; } .qa-msg__body p:last-child { margin-bottom: 0; }
+.qa-msg__body ul { margin: 2px 0 6px; padding-left: 18px; list-style: disc; } .qa-msg__body ul ul { list-style: circle; }
+.qa-msg__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; font-size: 11.5px; color: #64748b; }
+.qa-badge { border-radius: 999px; padding: 1px 8px; font-weight: 600; }
+.qa-badge--ok { background: #dcfce7; color: #166534; } .qa-badge--refused { background: #fee2e2; color: #991b1b; }
+.qa-msg__evidence-toggle { border: 1px solid #93c5fd; background: #eff6ff; color: #1d4ed8; border-radius: 6px; padding: 1px 8px; cursor: pointer; font-size: 12px; }
+.qa-evidence { margin-top: 8px; border-top: 1px dashed #cbd5e1; padding-top: 8px; font-size: 12px; }
+.qa-evidence[hidden] { display: none; }
+.qa-evidence__item { border: 1px solid #e2e8f0; border-radius: 8px; padding: 6px 8px; margin-bottom: 6px; background: #f8fafc; }
+.qa-evidence__item header { display: flex; justify-content: space-between; gap: 6px; font-weight: 600; }
+.qa-evidence__src { font-weight: 500; color: #475569; white-space: nowrap; }
+.qa-evidence__id { font-family: ui-monospace, Menlo, monospace; font-size: 10.5px; color: #64748b; word-break: break-all; }
+.qa-evidence table { width: 100%; table-layout: fixed; border-collapse: collapse; margin-top: 4px; font-family: ui-monospace, Menlo, monospace; font-size: 10.5px; }
+.qa-evidence td { border-top: 1px solid #e2e8f0; padding: 2px 4px; vertical-align: top; overflow-wrap: anywhere; }
+.qa-evidence td:nth-child(1) { width: 30%; } .qa-evidence td:nth-child(2) { width: 24%; }
+.qa-evidence__facts { margin: 0 0 8px; padding-left: 16px; overflow-wrap: anywhere; }
+.qa-chat__chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.qa-chip { border: 1px solid #bfdbfe; background: #eff6ff; color: #1e40af; border-radius: 999px; padding: 4px 10px; font-size: 12.5px; text-align: left; cursor: pointer; }
+.qa-typing { color: #64748b; font-style: italic; }
+.qa-chat__form { display: flex; gap: 8px; padding: 10px; border-top: 1px solid #e2e8f0; background: #fff; }
+.qa-chat__form textarea { flex: 1; resize: none; border: 1px solid #cbd5e1; border-radius: 8px; padding: 6px 8px; font: inherit; }
+.qa-chat__form button { border: 0; border-radius: 8px; background: #1d4ed8; color: #fff; padding: 0 16px; font-weight: 600; cursor: pointer; }
+.qa-chat__form button:disabled { background: #94a3b8; cursor: wait; }
+@media (max-width: 640px) { .qa-chat { right: 12px; bottom: 12px; } }
+@media print { .qa-chat { display: none; } }

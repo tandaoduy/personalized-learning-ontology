@@ -355,7 +355,9 @@ class RuleBasedParser:
                     carried = mentions               # mệnh đề chỉ nêu học phần: dùng cho mệnh đề sau
                 continue
             if intent in NEEDS_COURSE and not mentions:
-                mentions = carried
+                mentions = carried               # "Tiên quyết của X là gì? Có mấy tín chỉ?": vế sau nói tiếp về X
+            if mentions:
+                carried = mentions
             fields: tuple[str, ...] = ()
             if intent == COURSE_INFO:
                 fields = tuple(f for f, p in _FIELD_RULES if p.search(norm))

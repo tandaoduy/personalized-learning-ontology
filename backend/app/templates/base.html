@@ -330,6 +330,7 @@
     {% endif %}
 
     {% block extra_scripts %}{% endblock %}
+    {% if session.get("role") == "student" %}{% include "student/_qa_chat.html" %}{% endif %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/hover-overrides.css') }}">
     {% block modal_layer %}{% endblock %}
 </body>

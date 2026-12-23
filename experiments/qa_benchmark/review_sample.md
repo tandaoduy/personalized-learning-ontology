@@ -326,7 +326,7 @@ Tích `[x]` nếu cả hai đúng; nếu sai thì ghi vào dòng *Nhận xét*.
 - [ ] **Câu hỏi:** Giáo dục Quốc phòng - An ninh 1 (Đường lối quốc phòng của Đảng Cộng sản Việt Nam) có bao nhiêu tín chỉ?
 - Sinh viên hỏi: không gắn sinh viên (hỏi theo danh mục chung)
 - **Đáp án vàng:**
-  - Số tín chỉ: 0
+  - Số tín chỉ: 3
 - Nhận xét: 
 
 ## Q-COURSE_INFO-008  ·  loại: missing_data

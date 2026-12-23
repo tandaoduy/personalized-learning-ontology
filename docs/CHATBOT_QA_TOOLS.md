@@ -46,7 +46,7 @@ RecommendationEngine     OntologyEvidenceService    ProgressRiskAnalyzer
 (khung CTĐT, eligibility, (SPARQL, triple, version)  (tiến độ theo nhóm)
  Beam Search)
         │                       │
-        └──────────► kết quả có cấu trúc + OntologyFactEvidence ──► (chưa làm) composer + verifier ──► câu trả lời
+        └──────────► kết quả có cấu trúc + OntologyFactEvidence ──► composer + verifier (answer.py) ──► /api/qa/ask ──► khung chat
 Áp dụng vào kế hoạch: FeedbackOperation ──► AgentPipeline.replan_from_feedback ──► StandardValidator
 ```
 
@@ -74,7 +74,7 @@ Câu hỏi lập kế hoạch kỳ sau (`PLAN_REQUEST`) và xác nhận kế ho�
 
 ### 3.2 COURSE_INFO: thông tin học phần
 - Sáu mục: tên, tín chỉ, tiên quyết, song hành, mô tả, CLO; mỗi mục có `OntologyFactEvidence` riêng (`info.evidence_for(field)`).
-- Tín chỉ qua `service.get_course_credit_evidence` (có quy tắc đăng ký: tiếng Anh 4 TC, GDTC 1 TC). Tiên quyết/song hành qua `get_prerequisite_evidence`/`get_corequisite_evidence` (truyền `program_id` để lấy ghi đè của CTĐT).
+- Tín chỉ qua `service.get_course_credit_evidence` (có quy tắc đăng ký: tiếng Anh 4 TC, GDTC 1 TC). Bốn môn ontology ghi 0 tín chỉ dùng giá trị trong code (đã chốt): SOT301 = 1 (`NON_GPA_ONE_CREDIT_COURSES`), QPAD011/QPAD02/QPAD033 = 3/2/1 (`PROGRAM_DISPLAY_CREDITS`). `CourseInfo` giữ cả `ontology_credit` và `credit_rule` để câu trả lời nói rõ "ontology ghi 0, theo quy tắc …". Validator không đổi (vẫn dùng `catalog_credit`). Tiên quyết/song hành qua `get_prerequisite_evidence`/`get_corequisite_evidence` (truyền `program_id` để lấy ghi đè của CTĐT).
 - Tên, mô tả, CLO qua `Q_QA_COURSE_TEXT_01` (`course_text.rq`). Mục trống nằm ở `info.missing`; chatbot phải nói "chưa có dữ liệu".
 - Mô tả/CLO được nhập ở trang Phòng Đào tạo (`TrainingOfficeService.create_course/update_course`, tham số `description`, `outcomes`); thuộc tính ontology: `courseDescription`, `CourseLearningOutcome`, `hasLearningOutcome`, `cloLabel/cloText/cloOrder/cloLevel`.
 
@@ -139,6 +139,18 @@ File [understanding.py](../backend/app/qa/understanding.py) (hiểu) và [router
 
 `QAOutcome.status`: `ok`, `needs_clarification` (thiếu môn hoặc tên mơ hồ, kèm danh sách mã để chọn), `needs_plan` (hỏi WHY_PLAN khi chưa có run), `route_to_pipeline`, `unsupported` (không hiểu, `QA_INTENT_UNSUPPORTED`), `error` (lỗi fail-closed của tool, `error_code`). Câu ghép như "Kỳ sau tôi học những môn nào? Vì sao?" cho hai kết quả: `route_to_pipeline` rồi `needs_plan`; gọi pipeline xong, hỏi lại với `run_id` để nhận WHY_PLAN.
 
+## 3B. Soạn câu trả lời, kiểm tra và endpoint chat
+
+| Thành phần | Vai trò |
+|---|---|
+| `compose(response, names, known_codes)` ([answer.py](../backend/app/qa/answer.py), `qa-composer-v1`) | soạn câu trả lời tiếng Việt **theo mẫu** từ kết quả tool (không dùng LLM). Mỗi mã môn/số tín chỉ được viết ra đồng thời được ghi thành `Fact` trỏ tới `EvidenceItem` (triple ontology + truy vấn, quy tắc trong code `RULE_*`, hồ sơ sinh viên `STUDENT_*`, run của Agent). Tên môn trong câu trả lời lấy từ triple `courseName` của bằng chứng |
+| `verify_text(text, facts, known_codes)` | mọi mã học phần (`INS326`; mã chỉ gồm số khi là mã có thật) và mọi "N tín chỉ" trong câu trả lời phải khớp một `Fact` có bằng chứng. Có vi phạm → **cả câu** thay bằng câu từ chối chuẩn (`refused=True`, `verified=False`) |
+| Lỗi tool | `error_code` đổi thành câu tiếng Việt rõ ràng (vd. `WHY_PLAN_COURSE_NOT_IN_PLAN` → "Học phần bạn hỏi không có trong kế hoạch đề xuất…", `WHY_PLAN_STALE_ONTOLOGY_VERSION` → yêu cầu lập lại kế hoạch); mã chưa có câu riêng → câu từ chối chuẩn |
+| `POST /api/qa/ask` ([qa_routes.py](../backend/app/routes/qa_routes.py)) | `{question}` (sinh viên) hoặc `{question, student_id}` (cố vấn, trong phạm vi lớp phụ trách). Câu ≤ 500 ký tự. Trả `answer`, `parts`, `facts`, `evidence`, `verified`, `refused`, `ontology_version`, `run_id`, `latency_ms`. Câu lập kế hoạch (`route_to_pipeline`) chạy luôn `AgentPipeline` (mục tiêu lấy từ câu hỏi hoặc hồ sơ), lưu run vào `AgentRunStore`, nên "Vì sao?" ngay sau đó giải thích đúng run này. Ngữ cảnh hội thoại (`QAContext`) giữ trong session theo sinh viên; `POST /api/qa/reset` xóa. Mỗi lượt ghi `artifacts/qa_logs/qa_turns.jsonl` với mã sinh viên đã băm |
+| Khung chat ([_qa_chat.html](../backend/app/templates/student/_qa_chat.html), [qa-chat.js](../backend/app/static/js/qa-chat.js), [qa-chat.css](../backend/app/static/css/qa-chat.css)) | nút nổi trên mọi trang sinh viên; nhãn "Đã kiểm chứng" / "Từ chối / ngoài phạm vi"; nút **Xem bằng chứng** hiện dữ kiện → mã bằng chứng, triple, truy vấn, quy tắc và phiên bản ontology. Mọi chuỗi đều được escape |
+
+Đo trên dữ liệu thật (SV001): thông tin môn ~60 ms, ảnh hưởng khi rớt ~550 ms, lập kế hoạch qua Agent ~450 ms (sau khi engine đã nạp).
+
 ## 4. Mô-đun dùng chung: `program_context.py`
 
 | Hàm | Vai trò |
@@ -190,7 +202,7 @@ Mỗi kết quả mang `OntologyFactEvidence` (`ontology_version`, `query_id`, `
 - Mirror Beam Search trong `accelerate._plan` bám `capabilities/generation.py` (seed 42); nếu generation đổi, cần cập nhật theo.
 - Dữ liệu tiến độ sinh viên không nằm trong ontology (file JSON/CSV), nên bằng chứng phía sinh viên là `student_inputs_hash`, không phải triple.
 - Phân tích rủi ro chưa nối vào ACCELERATE/SUBSTITUTE (làm khi áp dụng kế hoạch qua pipeline).
-- Entity linking chỉ khớp chính xác (không dấu, theo ranh giới từ), chưa sửa lỗi gõ sai; tên viết tắt ("CTDL") chưa nhận, sẽ nhờ LLM parser hoặc bảng bí danh sau này. Luật ý định là từ khóa nên câu rất lạ sẽ rơi về `UNKNOWN` hoặc LLM parser.
+- Viết tắt và gõ sai: xem `EntityLinker` (mục 3A); bảng bí danh đang chờ cố vấn duyệt. Luật ý định là từ khóa nên câu rất lạ sẽ rơi về `UNKNOWN` hoặc LLM parser (đã biết: "học xong X thì làm được gì", "thay X bằng môn nào cùng nhóm" — chỉnh trên tập dev).
 - Tốc độ (đo trên dữ liệu thật): nạp engine ~20 s một lần; mỗi lời gọi công cụ 0,1 đến 0,4 s.
 
 ## 9. Kiểm thử
@@ -202,13 +214,15 @@ Mỗi kết quả mang `OntologyFactEvidence` (`ontology_version`, `query_id`, `
 | [test_qa_planning_tools.py](../backend/tests/test_qa_planning_tools.py) | GRAD_GAP khớp trang tiến độ và không bị cắt (4 CTĐT), nợ/bị chặn, bằng chứng; SUBSTITUTE: bắt buộc/không thuộc CTĐT/đã đạt/nhóm đã đủ/ứng viên cùng nhóm, hợp lệ theo engine, mọi môn trong nhóm là ứng viên hoặc bị loại có lý do; ACCELERATE: ứng viên chỉ là môn kỳ sau, trần tín chỉ, thao tác đúng schema phản hồi, tính xác định |
 | [test_qa_understanding_why_plan.py](../backend/tests/test_qa_understanding_why_plan.py) | chuẩn hoá, EntityLinker (mã, tên, mơ hồ, ưu tiên CTĐT), ý định và tham số, ngữ cảnh "môn đó", LLM parser (chỉ gọi khi luật yếu, chống bịa, fallback), router trên ontology thật, WHY_PLAN trên run thật của pipeline (nguyên văn claim, fail-closed khi sửa băm/phiên bản/thiếu dữ liệu, đọc từ `AgentRunStore`) |
 | [test_qa_constraints.py](../backend/tests/test_qa_constraints.py) | `check_selection` bắt từng loại vi phạm (kỳ khuyến nghị, tín chỉ > 27, tiên quyết, song hành); SUBSTITUTE không đề xuất môn kỳ sau hoặc vượt trần; ACCELERATE tôn trọng trần và `operations`; kiểm tra vét cạn bằng bộ đọc độc lập |
+| [test_qa_answer.py](../backend/tests/test_qa_answer.py) | verifier bắt mã/tín chỉ không có bằng chứng; mọi dữ kiện có bằng chứng; vi phạm → từ chối; tín chỉ theo quy tắc code (QPAD011 = 3, SOT301 = 1); ngoài phạm vi; môn không tồn tại/mơ hồ → hỏi lại; "môn đó" |
+| [test_qa_api.py](../backend/tests/test_qa_api.py) (integration) | trả lời có bằng chứng + log băm; kiểm tra đầu vào và vai trò; sinh viên không hỏi được hồ sơ người khác; nhiều lượt + reset; lập kế hoạch rồi "Vì sao?", hỏi môn không có trong kế hoạch; khung chat chỉ ở trang sinh viên |
 | [test_course_description_outcomes.py](../backend/tests/test_course_description_outcomes.py) | lưu/đọc mô tả và CLO, API, kiểm tra đầu vào |
 
 Chạy: `python -m pytest backend/tests/test_qa_impact.py backend/tests/test_qa_course_info.py backend/tests/test_qa_planning_tools.py`.
 
 ## 10. Việc còn lại
 
-1. Composer/verifier cho câu trả lời (LLM chỉ diễn đạt, verifier kiểm mọi mã môn/số tín chỉ có trong kết quả tool); adapter gọi LLM thật cho `llm_call` (chưa có, hiện chỉ tiêm hàm).
-2. Nối `PLAN_REQUEST/PLAN_REFINE/PLAN_CONFIRM` vào chat (router mới trả `route_to_pipeline`, chưa tự chạy pipeline).
-3. Endpoint `/api/qa/ask`, giao diện chat có nút "Xem bằng chứng".
-4. Bộ câu hỏi kiểm thử, baseline LLM thuần/RAG và script benchmark.
+1. Cố vấn duyệt bộ câu hỏi và bảng bí danh, rồi đóng băng (`MANIFEST.frozen`).
+2. `PLAN_REFINE/PLAN_CONFIRM` trong chat (hiện chat lập kế hoạch và giải thích; sửa/chốt kế hoạch vẫn ở trang Kế hoạch).
+3. Tùy chọn: LLM diễn đạt lại câu trả lời, vẫn qua `verify_text`.
+4. Baseline LLM thuần/RAG và script chạy benchmark end-to-end trên tập test.

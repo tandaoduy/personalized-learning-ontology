@@ -1,0 +1,37 @@
+<link rel="stylesheet" href="{{ url_for('static', filename='css/qa-chat.css') }}">
+<div class="qa-chat" id="qaChat" data-open="false">
+    <button class="qa-chat__fab" type="button" id="qaChatToggle" aria-controls="qaChatPanel" aria-expanded="false">
+        <span aria-hidden="true">?</span> Hỏi đáp học vụ
+    </button>
+    <section class="qa-chat__panel" id="qaChatPanel" role="dialog" aria-label="Chatbot hỏi đáp học vụ" hidden>
+        <header class="qa-chat__head">
+            <div>
+                <strong>Hỏi đáp học vụ</strong>
+                <small>Mọi câu trả lời đều lấy từ chương trình đào tạo và có bằng chứng</small>
+            </div>
+            <div class="qa-chat__head-actions">
+                <button type="button" id="qaChatReset" title="Cuộc trò chuyện mới">Mới</button>
+                <button type="button" id="qaChatClose" aria-label="Đóng">×</button>
+            </div>
+        </header>
+        <div class="qa-chat__log" id="qaChatLog" aria-live="polite">
+            <div class="qa-msg qa-msg--bot">
+                <div class="qa-msg__body">
+                    <p>Chào bạn! Mình trả lời các câu hỏi về chương trình đào tạo của bạn. Ví dụ:</p>
+                    <div class="qa-chat__chips">
+                        <button type="button" class="qa-chip">Muốn học Cấu trúc dữ liệu và giải thuật cần hoàn thành môn nào?</button>
+                        <button type="button" class="qa-chip">Em còn thiếu gì để tốt nghiệp?</button>
+                        <button type="button" class="qa-chip">Nếu rớt Cơ sở dữ liệu thì ảnh hưởng những môn nào?</button>
+                        <button type="button" class="qa-chip">Kỳ sau tôi nên học những môn nào?</button>
+                        <button type="button" class="qa-chip">Tôi có thể học vượt những môn nào?</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <form class="qa-chat__form" id="qaChatForm" autocomplete="off">
+            <textarea id="qaChatInput" rows="2" maxlength="500" placeholder="Nhập câu hỏi (Enter để gửi, Shift+Enter xuống dòng)" required></textarea>
+            <button type="submit" id="qaChatSend">Gửi</button>
+        </form>
+    </section>
+</div>
+<script src="{{ url_for('static', filename='js/qa-chat.js') }}" defer></script>

@@ -149,6 +149,7 @@ def create_app():
         advisor_role_routes,
         agent_routes,
         auth_routes,
+        qa_routes,
         recommendation_routes,
         student_role_routes,
         training_office_routes,
@@ -162,6 +163,7 @@ def create_app():
     app.register_blueprint(advisor_role_routes.bp)
     app.register_blueprint(advisor_role_routes.api_bp)
     app.register_blueprint(agent_routes.bp)
+    app.register_blueprint(qa_routes.bp)
     app.register_blueprint(training_office_routes.bp)
     app.register_blueprint(admin_routes.bp)
 
@@ -175,6 +177,7 @@ def create_app():
     advisor_body_paths = {
         "/api/recommendations", "/api/recommend", "/api/agent/recommendations",
         "/api/advisor/validate-plan", "/api/advisor/consultations", "/api/advisor/evaluations",
+        "/api/qa/ask",
     }
     student_catalog_names = {"courses", "majors", "specializations", "cohorts", "next-id", "academic-classes"}
 

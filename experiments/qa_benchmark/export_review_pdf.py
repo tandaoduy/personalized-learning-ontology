@@ -125,8 +125,8 @@ def build_html(builder: Builder, questions: list[dict], students: dict, manifest
                  "<li>Nếu sai, đánh dấu <b>Sai</b> và ghi ngắn lý do / đáp án đúng ở dòng nhận xét.</li></ol>"
                  "<p>Sinh viên trong câu hỏi là <b>hồ sơ tổng hợp</b> (không phải sinh viên thật), học đúng tiến độ theo khung CTĐT. "
                  "Danh sách môn dài được in theo hai cột.</p>"
-                 f"<p><b>Câu có khung đỏ</b> ({flagged} câu): dữ liệu ontology và quy tắc trong code của hệ thống khác nhau, "
-                 "cần thầy/cô cho biết đáp án đúng.</p></div>")
+                 + (f"<p><b>Câu có khung đỏ</b> ({flagged} câu): dữ liệu ontology và quy tắc trong code của hệ thống khác nhau, "
+                    "cần thầy/cô cho biết đáp án đúng.</p>" if flagged else "") + "</div>")
     parts.append("<h2>Phân bố</h2><table><tr><th>Nhóm câu hỏi</th><th class='n'>Số câu</th></tr>"
                  + "".join(f"<tr><td>{html.escape(INTENT_VI[i])}</td><td class='n'>{by_intent[i]}</td></tr>" for i in ORDER if by_intent[i])
                  + f"</table><p>Trong đó: {refuse} câu phải từ chối, {clarify} câu phải hỏi lại.</p>")
