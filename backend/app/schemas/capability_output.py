@@ -65,6 +65,10 @@ class EligibilityDecision(SchemaModel):
     course_code: CourseCode
     status: Literal["eligible", "conditional", "ineligible", "unknown"]
     reason_code: Identifier | None = None
+    # Lý do bằng lời dễ hiểu cho học phần không đủ điều kiện (diễn đạt lại luật của bộ xét điều kiện, không tự suy ra),
+    # và các học phần mà lý do nhắc tới (môn tiên quyết chưa đạt, môn song hành, môn còn nợ).
+    reason_text: str | None = None
+    blocking_courses: tuple[CourseCode, ...] = ()
     evidence_ids: tuple[Identifier, ...] = ()
     conditional_bundle: frozenset[CourseCode] = frozenset()
     # Deterministic engine priority for eligible courses (ranking hint only;

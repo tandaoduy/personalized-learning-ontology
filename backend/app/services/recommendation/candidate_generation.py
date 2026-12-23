@@ -4,6 +4,7 @@ import random
 from typing import Dict, List, Set, Optional, Tuple
 from backend.app.models.student import StudentProfile
 from backend.app.models.recommendation import RecommendedCourse, BeamSearchState, ExcludedCourse
+from .plain_reasons import default_course_fmt, exclusion_sentence
 from .constants import (
     ELECTIVE_QUOTA_KEYS,
 )
@@ -81,17 +82,21 @@ class CandidateGenerationMixin:
                         stack.append(co)
             return bundle
 
-        def remember_excluded(course_: RecommendedCourse, rule: str, reason: str):
+        course_fmt = default_course_fmt(self.course_data)
+
+        def remember_excluded(course_: RecommendedCourse, rule: str, _legacy_reason: str, detail: Optional[Dict] = None):
             key = (course_.code, rule)
             if key in excluded:
                 return
+            detail = dict(detail or {})
             excluded[key] = ExcludedCourse(
                 code=course_.code,
                 name=course_.name,
                 credits=course_.credits,
                 recommended_semester=course_.recommended_semester,
-                reasons=[reason],
+                reasons=[exclusion_sentence(rule, detail, course=course_fmt)],
                 failed_rules=[rule],
+                detail=detail,
                 stage="beam_search",
                 is_specialization_course=bool(
                     self.course_data.get(course_.code, {}).get('specializations')
@@ -141,6 +146,10 @@ class CandidateGenerationMixin:
                             course,
                             "corequisite",
                             "thiếu học phần song hành trong tập học phần đủ điều kiện",
+                            {"corequisites": [
+                                co for co in (self._effective_coreqs(course.code, program) if program
+                                              else self.course_data.get(course.code, {}).get('corequisites', []))
+                                if co not in passed_courses and co not in eligible_codes]},
                         )
                         continue
 
@@ -155,6 +164,7 @@ class CandidateGenerationMixin:
                             "max_credits",
                             "thêm học phần/bundle sẽ vượt giới hạn "
                             f"{effective_max_credits} tín chỉ (mục tiêu: {study_goal})",
+                            {"max_credits": effective_max_credits},
                         )
                         continue
 

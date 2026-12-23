@@ -7,7 +7,14 @@ from backend.app.schemas import (
     RankingResult, RiskBatch, ValidatedPlan,
 )
 
-TEMPLATE_VERSION = "grounded-explanation-vi-v1"
+TEMPLATE_VERSION = "grounded-explanation-vi-v2"
+# Lời giải thích dành cho sinh viên: nói mức rủi ro và loại phương án bằng chữ, không in điểm số hay mã chiến lược.
+RISK_VI = {"low": "thấp", "medium": "trung bình", "high": "cao"}
+STRATEGY_VI = {"safe": "an toàn", "balanced": "cân bằng", "accelerated": "học vượt"}
+# Theo trọng số xếp hạng trong knowledge/rules/ranking_pdf3_v1.json (safe: độ an toàn cao nhất; accelerated: mở khóa).
+STRATEGY_GOAL_VI = {"safe": "ưu tiên rủi ro thấp và các môn bắt buộc",
+                    "balanced": "cân bằng giữa môn bắt buộc, số tín chỉ mục tiêu và khối lượng học",
+                    "accelerated": "ưu tiên các môn mở đường cho nhiều môn phía sau để học nhanh hơn"}
 
 
 def ranking_hash(ranking: RankingResult) -> str:
@@ -97,20 +104,23 @@ def build_grounded_explanations(plans: tuple[ValidatedPlan, ...], risks: RiskBat
             raise ValueError("VALIDATION_EVIDENCE_MISSING")
         claims.append(GroundedClaim(
             claim_id=f"claim-{plan_id}-validation", kind="validation",
-            text="Phương án hợp lệ theo toàn bộ các ràng buộc học vụ đã được kiểm tra.",
+            text=("Phương án đã được kiểm tra và đáp ứng mọi điều kiện đăng ký: đủ môn tiên quyết, học cùng môn song hành, "
+                  "môn có mở lớp ở học kỳ tới và tổng tín chỉ nằm trong giới hạn cho phép."),
             decision_ids=(f"validation:{plan_id}:valid",), evidence_ids=validation_ids,
             source_refs=tuple(sorted({record.source_ref for record in validation.evidence if record.rule_id == "credit_limit"})),
         ))
         claims.append(GroundedClaim(
             claim_id=f"claim-{plan_id}-risk", kind="risk",
-            text=f"Rủi ro của phương án là {risk.risk_score:.4f} ({risk.risk_level}); độ an toàn là {risk.safety:.2%}.",
+            text=f"Mức rủi ro của phương án là {RISK_VI.get(risk.risk_level, risk.risk_level)} "
+                 "(tính theo khối lượng tín chỉ, số môn học lại và kết quả học tập hiện tại).",
             decision_ids=(f"risk:{plan.candidate_hash}",), evidence_ids=validation_ids,
             source_refs=risk.source_refs,
         ))
         strategy = strategy_by_id[plan_id]
         claims.append(GroundedClaim(
             claim_id=f"claim-{plan_id}-ranking", kind="ranking",
-            text=f"Phương án được chọn cho chiến lược {strategy} với điểm {scored.scores[strategy]:.4f}.",
+            text=f"Đây là phương án {STRATEGY_VI.get(strategy, strategy)} tốt nhất trong các phương án hợp lệ, "
+                 f"{STRATEGY_GOAL_VI.get(strategy, 'theo mục tiêu đã chọn')}.",
             decision_ids=(f"ranking:{plan_id}:{strategy}",), evidence_ids=validation_ids,
             source_refs=tuple(sorted(set(scored.source_refs))),
         ))

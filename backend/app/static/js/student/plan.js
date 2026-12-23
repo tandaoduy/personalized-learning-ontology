@@ -46,18 +46,19 @@ document.addEventListener("DOMContentLoaded", () => {
     const CREDIT_MIN = Number(creditsInput?.min || 10);
     const CREDIT_MAX = Number(creditsInput?.max || 27);
 
+    // Tên dễ hiểu của các điều kiện mà bộ kiểm định (StandardValidator) đã kiểm cho phương án.
     const RULE_LABELS = {
-        course_existence: "Tồn tại trong CTĐT",
-        catalog_credit_match: "Khớp tín chỉ",
-        duplicate_course: "Không trùng học phần",
-        completed_course_retake: "Không học lại học phần đã đạt",
-        credit_limit: "Giới hạn tín chỉ",
-        prerequisite: "Tiên quyết",
-        corequisite: "Song hành",
-        curriculum_membership: "Thuộc chương trình",
-        prior_study: "Học trước",
-        semester_offering: "Kỳ mở học phần",
-        elective_quota: "Hạn mức tự chọn",
+        course_existence: "Có trong danh mục học phần",
+        catalog_credit_match: "Đúng số tín chỉ",
+        duplicate_course: "Không trùng môn",
+        completed_course_retake: "Không học lại môn đã đạt",
+        credit_limit: "Tổng tín chỉ trong giới hạn",
+        prerequisite: "Đã đạt môn tiên quyết",
+        corequisite: "Học cùng môn song hành",
+        curriculum_membership: "Thuộc chương trình đào tạo",
+        prior_study: "Đã học các môn cần học trước",
+        semester_offering: "Có mở lớp học kỳ tới",
+        elective_quota: "Không vượt số môn tự chọn",
     };
 
     // ---------- Controls: goal segment + credit stepper ----------
@@ -377,7 +378,7 @@ document.addEventListener("DOMContentLoaded", () => {
         return `<div class="validation-group"><span class="validation-group__label">${escapeHtml(label)}</span><div class="validation-group__rules">${
             rules.map(rule => {
                 const ok = (v.byRule.get(rule) || "pass") === "pass";
-                return `<span class="rule-chip ${ok ? "is-pass" : "is-fail"}" title="${escapeHtml(rule)}">${ok ? "✓" : "✕"} ${escapeHtml(RULE_LABELS[rule] || rule)}</span>`;
+                return `<span class="rule-chip ${ok ? "is-pass" : "is-fail"}" >${ok ? "✓" : "✕"} ${escapeHtml(RULE_LABELS[rule] || "Điều kiện khác")}</span>`;
             }).join("")}</div></div>`;
     }
 
@@ -549,7 +550,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function agentStatusMessage(status) {
-        return ({ needs_data: 'Thiếu dữ liệu học tập để tạo kế hoạch.', no_plan_found: 'Không tìm thấy phương án phù hợp với các ràng buộc hiện tại.', failed: 'Agent không thể hoàn tất kế hoạch.' })[status] || `Trạng thái Agent: ${status || 'không xác định'}`;
+        return ({ needs_data: 'Thiếu dữ liệu học tập để tạo kế hoạch.', no_plan_found: 'Không tìm thấy phương án phù hợp với các ràng buộc hiện tại.', failed: 'Agent không thể hoàn tất kế hoạch.' })[status] || 'Chưa tạo được kế hoạch. Vui lòng thử lại hoặc liên hệ cố vấn học tập.';
     }
 
     function showAgentError(err) {
@@ -746,6 +747,7 @@ document.addEventListener("DOMContentLoaded", () => {
         return typeof v === "number" && Number.isFinite(v) ? v : null;
     }
 
+    // Điểm ưu tiên là số nội bộ của bộ máy xếp hạng: chỉ cố vấn xem; sinh viên đọc "Lý do chọn" bằng lời.
     function priorityScoreHtml(course) {
         const score = courseScore(course);
         if (score === null) return "";
@@ -866,6 +868,16 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
+    // Nhãn dễ hiểu cho từng nhóm lý do (không hiển thị mã luật cho sinh viên).
+    const exclusionLabel = rule => window.AgentPlanPresenter?.ruleLabel?.(rule) || 'Lý do khác';
+    const EXCLUSION_COLORS = {
+        prerequisite: 'red', open_semester: 'purple', recommended_semester: 'green', specialization: 'blue',
+        major: 'pink', already_passed: 'gray', noise_course: 'gray', national_defense: 'teal', elective_quota: 'cyan',
+        max_credits: 'indigo', corequisite: 'amber', forced_semester: 'orange', course_credit_limit: 'rose',
+        english_level_waived: 'gray', graduation_debt: 'orange', not_in_program: 'pink', not_in_curriculum: 'pink',
+        archived_course: 'gray',
+    };
+
     window.showExcludedCoursesByRule = function(rule) {
         const section = document.getElementById('excludedCoursesSection');
         const tbody = document.getElementById('excludedCoursesList');
@@ -882,24 +894,6 @@ document.addEventListener("DOMContentLoaded", () => {
             list = [];
         }
 
-        const ruleMeta = {
-            prerequisite: 'Thiếu tiên quyết',
-            open_semester: 'Sai kỳ mở học phần',
-            recommended_semester: 'Chưa đến kỳ khuyến nghị',
-            specialization: 'Chuyên ngành chưa xét/không khớp',
-            major: 'Không thuộc ngành học',
-            already_passed: 'Đã hoàn thành',
-            noise_course: 'Ngoài phạm vi gợi ý',
-            national_defense: 'Giáo dục quốc phòng',
-            elective_quota: 'Nhóm học phần tự chọn đã hoàn thành',
-            max_credits: 'Vượt giới hạn tín chỉ',
-            corequisite: 'Thiếu học phần song hành',
-            forced_semester: 'Sai ràng buộc học kỳ',
-            course_credit_limit: 'Tín chỉ học phần quá lớn',
-            english_level_waived: 'Được miễn vì đã học bậc tiếng Anh cao hơn',
-            graduation_debt: 'Còn nợ học phần, chưa xét học phần tốt nghiệp',
-            not_in_program: 'Không thuộc CTĐT của sinh viên',
-        };
 
         const detailList = list
             .filter(course => ((course.failed_rules || [])[0] || 'other') === rule)
@@ -924,7 +918,7 @@ document.addEventListener("DOMContentLoaded", () => {
         section.dataset.selectedRule = rule;
         detail.style.display = 'block';
         detailHint.style.display = 'block';
-        detailHint.textContent = `${ruleMeta[rule] || rule}: ${detailList.length} học phần`;
+        detailHint.textContent = `${exclusionLabel(rule)}: ${detailList.length} học phần`;
         toggleBtn.style.display = 'inline-block';
         toggleBtn.textContent = 'Ẩn chi tiết';
     };
@@ -979,24 +973,6 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
-        const ruleMeta = {
-            prerequisite: { label: 'Thiếu tiên quyết', className: 'red' },
-            open_semester: { label: 'Sai kỳ mở học phần', className: 'purple' },
-            recommended_semester: { label: 'Chưa đến kỳ khuyến nghị', className: 'green' },
-            specialization: { label: 'Chuyên ngành chưa xét/không khớp', className: 'blue' },
-            major: { label: 'Không thuộc ngành học', className: 'pink' },
-            already_passed: { label: 'Đã hoàn thành', className: 'gray' },
-            noise_course: { label: 'Ngoài phạm vi gợi ý', className: 'gray' },
-            national_defense: { label: 'Giáo dục quốc phòng', className: 'teal' },
-            elective_quota: { label: 'Nhóm tự chọn đã hoàn thành', className: 'cyan' },
-            max_credits: { label: 'Vượt giới hạn tín chỉ', className: 'indigo' },
-            corequisite: { label: 'Thiếu học phần song hành', className: 'amber' },
-            forced_semester: { label: 'Sai ràng buộc học kỳ', className: 'orange' },
-            course_credit_limit: { label: 'Tín chỉ quá lớn', className: 'rose' },
-            english_level_waived: { label: 'Được miễn vì đã học bậc tiếng Anh cao hơn', className: 'gray' },
-            graduation_debt: { label: 'Còn nợ học phần, chưa xét học phần tốt nghiệp', className: 'orange' },
-            not_in_program: { label: 'Không thuộc CTĐT của sinh viên', className: 'pink' },
-        };
 
         const countsByRule = {};
         list.forEach(course => {
@@ -1005,7 +981,7 @@ document.addEventListener("DOMContentLoaded", () => {
         });
 
         summaryGrid.innerHTML = Object.entries(countsByRule).map(([rule, count]) => {
-            const meta = ruleMeta[rule] || { label: rule, className: 'normal' };
+            const meta = { label: exclusionLabel(rule), className: EXCLUSION_COLORS[rule] || 'normal' };
             return `
                 <button type="button" class="ui-chip ui-chip--${meta.className}" data-rule="${escapeHtml(rule)}" onclick="showExcludedCoursesByRule('${escapeHtml(rule)}')">
                     ${escapeHtml(meta.label)} <span class="ui-chip__count">${count}</span>
@@ -1091,9 +1067,9 @@ document.addEventListener("DOMContentLoaded", () => {
                     </div>
                     <div class="exp-meta">
                         ${statusHtml}
-                        ${priorityScoreHtml(course)}
+                        ${isAdvisor ? priorityScoreHtml(course) : ""}
                     </div>
-                    ${priorityBreakdownHtml(course)}
+                    ${isAdvisor ? priorityBreakdownHtml(course) : ""}
                     <div class="exp-reasons-title">Lý do chọn:</div>
                     <div class="exp-reasons-container">${reasonsBadges || "-"}</div>
                 `;

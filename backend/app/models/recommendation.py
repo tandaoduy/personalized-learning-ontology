@@ -3,7 +3,7 @@ Các model dữ liệu cho kết quả gợi ý
 """
 
 from dataclasses import dataclass, field, asdict
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 
 @dataclass
@@ -40,6 +40,9 @@ class ExcludedCourse:
     failed_rules: List[str] = field(default_factory=list)
     stage: str = "eligibility"
     is_specialization_course: bool = False
+    # Dữ kiện của luật đã loại học phần (môn tiên quyết còn thiếu, học kỳ mở lớp, nhóm tự chọn, ...), để diễn đạt
+    # lý do bằng lời dễ hiểu (services/recommendation/plain_reasons.py) ở trang kế hoạch và chatbot.
+    detail: Dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self):
         return asdict(self)

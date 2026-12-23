@@ -136,7 +136,7 @@
         <div class="eligible-courses excluded-courses" id="excludedCoursesSection" style="display: none;">
             <p class="eligible-hint">Tóm tắt các nhóm học phần không được đưa vào tập đủ điều kiện sau khi đối chiếu hồ sơ sinh viên với ontology.</p>
             <div class="eligible-summary">
-                <span>Tổng số bị loại: </span><strong id="excludedCoursesCount">0</strong><span> học phần</span>
+                <span>Chưa được đề xuất: </span><strong id="excludedCoursesCount">0</strong><span> học phần</span>
                 <button type="button" class="btn btn-secondary" id="toggleExcludedCoursesBtn" onclick="toggleExcludedCoursesDetail()" style="margin-left: 16px;">Xem chi tiết kiểm tra</button>
             </div>
             <div class="excluded-summary-grid" id="excludedSummaryGrid"></div>
@@ -148,13 +148,13 @@
                             <th>STT</th>
                             <th>Mã học phần</th>
                             <th>Tên học phần</th>
-                            <th>Lý do bị loại</th>
+                            <th>Vì sao chưa được đề xuất</th>
                         </tr>
                     </thead>
                     <tbody id="excludedCoursesList">
                     </tbody>
                 </table>
-                <div class="eligible-empty" id="excludedEmptyState" style="display:none;">Không có học phần nào bị loại.</div>
+                <div class="eligible-empty" id="excludedEmptyState" style="display:none;">Không có học phần nào chưa được đề xuất.</div>
             </div>
         </div>
 
@@ -226,7 +226,7 @@
 
 </div>
 
-<script src="{{ url_for('static', filename='js/students.js', v='stt-1') }}"></script>
+<script src="{{ url_for('static', filename='js/students.js', v='stt-2') }}"></script>
 
     <link rel="stylesheet" href="{{ url_for('static', filename='css/students.css') }}">
 {% endblock %}

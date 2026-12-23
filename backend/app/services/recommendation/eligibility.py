@@ -10,6 +10,7 @@ from .constants import (
     NOISE_COURSES,
     english_waived_levels,
 )
+from .plain_reasons import default_course_fmt, exclusion_sentence
 
 # Cờ phân loại học phần trong khung chung (ontology): có ít nhất một cờ thì học phần thuộc khung chung.
 CURRICULUM_CATEGORY_FLAGS = (
@@ -142,17 +143,23 @@ class EligibilityMixin:
         program_courses = program["courses"] if program else {}
         group_remaining = self._program_group_remaining(program, passed_courses) if program else {}
 
-        def exclude_course(code_: str, info_: Dict[str, Any], failed_rules: List[str], reasons: List[str]):
+        course_fmt = default_course_fmt(self.course_data)
+
+        def exclude_course(code_: str, info_: Dict[str, Any], failed_rules: List[str], _legacy_reasons: List[str] = (),
+                           detail: Optional[Dict[str, Any]] = None):
+            # Lý do hiển thị được dựng từ luật + dữ kiện bằng lời dễ hiểu (plain_reasons), không dùng chuỗi kỹ thuật.
             is_specialization_course = bool(info_.get('specializations'))
+            detail = dict(detail or {})
             excluded_courses.append(ExcludedCourse(
                 code=code_,
                 name=info_.get('name', code_),
                 credits=info_.get('credit', 0),
                 recommended_semester=info_.get('recommended_sem', 0),
-                reasons=reasons,
+                reasons=[exclusion_sentence(failed_rules[0], detail, course=course_fmt)],
                 failed_rules=failed_rules,
                 stage="eligibility",
                 is_specialization_course=is_specialization_course,
+                detail=detail,
             ))
 
         for code, info in self.course_data.items():
@@ -211,6 +218,7 @@ class EligibilityMixin:
                     info,
                     ["not_in_program"],
                     [f"học phần không thuộc CTĐT {program['program_id']} của sinh viên"],
+                    {"program_id": program["program_id"]},
                 )
                 continue
             if not program and not any(info.get(flag) for flag in CURRICULUM_CATEGORY_FLAGS):
@@ -244,7 +252,8 @@ class EligibilityMixin:
                     reason = f"không khớp chuyên ngành đã chọn: {student_spec}"
                 else:
                     reason = "Sinh viên chưa chọn chuyên ngành."
-                exclude_course(code, info, ["specialization"], [reason])
+                exclude_course(code, info, ["specialization"], [reason],
+                               {"specialization": student_spec if has_selected_specialization else None})
                 continue
 
             # Ưu tiên hạn ngạch tự chọn hơn lý do tiên quyết: khi nhóm đã đủ,
@@ -258,6 +267,7 @@ class EligibilityMixin:
                     info,
                     ["elective_quota"],
                     [f"Nhóm tự chọn {group['name']} đã đủ {group['required']:g} {unit}."],
+                    {"group": group["name"], "required": group["required"], "unit": unit},
                 )
                 continue
             if entry is None and cat in ELECTIVE_QUOTA_KEYS and (remaining_elective_counts or {}).get(cat, 0) <= 0:
@@ -290,7 +300,8 @@ class EligibilityMixin:
                     reason = f"không khớp chuyên ngành đã chọn: {student_spec}"
                 else:
                     reason = "Sinh viên chưa chọn chuyên ngành."
-                exclude_course(code, info, ["specialization"], [reason])
+                exclude_course(code, info, ["specialization"], [reason],
+                               {"specialization": student_spec if has_selected_specialization else None})
                 continue
 
             # 3. Ngành học: loại học phần không thuộc chương trình đào tạo của ngành trước khi xét các luật học kỳ.
@@ -342,6 +353,7 @@ class EligibilityMixin:
                     info,
                     ["elective_quota"],
                     [f"Nhóm học phần tự chọn đã hoàn thành (liên quan tiên quyết: {names})."],
+                    {"prerequisites": completed_elective_prereqs},
                 )
                 continue
 
@@ -363,7 +375,8 @@ class EligibilityMixin:
                 if failed_prereqs:
                     failed_str = ', '.join([f"{self.course_data.get(p, {}).get('name', p)} ({p})" for p in failed_prereqs])
                     reasons.append(f"tiên quyết chưa đạt: {failed_str}")
-                exclude_course(code, info, ["prerequisite"], reasons)
+                exclude_course(code, info, ["prerequisite"], reasons,
+                               {"failed": failed_prereqs, "missing": missing_prereqs})
                 continue
 
             # 5. Ràng buộc học kỳ bắt buộc (Thực tập ngành kỳ 7, Đồ án/Chuyên đề kỳ 8)
@@ -389,7 +402,8 @@ class EligibilityMixin:
                     reason = "Học phần chỉ được gợi ý trong học kì 8."
                 if is_internship:
                     reason = "học phần thực tập ngành chỉ được xét khi đăng ký kỳ 7"
-                exclude_course(code, info, ["forced_semester"], [reason])
+                exclude_course(code, info, ["forced_semester"], [reason], {
+                    "only_semester": 7 if is_internship else 8, "internship": is_internship, "next_semester": next_sem})
                 continue
 
             # 5b. Học phần tốt nghiệp chỉ được gợi ý khi không còn học phần rớt
@@ -403,6 +417,7 @@ class EligibilityMixin:
                     info,
                     ["graduation_debt"],
                     [f"Cần học lại đạt các học phần còn nợ trước khi đăng ký học phần tốt nghiệp: {debt}."],
+                    {"debts": sorted(failed_courses)},
                 )
                 continue
 
@@ -430,6 +445,7 @@ class EligibilityMixin:
                     info,
                     ["open_semester"],
                     ["Học phần chưa mở trong học kì hiện tại."],
+                    {"open_semester_type": open_sem_info, "next_semester": next_sem},
                 )
                 continue
 
@@ -444,6 +460,7 @@ class EligibilityMixin:
                     info,
                     ["recommended_semester"],
                     ["Chưa đến học kỳ khuyến nghị, Sinh viên có thể học vượt."],
+                    {"recommended_semester": rec_sem_info, "next_semester": next_sem},
                 )
                 continue
 
@@ -454,6 +471,7 @@ class EligibilityMixin:
                     info,
                     ["course_credit_limit"],
                     [f"số tín chỉ của học phần ({info.get('credit', 0)}) vượt giới hạn đăng ký {self.max_credits}"],
+                    {"credits": info.get('credit', 0), "max_credits": self.max_credits},
                 )
                 continue
 
@@ -520,7 +538,7 @@ class EligibilityMixin:
             reasons = []
             rec_gap = abs(next_sem - rec_sem_info) if rec_sem_info < 999 else 999
             if is_retake:
-                reasons.append('học phần lại')
+                reasons.append('học lại')
             if code in bridges:
                 target_name = self.course_data.get(bridges[code], {}).get('name', bridges[code])
                 reasons.append(f"học phần điều kiện (ngoài CTĐT) để học {target_name} ({bridges[code]})")
@@ -591,7 +609,7 @@ class EligibilityMixin:
                     name=course.name,
                     credits=course.credits,
                     recommended_semester=course.recommended_semester,
-                    reasons=["Nhóm học phần tự chọn đã hoàn thành."],
+                    reasons=[exclusion_sentence("elective_quota")],
                     failed_rules=["elective_quota"],
                     stage="quota",
                     is_specialization_course=bool(info.get('specializations')),

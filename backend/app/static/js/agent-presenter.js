@@ -4,6 +4,21 @@ window.AgentPlanPresenter = (function () {
     const riskLabel = { low: 'Thấp', medium: 'Trung bình', high: 'Cao' };
     function indexBy(items, key) { return new Map((items || []).map(item => [item[key], item])); }
 
+    // Nhãn dễ hiểu của luật đã khiến học phần chưa được đề xuất (cùng bộ nhãn với
+    // backend/app/services/recommendation/plain_reasons.py). Luật lạ: "Lý do khác", không in mã luật.
+    const RULE_LABELS = {
+        prerequisite: 'Chưa đạt môn tiên quyết', corequisite: 'Phải học cùng môn khác',
+        open_semester: 'Học kỳ tới không mở lớp', recommended_semester: 'Chưa đến học kỳ của môn',
+        specialization: 'Học phần chuyên ngành khác', elective_quota: 'Nhóm tự chọn đã đủ',
+        already_passed: 'Đã học đạt', english_level_waived: 'Được miễn bậc tiếng Anh',
+        national_defense: 'Giáo dục quốc phòng (đăng ký riêng)', not_in_program: 'Không thuộc chương trình đào tạo',
+        not_in_curriculum: 'Không thuộc chương trình đào tạo', major: 'Không thuộc ngành học',
+        archived_course: 'Ngừng mở đăng ký', forced_semester: 'Chỉ học ở học kỳ quy định',
+        graduation_debt: 'Còn nợ môn, chưa xét học phần tốt nghiệp', course_credit_limit: 'Số tín chỉ quá lớn',
+        max_credits: 'Vượt số tín chỉ của kế hoạch', noise_course: 'Ngoài phạm vi gợi ý',
+    };
+    function ruleLabel(rule) { return RULE_LABELS[rule] || 'Lý do khác'; }
+
     // Courses the Agent's course space marked eligible/conditional for the target term.
     function eligibleCourses(result, catalog, plannedCodes, groupOf, bridgeFor) {
         return (result?.course_space?.decisions || [])
@@ -19,7 +34,7 @@ window.AgentPlanPresenter = (function () {
                     reasons.push('Đủ điều kiện đăng ký');
                     reasonText = plannedCodes.has(d.course_code)
                         ? 'Đủ điều kiện đăng ký và đã có trong phương án đang chọn.'
-                        : 'Đủ điều kiện, chưa xếp vào phương án này.';
+                        : 'Đủ điều kiện đăng ký nhưng chưa được xếp vào phương án này; có thể đổi với một môn cùng nhóm trong phương án.';
                 }
                 if (plannedCodes.has(d.course_code)) reasons.push('Có trong phương án đang chọn');
                 const bridge = bridgeFor(d.course_code);
@@ -32,6 +47,22 @@ window.AgentPlanPresenter = (function () {
                     reasons, reason_text: reasonText, eligibility_status: d.status,
                     ...priorityOf(d),
                     group_key: groupOf(d.course_code, d.priority_tier),
+                };
+            });
+    }
+
+    // Học phần chưa được đề xuất kỳ tới, kèm lý do bằng lời dễ hiểu do build_course_space ghi lại
+    // (diễn đạt lại luật của bộ xét điều kiện, ví dụ "Chưa đạt học phần tiên quyết …").
+    function excludedCourses(result, catalog) {
+        return (result?.course_space?.decisions || [])
+            .filter(d => d.status === 'ineligible')
+            .map(d => {
+                const info = catalog.get(d.course_code) || {};
+                return {
+                    code: d.course_code, name: info.course_name || d.course_code, credits: info.credits ?? '-',
+                    reasons: [d.reason_text || 'Học phần chưa đủ điều kiện đăng ký ở học kỳ tới.'],
+                    failed_rules: [String(d.reason_code || 'other').toLowerCase().replace(/^already_completed$/, 'already_passed')],
+                    blocking_courses: d.blocking_courses || [],
                 };
             });
     }
@@ -134,6 +165,7 @@ window.AgentPlanPresenter = (function () {
             if (a.outcome !== 'failed' || passedCodes.has(a.course_code)) return;
             failedAttempts.set(a.course_code, [...(failedAttempts.get(a.course_code) || []), a]);
         });
+        const excluded = excludedCourses(result, catalog);
         return selected.map((selection, index) => {
             const candidate = candidates.get(selection.plan_id) || {};
             const score = scored.get(selection.plan_id) || {};
@@ -159,6 +191,7 @@ window.AgentPlanPresenter = (function () {
                     max: result?.knowledge_context?.policy_manifest?.credit_max ?? null,
                 },
                 eligible_courses: eligibleCourses(result, catalog, new Set((candidate.courses || []).map(c => c.course_code)), groupOf, bridgeFor),
+                excluded_courses: excluded,
                 recommended_courses: (candidate.courses || []).map(course => ({
                     code: course.course_code, course_code: course.course_code,
                     recommended_semester: catalog.get(course.course_code)?.recommended_semester ?? null,
@@ -174,5 +207,5 @@ window.AgentPlanPresenter = (function () {
             };
         });
     }
-    return { adapt, label, riskLabel };
+    return { adapt, label, riskLabel, ruleLabel };
 })();

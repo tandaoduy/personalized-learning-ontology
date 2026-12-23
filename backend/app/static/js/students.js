@@ -672,19 +672,24 @@
         }
 
         const ruleMeta = {
-            prerequisite: { label: 'Thiếu tiên quyết', className: 'attention' },
-            open_semester: { label: 'Sai kỳ mở học phần', className: 'attention' },
-            recommended_semester: { label: 'Chưa đến kỳ khuyến nghị', className: 'normal' },
-            specialization: { label: 'Chuyên ngành chưa xét/không khớp', className: 'muted' },
+            prerequisite: { label: 'Chưa đạt môn tiên quyết', className: 'attention' },
+            open_semester: { label: 'Học kỳ tới không mở lớp', className: 'attention' },
+            recommended_semester: { label: 'Chưa đến học kỳ của môn', className: 'normal' },
+            specialization: { label: 'Học phần chuyên ngành khác', className: 'muted' },
             major: { label: 'Không thuộc ngành học', className: 'attention' },
-            already_passed: { label: 'Đã hoàn thành', className: 'muted' },
+            already_passed: { label: 'Đã học đạt', className: 'muted' },
             noise_course: { label: 'Ngoài phạm vi gợi ý', className: 'muted' },
-            national_defense: { label: 'Giáo dục quốc phòng', className: 'normal' },
-            elective_quota: { label: 'Nhóm học phần tự chọn đã hoàn thành', className: 'normal' },
-            max_credits: { label: 'Vượt giới hạn tín chỉ', className: 'attention' },
-            corequisite: { label: 'Thiếu học phần song hành', className: 'attention' },
-            forced_semester: { label: 'Sai ràng buộc học kỳ', className: 'attention' },
-            course_credit_limit: { label: 'Tín chỉ học phần quá lớn', className: 'attention' },
+            national_defense: { label: 'Giáo dục quốc phòng (đăng ký riêng)', className: 'normal' },
+            elective_quota: { label: 'Nhóm tự chọn đã đủ', className: 'normal' },
+            max_credits: { label: 'Vượt số tín chỉ của kế hoạch', className: 'attention' },
+            corequisite: { label: 'Phải học cùng môn khác', className: 'attention' },
+            forced_semester: { label: 'Chỉ học ở học kỳ quy định', className: 'attention' },
+            course_credit_limit: { label: 'Số tín chỉ quá lớn', className: 'attention' },
+            english_level_waived: { label: 'Được miễn bậc tiếng Anh', className: 'muted' },
+            graduation_debt: { label: 'Còn nợ môn, chưa xét học phần tốt nghiệp', className: 'attention' },
+            not_in_program: { label: 'Không thuộc chương trình đào tạo', className: 'muted' },
+            not_in_curriculum: { label: 'Không thuộc chương trình đào tạo', className: 'muted' },
+            archived_course: { label: 'Ngừng mở đăng ký', className: 'muted' },
         };
         const countsByRule = {};
         list.forEach(course => {
@@ -693,7 +698,7 @@
         });
 
         summaryGrid.innerHTML = Object.entries(countsByRule).map(([rule, count]) => {
-            const meta = ruleMeta[rule] || { label: rule, className: 'normal' };
+            const meta = ruleMeta[rule] || { label: 'Lý do khác', className: 'normal' };
             return `
                 <button type="button" class="excluded-summary-chip ${meta.className}" data-rule="${escapeHtml(rule)}">
                     <span>${escapeHtml(meta.label)}</span>
@@ -731,19 +736,24 @@
         }
 
         const ruleMeta = {
-            prerequisite: 'Thiếu tiên quyết',
-            open_semester: 'Sai kỳ mở học phần',
-            recommended_semester: 'Chưa đến kỳ khuyến nghị',
-            specialization: 'Chuyên ngành chưa xét/không khớp',
+            prerequisite: 'Chưa đạt môn tiên quyết',
+            open_semester: 'Học kỳ tới không mở lớp',
+            recommended_semester: 'Chưa đến học kỳ của môn',
+            specialization: 'Học phần chuyên ngành khác',
             major: 'Không thuộc ngành học',
-            already_passed: 'Đã hoàn thành',
+            already_passed: 'Đã học đạt',
             noise_course: 'Ngoài phạm vi gợi ý',
-            national_defense: 'Giáo dục quốc phòng',
-            elective_quota: 'Nhóm học phần tự chọn đã hoàn thành',
-            max_credits: 'Vượt giới hạn tín chỉ',
-            corequisite: 'Thiếu học phần song hành',
-            forced_semester: 'Sai ràng buộc học kỳ',
-            course_credit_limit: 'Tín chỉ học phần quá lớn',
+            national_defense: 'Giáo dục quốc phòng (đăng ký riêng)',
+            elective_quota: 'Nhóm tự chọn đã đủ',
+            max_credits: 'Vượt số tín chỉ của kế hoạch',
+            corequisite: 'Phải học cùng môn khác',
+            forced_semester: 'Chỉ học ở học kỳ quy định',
+            course_credit_limit: 'Số tín chỉ quá lớn',
+            english_level_waived: 'Được miễn bậc tiếng Anh',
+            graduation_debt: 'Còn nợ môn, chưa xét học phần tốt nghiệp',
+            not_in_program: 'Không thuộc chương trình đào tạo',
+            not_in_curriculum: 'Không thuộc chương trình đào tạo',
+            archived_course: 'Ngừng mở đăng ký',
         };
 
         const detailList = list.filter(course => ((course.failed_rules || [])[0] || 'other') === rule)
@@ -767,7 +777,7 @@
         section.dataset.selectedRule = rule;
         detail.style.display = 'block';
         detailHint.style.display = 'block';
-        detailHint.textContent = `${ruleMeta[rule] || rule}: ${detailList.length} học phần`;
+        detailHint.textContent = `${ruleMeta[rule] || 'Lý do khác'}: ${detailList.length} học phần`;
         toggleBtn.style.display = 'inline-block';
         toggleBtn.textContent = 'Ẩn chi tiết';
     }
