@@ -1,7 +1,7 @@
 # Kế hoạch: Chatbot hỏi đáp học vụ dựa trên Ontology + SPARQL (Ontology-based QA)
 
 **Vị trí trong đồ án:** thành phần thứ hai, bổ trợ cho AI Agent lập kế hoạch học tập.
-**Trạng thái triển khai:** tầng công cụ (IMPACT, COURSE_INFO, GRAD_GAP, SUBSTITUTE, ACCELERATE, WHY_PLAN) và lớp hiểu câu hỏi (ý định, liên kết thực thể, router) đã có; kiến trúc và hàm sử dụng xem [CHATBOT_QA_TOOLS.md](CHATBOT_QA_TOOLS.md). Bộ câu hỏi kiểm thử (245 câu, gold độc lập, đã đối chiếu 171/171 với tool) xem [experiments/qa_benchmark/README.md](../experiments/qa_benchmark/README.md); còn thiếu cố vấn duyệt mẫu và đóng băng. Chưa làm: composer/verifier, endpoint chat, chạy so sánh baseline.
+**Trạng thái triển khai:** tầng công cụ (IMPACT, COURSE_INFO, GRAD_GAP, SUBSTITUTE, ACCELERATE, WHY_PLAN) và lớp hiểu câu hỏi (ý định, liên kết thực thể, router) đã có; kiến trúc và hàm sử dụng xem [CHATBOT_QA_TOOLS.md](CHATBOT_QA_TOOLS.md). Bộ câu hỏi kiểm thử (307 câu gồm viết tắt, mơ hồ, ngoài phạm vi; gold độc lập, đối chiếu 214/215 với tool, câu lệch đã đánh dấu để cố vấn quyết định; phiếu duyệt PDF) xem [experiments/qa_benchmark/README.md](../experiments/qa_benchmark/README.md); còn thiếu cố vấn duyệt mẫu và đóng băng. Chưa làm: composer/verifier, endpoint chat, chạy so sánh baseline.
 **Nguyên tắc bất biến (theo CLAUDE.md):** LLM chỉ *hiểu câu hỏi* và *diễn đạt câu trả lời*; mọi dữ kiện học vụ (mã môn, tín chỉ, tiên quyết, điều kiện tốt nghiệp) phải đến từ ontology/rule engine kèm evidence. Không có evidence thì chatbot từ chối, không đoán.
 
 ## 1. Tái sử dụng những gì đã có

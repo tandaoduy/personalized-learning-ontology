@@ -88,6 +88,11 @@ class QAToolRouter:
             if ambiguous:
                 return QAOutcome("needs_clarification", intent, tool, clarification={
                     "reason": "course_ambiguous", "mention": ambiguous[0].text, "candidates": list(ambiguous[0].candidates)})
+            uncertain = [m for m in item.mentions if m.uncertain]
+            if uncertain:                    # khớp gần đúng, độ tin cậy thấp: hỏi "có phải môn X không?"
+                return QAOutcome("needs_clarification", intent, tool, clarification={
+                    "reason": "course_uncertain", "mention": uncertain[0].text, "candidates": list(uncertain[0].candidates),
+                    "score": uncertain[0].score})
         if intent == PLAN_REQUEST:
             return QAOutcome("route_to_pipeline", intent, tool, planning_hints=dict(item.params))
         try:

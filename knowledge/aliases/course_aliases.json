@@ -1,0 +1,25 @@
+{
+  "version": "course-aliases-v1",
+  "status": "draft: chờ cố vấn duyệt",
+  "description": "Tên gọi tắt quen dùng của học phần. Mỗi mục trỏ tới TÊN học phần đúng như trong ontology; mã học phần được tra từ ontology lúc chạy (tên trùng nhiều mã thì ưu tiên CTĐT của sinh viên, vẫn trùng thì hỏi lại). Viết tắt theo chữ cái đầu (vd. CSDL, CTDL, MMT) được sinh tự động từ tên trong ontology, không cần liệt kê ở đây. case_sensitive=true: chỉ nhận khi viết HOA, dùng cho viết tắt trùng một từ tiếng Việt thường gặp (vd. 'ai').",
+  "aliases": [
+    {"alias": "OOP", "course_name": "Lập trình hướng đối tượng"},
+    {"alias": "LTHĐT", "course_name": "Lập trình hướng đối tượng"},
+    {"alias": "CTDL&GT", "course_name": "Cấu trúc dữ liệu và giải thuật"},
+    {"alias": "CTDLGT", "course_name": "Cấu trúc dữ liệu và giải thuật"},
+    {"alias": "CTDL", "course_name": "Cấu trúc dữ liệu và giải thuật"},
+    {"alias": "DSA", "course_name": "Cấu trúc dữ liệu và giải thuật"},
+    {"alias": "AI", "course_name": "Trí tuệ nhân tạo", "case_sensitive": true},
+    {"alias": "ML", "course_name": "Học máy", "case_sensitive": true},
+    {"alias": "XSTK", "course_name": "Xác suất - Thống kê"},
+    {"alias": "THĐC", "course_name": "Tin học đại cương A (LT+TH)"},
+    {"alias": "KTCT", "course_name": "Kinh tế Chính trị Mác - Lênin"},
+    {"alias": "Triết", "course_name": "Triết học Mác-Lênin"},
+    {"alias": "Triết học", "course_name": "Triết học Mác-Lênin"},
+    {"alias": "Lịch sử Đảng", "course_name": "Lịch sử Đảng Cộng sản Việt Nam"},
+    {"alias": "LSĐ", "course_name": "Lịch sử Đảng Cộng sản Việt Nam"},
+    {"alias": "PTTK", "course_name": "Phân tích thiết kế hệ thống thông tin"},
+    {"alias": "Web 1", "course_name": "Thiết kế và lập trình Web 1"},
+    {"alias": "Web 2", "course_name": "Thiết kế lập trình Web 2"}
+  ]
+}
