@@ -273,7 +273,9 @@ class EntityLinker:
 
 # ---- luật ý định (đã chuẩn hoá, không dấu). Thứ tự = độ ưu tiên trong một mệnh đề. ----
 _RULES: tuple[tuple[str, re.Pattern], ...] = (
-    (WHY_PLAN, re.compile(r"\b(vi sao|tai sao|ly do|sao lai|giai thich)\b")),
+    # "vì sao …", và câu hỏi "vì sao không" viết tắt: "sao (em) không có môn X", "môn X sao chưa được đề xuất"
+    # (không tính "làm sao …": đó là hỏi cách làm).
+    (WHY_PLAN, re.compile(r"\b(vi sao|tai sao|ly do|sao lai|giai thich)\b|(?<!lam )\bsao\b(?=.*\b(khong|chua)\b)")),
     (SUBSTITUTE, re.compile(r"\b(thay the|thay bang|thay mon|thay cho|doi sang|doi mon|mon khac|khong thich hoc|"
                             r"khong muon hoc|khong hoc duoc|tranh mon)\b")),
     (ACCELERATE, re.compile(r"\b(hoc vuot|hoc truoc|hoc som|rut ngan|ra truong som|tot nghiep som|hoc nhanh|"

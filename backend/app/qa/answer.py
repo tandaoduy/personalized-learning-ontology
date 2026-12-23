@@ -15,9 +15,11 @@ from hashlib import sha256
 from typing import Iterable, Mapping
 
 from backend.app.schemas import OntologyFactEvidence, RDFTriple
+from backend.app.services.recommendation.plain_reasons import RULE_LABELS, exclusion_clause
 
 from .accelerate import AccelerationResult
 from .course_info import CourseInfo
+from .course_status import CourseStatus
 from .failed_courses import FailedCoursesResult
 from .graduation_gap import GraduationGap
 from .impact import ImpactResult
@@ -50,9 +52,17 @@ RULE_VI = {
     "ENGLISH_COURSE_CREDITS": "số tín chỉ đăng ký của học phần tiếng Anh",
     "PHYSICAL_EDUCATION_REGISTRATION_CREDIT": "số tín chỉ đăng ký của học phần Giáo dục thể chất",
 }
-REJECT_RULE_VI = {"prerequisite": "chưa đủ tiên quyết", "semester_offering": "không mở lớp kỳ tới", "open_semester": "không mở lớp kỳ tới",
-                  "elective_quota": "nhóm tự chọn đã đủ", "recommended_semester": "thuộc học kỳ sau", "credit_limit": "vượt trần tín chỉ",
-                  "corequisite": "vướng học phần song hành", "not_eligible": "chưa đủ điều kiện"}
+REJECT_RULE_VI = {"prerequisite": "chưa đạt môn tiên quyết", "semester_offering": "học kỳ tới không mở lớp",
+                  "open_semester": "học kỳ tới không mở lớp", "elective_quota": "nhóm tự chọn đã đủ",
+                  "recommended_semester": "chưa đến học kỳ của môn", "credit_limit": "vượt số tín chỉ tối đa của học kỳ",
+                  "corequisite": "phải học cùng một môn chưa đủ điều kiện", "not_eligible": "chưa đủ điều kiện",
+                  "evidence_unavailable": "chưa đủ dữ liệu để kiểm tra"}
+
+
+def _reject_label(rule: str) -> str:
+    """Nhãn dễ hiểu của một luật; luật lạ thì nói chung chung, không in mã luật cho sinh viên."""
+    label = REJECT_RULE_VI.get(rule) or RULE_LABELS.get(rule)
+    return label[:1].lower() + label[1:] if label else "chưa đủ điều kiện"
 
 CODE_TOKEN = re.compile(r"(?<![\w])(?:[A-Z]{2,4}\d{3,4}|\d{5,6})(?![\w])")
 CREDIT_TOKEN = re.compile(r"(\d+(?:[.,]\d+)?)\s*(?:tín chỉ|TC|tc)(?![\w])")
@@ -329,7 +339,7 @@ def _substitute(w: _Writer, r: SubstituteResult) -> str:
     if r.rejected:
         reasons = []
         for rej in r.rejected[:5]:
-            why = ", ".join(dict.fromkeys(REJECT_RULE_VI.get(x, x) for x in rej.rules)) or "chưa đủ điều kiện"
+            why = ", ".join(dict.fromkeys(_reject_label(x) for x in rej.rules)) or "chưa đủ điều kiện"
             reasons.append(f"{w.course(rej.code, ev, rej.name)} ({why})")
         more = f" và {len(r.rejected) - 5} học phần khác" if len(r.rejected) > 5 else ""
         lines.append("- Không chọn được: " + "; ".join(reasons) + more + ".")
@@ -386,6 +396,49 @@ def _plan(w: _Writer, p: PlanExplanation, proposal: bool) -> str:
     if proposal:
         lines.append("Bạn có thể hỏi tiếp \u201cVì sao?\u201d hoặc \u201cVì sao có môn X?\u201d.")
     return "\n".join(lines)
+
+
+def _course_status(w: _Writer, r: CourseStatus) -> str:
+    """"Vì sao môn B chưa được đề xuất?" — nói bằng lời dễ hiểu, vd. "… chưa được đề xuất vì bạn chưa đạt môn A"."""
+    engine_ev = w.rule("ELIGIBILITY_REPORT", "kết quả xét điều kiện đăng ký học kỳ tới của bộ máy gợi ý "
+                       f"({r.rule_source}) theo CTĐT {r.program_id} và hồ sơ học tập")
+    head = w.course(r.code, engine_ev, r.name)
+    if r.status == "already_passed":
+        return f"{w.Who} đã học đạt {head}, nên môn này không cần đề xuất nữa."
+    if r.status == "not_in_program":
+        return f"{head} không thuộc chương trình đào tạo {r.program_id} của {w.who}, nên hệ thống không đề xuất môn này."
+    if r.status == "not_eligible":
+        eids = engine_ev
+        if r.rule == "prerequisite":
+            eids = w.onto(r.prerequisite_evidence, f"Học phần tiên quyết của {r.code}") + engine_ev
+            eids += w.record("PASSED_FAILED", "Kết quả các học phần trong hồ sơ sinh viên", "đã đạt / chưa đạt")
+        limit = w.rule("REGISTER_MAX_CREDITS", "số tín chỉ tối đa được đăng ký mỗi học kỳ") if r.rule in (
+            "course_credit_limit", "max_credits") else ()
+        clause = exclusion_clause(r.rule or "other", r.detail, who=w.who,
+                                  course=lambda c: w.course(c, eids, r.names.get(c)),
+                                  credits=lambda v: w.credits(v, engine_ev + limit))
+        return f"{head} chưa được đề xuất cho học kỳ {r.next_semester} vì {clause}."
+    if r.status == "eligible_no_plan":
+        ask = ("hãy hỏi “Kỳ sau tôi nên học những môn nào?”" if w.who == "bạn"
+               else "hãy yêu cầu “Lập kế hoạch kỳ sau cho sinh viên …”")
+        return (f"{head} đủ điều kiện đăng ký trong học kỳ {r.next_semester}. Hiện chưa có kế hoạch nào để đối chiếu; "
+                f"{ask} để xem môn này có được xếp vào kế hoạch không.")
+    plan_ev = w.agent("PLAN_" + r.plan.plan_hash[:24], "Kế hoạch đã qua bộ kiểm định StandardValidator",
+                      f"run {r.plan.run_id}, plan {r.plan.plan_id}")
+    total = w.credits(r.plan.credits, plan_ev)
+    if r.same_group:
+        group, chosen = r.same_group
+        group_ev = w.agent("GROUPS_" + r.plan.plan_hash[:24], "Nhóm tự chọn của CTĐT trong lần chạy Agent", group)
+        others = w.course_list(chosen, lambda c: plan_ev + group_ev, r.names)
+        why = (f"đây là môn tự chọn cùng nhóm “{w.text(group, group_ev)}” với {others}, môn mà kế hoạch đã chọn "
+               "cho nhóm này; các môn trong cùng nhóm tự chọn có thể thay cho nhau")
+    elif r.lower_priority:
+        why = (f"kế hoạch ({total}) đã chọn các môn được ưu tiên hơn, như môn học lại, môn bắt buộc "
+               "và môn đúng học kỳ của chương trình")
+    else:
+        why = f"phương án hợp lệ được xếp hạng cao nhất ({total}) được ghép từ tổ hợp môn khác"
+    return (f"{head} đủ điều kiện đăng ký trong học kỳ {r.next_semester} nhưng chưa được xếp vào kế hoạch đề xuất vì {why}. "
+            f"Nếu muốn học môn này, {w.who} có thể đổi môn ở trang Kế hoạch học tập.")
 
 
 def _failed(w: _Writer, r: FailedCoursesResult) -> str:
@@ -500,6 +553,8 @@ def _part(w: _Writer, o: QAOutcome, fields: tuple[str, ...]) -> str:
             out.append(_accelerate(w, r))
         elif isinstance(r, PlanExplanation):
             out.append(_plan(w, r, proposal=o.intent == PLAN_REQUEST))
+        elif isinstance(r, CourseStatus):
+            out.append(_course_status(w, r))
         elif isinstance(r, FailedCoursesResult):
             out.append(_failed(w, r))
         else:

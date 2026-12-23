@@ -79,10 +79,19 @@ def test_plan_request_runs_agent_and_why_uses_that_run(make_client):
     why = ask(client, "Vì sao hệ thống đề xuất kế hoạch này?").get_json()["data"]
     assert why["parts"][0]["intent"] == "WHY_PLAN" and why["parts"][0]["status"] == "ok" and why["verified"]
     assert any(e["source"] == "agent_run" for e in why["evidence"])
-    # INS339 SV001 đã học xong nên không có trong kế hoạch: phải nói rõ, không trả lời chung chung
+    # INS339 SV001 đã học xong nên không có trong kế hoạch: nói rõ lý do bằng lời dễ hiểu, không báo lỗi chung chung
     other = ask(client, "Vì sao có môn INS339?").get_json()["data"]
-    assert other["parts"][0]["status"] == "error"
-    assert "không có trong kế hoạch đề xuất" in other["answer"]
+    assert other["parts"][0]["status"] == "ok" and other["verified"]
+    assert "Bạn đã học đạt INS339" in other["answer"] and "không cần đề xuất" in other["answer"]
+    # môn chưa đủ điều kiện: "… chưa được đề xuất … vì bạn …", lấy từ quyết định của bộ xét điều kiện, không in mã luật
+    run = app.agent_run_store.load_result(plan["run_id"])
+    blocked = next(d for d in run["course_space"]["decisions"] if d["status"] == "ineligible"
+                   and d["reason_code"] not in ("ALREADY_COMPLETED", "NOT_IN_PROGRAM", "NOISE_COURSE"))
+    assert blocked["reason_text"] and "_" not in blocked["reason_text"]
+    why_not = ask(client, f"Sao không có môn {blocked['course_code']} trong kế hoạch?").get_json()["data"]
+    assert why_not["parts"][0]["intent"] == "WHY_PLAN" and why_not["verified"], why_not["answer"]
+    assert f"{blocked['course_code']} – " in why_not["answer"] and "chưa được đề xuất" in why_not["answer"]
+    assert blocked["reason_code"] not in why_not["answer"] and "_" not in why_not["answer"]
 
 
 def test_chat_widget_on_student_and_advisor_pages_only(make_client):

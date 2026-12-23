@@ -12,6 +12,7 @@ from backend.app.services.ontology_evidence_service import EvidenceSourceError
 
 from .accelerate import find_acceleration
 from .course_info import get_course_info
+from .course_status import CourseStatus, explain_course_status, plan_ref
 from .failed_courses import find_failed_courses
 from .graduation_gap import find_graduation_gap
 from .impact import find_impacted_courses
@@ -128,9 +129,12 @@ class QAToolRouter:
         if item.intent == ACCELERATE:
             return find_acceleration(self.engine, self.service, student, v, item.params.get("target_credits"))
         if item.intent == WHY_PLAN:
+            if item.course_codes:            # "Vì sao có/không có môn X?": trả lời cho từng môn được hỏi
+                results = tuple(self.explain_course(student, code, run_result) for code in item.course_codes)
+                return results[0] if len(results) == 1 else results
             if run_result is None:
                 raise EvidenceSourceError("WHY_PLAN_NO_EXPLANATIONS")
-            return explain_plan(run_result, v, course_code=item.course_codes[0] if item.course_codes else None)
+            return explain_plan(run_result, v)
         # Các tool dưới đây nhận một học phần; hỏi nhiều học phần thì trả kết quả cho từng học phần.
         runners = {
             COURSE_INFO: lambda c: get_course_info(self.service, c, v, program_id=self._program_id(student)),
@@ -139,6 +143,34 @@ class QAToolRouter:
         }
         results = tuple(runners[item.intent](code) for code in item.course_codes)
         return results[0] if len(results) == 1 else results
+
+    def explain_course(self, student, course_code: str, run_result):
+        """Môn có trong kế hoạch đề xuất: lý do của Agent (explain_plan). Môn không có trong kế hoạch (hoặc chưa có kế
+        hoạch): vì sao môn đó chưa được đề xuất, theo quyết định của bộ xét điều kiện (course_status)."""
+        v = self.version
+        code = self.engine._normalize_course_code(course_code)
+        plan = None
+        if run_result is not None:
+            try:
+                plan = explain_plan(run_result, v)
+            except EvidenceSourceError:
+                plan = None          # kế hoạch cũ/không toàn vẹn: không đối chiếu với nó, chỉ nêu điều kiện hiện tại
+        if plan is not None and code in {c for c, _ in plan.courses}:
+            return explain_plan(run_result, v, course_code=code)
+        return explain_course_status(self.engine, self.service, student, code, v, plan_ref(run_result, plan))
+
+    @staticmethod
+    def waits_for_plan(outcome: QAOutcome) -> bool:
+        """WHY_PLAN chưa trả lời trọn vì chưa có kế hoạch: trả lời lại sau khi Agent vừa lập kế hoạch trong cùng câu hỏi."""
+        if outcome.intent != WHY_PLAN:
+            return False
+        if outcome.status == "needs_plan":
+            return True
+        results = outcome.result if isinstance(outcome.result, tuple) else (outcome.result,)
+        return outcome.status == "ok" and any(isinstance(r, CourseStatus) and r.status == "eligible_no_plan" for r in results)
+
+    def answer_why(self, student, item: ParsedIntent, run_result) -> QAOutcome:
+        return self._dispatch(student, item, run_result)
 
     def _program_id(self, student) -> str | None:
         if student is None:

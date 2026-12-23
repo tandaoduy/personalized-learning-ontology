@@ -79,7 +79,7 @@ def _goal(student, hints: dict) -> str:
     return "accelerated" if "vượt" in str(getattr(student, "study_goal", "") or "").lower() else "on_time"
 
 
-def _run_planning(response: QAResponse, student, context: QAContext) -> QAResponse:
+def _run_planning(response: QAResponse, student, context: QAContext, router: QAToolRouter) -> QAResponse:
     """PLAN_REQUEST: chạy Agent pipeline (kế hoạch qua StandardValidator), lưu run, trả kế hoạch đề xuất kèm lý do.
     WHY_PLAN trong cùng câu ("Kỳ sau học gì? Vì sao?") được trả lời bằng chính run vừa chạy."""
     if not any(o.status == "route_to_pipeline" for o in response.outcomes):
@@ -109,12 +109,8 @@ def _run_planning(response: QAResponse, student, context: QAContext) -> QARespon
             outcomes[i] = QAOutcome("error", PLAN_REQUEST, "agent_pipeline", error_code="AGENT_PLANNING_FAILED")
     if run_result is not None:
         for i, (item, outcome) in enumerate(zip(response.parsed.intents, outcomes)):
-            if outcome.intent == WHY_PLAN and outcome.status == "needs_plan":
-                try:
-                    focus = item.course_codes[0] if item.course_codes else None
-                    outcomes[i] = QAOutcome("ok", WHY_PLAN, "explain_plan", result=explain_plan(run_result, version, course_code=focus))
-                except EvidenceSourceError as exc:
-                    outcomes[i] = QAOutcome("error", WHY_PLAN, "explain_plan", error_code=str(exc))
+            if router.waits_for_plan(outcome):
+                outcomes[i] = router.answer_why(student, item, run_result)
     return QAResponse(response.question, response.parsed, tuple(outcomes))
 
 
@@ -172,7 +168,7 @@ def _ask_advisor(question: str, payload: dict):
         context = parse_ctx if student is first else _context(key)
         response = router.run(student, parsed, context, detail=len(targets) <= 1)
         if student is not None:
-            response = _run_planning(response, student, context)
+            response = _run_planning(response, student, context, router)
         _save_context(key, context)
         run_id = context.last_run_id if len(targets) == 1 else None
         sections.append(Section(_ref(student) if student else None, QAResponse(question, response.parsed, response.outcomes)))
@@ -228,7 +224,7 @@ def ask():
     started = perf_counter()
     context = _context(student.student_id)
     router = QAToolRouter(engine, service, current_app.agent_run_store, llm_call=_llm_call())
-    response = _run_planning(router.answer(student, question, context), student, context)
+    response = _run_planning(router.answer(student, question, context), student, context, router)
     names = {code: data.get("name") for code, data in engine.course_data.items()}
     answer = compose(response, names, engine.course_data)
     _save_context(student.student_id, context)
