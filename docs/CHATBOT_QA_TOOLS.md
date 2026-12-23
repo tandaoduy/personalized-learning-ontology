@@ -9,7 +9,24 @@ Mã nguồn: [backend/app/qa/](../backend/app/qa/). Truy vấn SPARQL: [knowledg
 - **Mọi công cụ theo CTĐT của chính sinh viên** (khung theo lớp/hồ sơ, mục theo chuyên ngành đã chọn). Không có khung CTĐT riêng thì từ chối (`STUDENT_PROGRAM_FRAMEWORK_MISSING`), không đoán.
 - **Không tự viết lại quy tắc.** Công cụ gọi lại hàm của `RecommendationEngine`/`ProgressRiskAnalyzer` rồi gắn bằng chứng, nên không lệch với Eligibility, Validator và trang tiến độ.
 - **Fail-closed:** mã môn lạ, lệch version ontology, thiếu bằng chứng → `EvidenceSourceError`, hoặc đưa vào danh sách bị loại kèm lý do. Dữ liệu thiếu (vd. môn chưa có mô tả) được báo ở `missing`, không bịa.
+- **Mọi đề xuất luôn thỏa ràng buộc cứng** (xem mục 1A): tiên quyết, song hành, kỳ mở, kỳ khuyến nghị, tổng tín chỉ ≤ 27.
 - **Công cụ chỉ gợi ý.** Áp dụng vào kế hoạch phải đi qua `AgentPipeline.replan_from_feedback` để `StandardValidator` kiểm lại (xem mục 6).
+
+## 1A. Ràng buộc cứng của mọi đề xuất
+
+Áp dụng cho mọi công cụ trả về môn để đăng ký (SUBSTITUTE, ACCELERATE, kế hoạch của pipeline). File [constraints.py](../backend/app/qa/constraints.py) kiểm lại lựa chọn độc lập với bước chọn, bằng `engine.get_eligibility_report` và `engine._effective_coreqs`:
+
+| Ràng buộc | Cách bảo đảm |
+|---|---|
+| Tiên quyết (đạt tất cả) | môn không có trong danh sách đủ điều kiện của engine thì bị loại (`not_eligible`) |
+| Song hành | `with_corequisites` thêm mọi môn song hành chưa đạt vào lựa chọn; chúng cũng phải đủ điều kiện và tính vào tín chỉ |
+| Kỳ mở (lẻ/chẵn, `openSemesterType`) | luật `open_semester` của engine |
+| Kỳ khuyến nghị | chế độ "đúng hạn" của engine loại môn có kỳ khuyến nghị sau kỳ kế tiếp (`recommended_semester`) |
+| Tổng tín chỉ ≤ 27 | `engine.max_credits` (`REGISTER_MAX_CREDITS`), tính cả môn song hành (`credit_limit`) |
+
+- `check_selection(engine, student, codes, allow_ahead=False)` trả `SelectionCheck(ok, violations, total_credits, courses)`; `require_valid` ném `QA_PLAN_CONSTRAINT_VIOLATION:...` (fail-closed).
+- **Ngoại lệ duy nhất:** `ACCELERATE` (học vượt) bỏ luật kỳ khuyến nghị vì chính câu hỏi là xin học trước kỳ khuyến nghị; vẫn giữ nguyên các ràng buộc còn lại. `SUBSTITUTE` không có ngoại lệ này: môn của kỳ sau bị loại (`recommended_semester`).
+- Kiểm tra độc lập ở bộ câu hỏi: `experiments/qa_benchmark/verify_gold.py --exhaustive` dùng bộ đọc tham chiếu (không dùng engine) kiểm mọi đề xuất của mọi sinh viên tổng hợp; xem `backend/tests/test_qa_constraints.py`.
 
 ## 2. Kiến trúc
 
@@ -74,15 +91,17 @@ Câu hỏi lập kế hoạch kỳ sau (`PLAN_REQUEST`) và xác nhận kế ho�
    - **bắt buộc → `required_not_substitutable`** (kèm môn tương đương nếu có trong `EQUIVALENT_COURSES`);
    - tự chọn → bước 2.
 2. Nhóm tự chọn của A (`program["groups"]`); `engine._program_group_remaining` ≤ 0 → `group_already_satisfied` (A vốn không cần).
-3. Ứng viên = môn tự chọn **cùng section** với A. Mỗi ứng viên phải nằm trong `engine.get_eligibility_report` (chế độ đúng hạn → `on_schedule`; chế độ học vượt → `ahead_of_schedule`). Phần còn lại vào `rejected` với `failed_rules` và `reasons` của engine (vd. `prerequisite`, `open_semester`, `elective_quota`).
+3. Ứng viên = môn tự chọn **cùng section** với A và phải nằm trong `engine.get_eligibility_report` chế độ **đúng hạn** (tiên quyết, kỳ mở, kỳ khuyến nghị, hạn mức nhóm). Môn của kỳ sau (chỉ có ở chế độ học vượt) vào `rejected` với luật `recommended_semester`. Phần còn lại vào `rejected` với `failed_rules` và `reasons` của engine (vd. `prerequisite`, `open_semester`, `elective_quota`).
+   Sau đó thay thử vào kế hoạch đúng tiến độ (bỏ A nếu A đang trong kế hoạch, thêm ứng viên và môn song hành) và chạy `check_selection`; vi phạm (vd. `credit_limit`) thì vào `rejected`. Mỗi ứng viên có `plan_credits_after` (≤ 27).
 4. Mỗi ứng viên có `shortfall_vs_original` (phần yêu cầu nhóm mà môn này đóng góp ít hơn A, tính bằng đơn vị của nhóm: tín chỉ hoặc số học phần), danh sách song hành bắt buộc đăng ký cùng, và bằng chứng: thuộc cùng section, tiên quyết theo CTĐT, học kỳ mở.
-5. Sắp xếp: `on_schedule` trước `ahead_of_schedule`, rồi theo thứ hạng ưu tiên của engine.
+5. Sắp xếp theo thứ hạng ưu tiên của engine (mọi ứng viên đều `on_schedule`).
 - Trạng thái: `substitutable`, `no_alternatives`, `required_not_substitutable`, `group_already_satisfied`, `already_passed`, `not_in_program`.
 
 ### 3.5 ACCELERATE: học vượt
 - "Học vượt" = môn đã đủ điều kiện nhưng khung CTĐT xếp ở kỳ sau. Ứng viên = `eligible("học vượt") − eligible("đúng hạn")`, loại môn học lại (cùng `engine.get_eligibility_report`, đổi `study_goal`, không sửa hồ sơ sinh viên).
 - Chạy hai lần Beam Search giống `capabilities/generation.py` (seed 42, `ranked[:24]`, `_random_select_electives` rồi `_beam_search_optimize`): kế hoạch đúng tiến độ (không trần) và kế hoạch học vượt (trần = `min(target_credits, engine.max_credits)`).
 - Kết quả: `baseline_*`, `accelerated_*`, `credit_headroom = max_credits − baseline_credits`, `candidates` (mỗi môn có `semesters_ahead`, `in_accelerated_plan`, bằng chứng), `added_other` (môn đúng tiến độ mà kế hoạch học vượt chọn thay đổi do xếp ưu tiên khác), `dropped`.
+- `require_valid` kiểm kế hoạch đúng tiến độ (đúng kỳ khuyến nghị) và kế hoạch học vượt (bỏ luật kỳ khuyến nghị) trước khi trả; vi phạm thì lỗi, không trả kết quả. Mỗi ứng viên có `fits_with_baseline` và `plan_credits_if_added` (thêm vào kế hoạch đúng tiến độ có còn ≤ 27 không); `operations()` từ chối môn không vừa hoặc tổng vượt trần.
 - Chưa tích hợp phân tích rủi ro; chỉ có số liệu thực (tín chỉ so với trần quy chế). Rủi ro đầy đủ sẽ có khi chạy qua pipeline.
 
 ### 3.6 WHY_PLAN: vì sao đề xuất kế hoạch này
@@ -181,6 +200,7 @@ Mỗi kết quả mang `OntologyFactEvidence` (`ontology_version`, `query_id`, `
 | [test_qa_course_info.py](../backend/tests/test_qa_course_info.py) | 6 mục + evidence, ghi bằng `TrainingOfficeService` rồi đọc lại; mục thiếu; theo CTĐT |
 | [test_qa_planning_tools.py](../backend/tests/test_qa_planning_tools.py) | GRAD_GAP khớp trang tiến độ và không bị cắt (4 CTĐT), nợ/bị chặn, bằng chứng; SUBSTITUTE: bắt buộc/không thuộc CTĐT/đã đạt/nhóm đã đủ/ứng viên cùng nhóm, hợp lệ theo engine, mọi môn trong nhóm là ứng viên hoặc bị loại có lý do; ACCELERATE: ứng viên chỉ là môn kỳ sau, trần tín chỉ, thao tác đúng schema phản hồi, tính xác định |
 | [test_qa_understanding_why_plan.py](../backend/tests/test_qa_understanding_why_plan.py) | chuẩn hoá, EntityLinker (mã, tên, mơ hồ, ưu tiên CTĐT), ý định và tham số, ngữ cảnh "môn đó", LLM parser (chỉ gọi khi luật yếu, chống bịa, fallback), router trên ontology thật, WHY_PLAN trên run thật của pipeline (nguyên văn claim, fail-closed khi sửa băm/phiên bản/thiếu dữ liệu, đọc từ `AgentRunStore`) |
+| [test_qa_constraints.py](../backend/tests/test_qa_constraints.py) | `check_selection` bắt từng loại vi phạm (kỳ khuyến nghị, tín chỉ > 27, tiên quyết, song hành); SUBSTITUTE không đề xuất môn kỳ sau hoặc vượt trần; ACCELERATE tôn trọng trần và `operations`; kiểm tra vét cạn bằng bộ đọc độc lập |
 | [test_course_description_outcomes.py](../backend/tests/test_course_description_outcomes.py) | lưu/đọc mô tả và CLO, API, kiểm tra đầu vào |
 
 Chạy: `python -m pytest backend/tests/test_qa_impact.py backend/tests/test_qa_course_info.py backend/tests/test_qa_planning_tools.py`.

@@ -5,15 +5,21 @@ Quy trình (mọi quy tắc do RecommendationEngine quyết định, tool chỉ 
    - bắt buộc  -> không thay được (chỉ nêu môn tương đương nếu EQUIVALENT_COURSES khai báo);
    - tự chọn   -> tiếp bước 2.
 2. Nhóm tự chọn của A (program["groups"]) còn thiếu bao nhiêu (engine._program_group_remaining). Nhóm đã đủ -> A vốn không cần.
-3. Ứng viên = các môn tự chọn CÙNG section/nhóm với A. Mỗi ứng viên phải nằm trong danh sách đủ điều kiện của
-   engine.get_eligibility_report (tiên quyết, mở lớp, hạn mức nhóm, trần tín chỉ...): đúng tiến độ hoặc học vượt.
-   Môn không đủ điều kiện được liệt kê ở `rejected` kèm quy tắc và lý do của engine.
+3. Ứng viên = các môn tự chọn CÙNG section/nhóm với A. Mỗi ứng viên phải nằm trong danh sách đủ điều kiện ĐÚNG TIẾN ĐỘ của
+   engine.get_eligibility_report (tiên quyết, kỳ mở, kỳ khuyến nghị, hạn mức nhóm). Môn của kỳ sau (cần học vượt) bị loại với
+   luật recommended_semester: muốn học vượt thì hỏi ACCELERATE.
+4. Thay thử vào kế hoạch đúng tiến độ của sinh viên (bỏ A nếu A đang trong kế hoạch, thêm ứng viên và môn song hành bắt buộc
+   của nó) rồi kiểm lại bằng constraints.check_selection: tiên quyết, song hành, kỳ mở, kỳ khuyến nghị và tổng tín chỉ <= 27.
+   Ứng viên làm kế hoạch vi phạm bị chuyển sang `rejected` kèm luật vi phạm (ví dụ credit_limit).
+Môn không đủ điều kiện được liệt kê ở `rejected` kèm quy tắc và lý do.
 Kết quả chỉ là gợi ý. Áp dụng vào kế hoạch phải đi qua replan_from_feedback (thao tác "replace") để StandardValidator kiểm lại.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass, replace as dc_replace
 
+from backend.app.qa.accelerate import _plan as baseline_plan
+from backend.app.qa.constraints import check_selection
 from backend.app.qa.program_context import (check_snapshot, course_evidence, membership_triples, resolve_student_program,
                                             section_requirement_triples, triples_key)
 from backend.app.schemas import OntologyFactEvidence, RDFTriple
@@ -37,6 +43,7 @@ class SubstituteCandidate:
     corequisites: tuple[str, ...]    # phải đăng ký cùng
     group_weight: float              # đóng góp vào nhóm tự chọn (tín chỉ hoặc số học phần)
     shortfall_vs_original: float     # phần yêu cầu nhóm mà môn này đóng góp ít hơn môn A (0 = bù đủ)
+    plan_credits_after: float        # tổng tín chỉ kỳ tới nếu thay vào kế hoạch đúng tiến độ (đã gồm môn song hành), luôn <= trần
     reasons: tuple[str, ...]         # lý do của engine
     evidence: dict                   # membership / prerequisites / offering
 
@@ -113,11 +120,13 @@ def find_substitutes(engine, service: OntologyEvidenceService, student, course_c
             return done("group_already_satisfied", kind="elective", group=group_info, evidence=evidence)
 
     weight = lambda c: engine._group_weight(group, c) if group is not None else float(engine.course_data[c].get("credit", 0) or 0)
-    standard, std_excluded, *_ = engine.get_eligibility_report(student)
+    standard, std_excluded, *_ = engine.get_eligibility_report(student, study_goal="đúng hạn")
     ahead, ahead_excluded, *_ = engine.get_eligibility_report(student, study_goal="học vượt")
     std_rank = {c.code: i for i, c in enumerate(standard)}
-    ahead_by_code = {c.code: c for c in ahead}
+    standard_by_code = {c.code: c for c in standard}
+    ahead_codes = {c.code for c in ahead}
     excluded_by_code = {e.code: e for e in list(ahead_excluded) + list(std_excluded)}
+    base_plan = {c.code for c in baseline_plan(engine, student, "đúng hạn", None)}
 
     pool = sorted(c for c, e in program["courses"].items()
                   if c != code and c in resolved.scope and e["kind"] == "elective" and e.get("section") == section)
@@ -125,11 +134,20 @@ def find_substitutes(engine, service: OntologyEvidenceService, student, course_c
     for other in pool:
         if other in passed:
             continue
-        item = ahead_by_code.get(other)
+        item = standard_by_code.get(other)
         if item is None:
+            if other in ahead_codes:                       # đủ điều kiện nhưng chưa đến kỳ khuyến nghị: không đề xuất thay thế
+                rejected.append(RejectedAlternative(other, engine.course_data[other].get("name", other), ("recommended_semester",),
+                                                    ("Chưa đến học kỳ khuyến nghị; muốn học vượt hãy hỏi mục học vượt.",)))
+                continue
             ex = excluded_by_code.get(other)
             rejected.append(RejectedAlternative(other, engine.course_data[other].get("name", other),
                                                 tuple(ex.failed_rules) if ex else (), tuple(ex.reasons) if ex else ()))
+            continue
+        trial = check_selection(engine, student, (base_plan - {code}) | {other})
+        if not trial.ok:
+            rules = tuple(dict.fromkeys(v.split(":")[0] for v in trial.violations))
+            rejected.append(RejectedAlternative(other, item.name, rules, tuple(trial.violations)))
             continue
         try:
             ev = course_evidence(service, resolved.node, other, expected_ontology_version, resolved.program_id)
@@ -138,9 +156,10 @@ def find_substitutes(engine, service: OntologyEvidenceService, student, course_c
             continue
         candidates.append((std_rank.get(other, 10 ** 6), SubstituteCandidate(
             code=other, name=item.name, credits=float(item.credits), recommended_semester=item.recommended_semester,
-            timing="on_schedule" if other in std_rank else "ahead_of_schedule", is_retake=item.is_retake,
+            timing="on_schedule", is_retake=item.is_retake,
             corequisites=tuple(item.corequisites), group_weight=weight(other),
-            shortfall_vs_original=max(0.0, weight(code) - weight(other)), reasons=tuple(item.reasons), evidence=ev)))
+            shortfall_vs_original=max(0.0, weight(code) - weight(other)), plan_credits_after=trial.total_credits,
+            reasons=tuple(item.reasons), evidence=ev)))
     ordered = tuple(c for _, c in sorted(candidates, key=lambda x: (x[1].timing != "on_schedule", x[0], x[1].code)))
     return done("substitutable" if ordered else "no_alternatives", kind="elective", group=group_info,
                 candidates=ordered, rejected=tuple(rejected), evidence=evidence)

@@ -15,6 +15,7 @@ import random
 from copy import deepcopy
 from dataclasses import dataclass, replace as dc_replace
 
+from backend.app.qa.constraints import check_selection, require_valid, with_corequisites
 from backend.app.qa.program_context import check_snapshot, course_evidence, resolve_student_program
 from backend.app.services.ontology_evidence_service import EvidenceSourceError, OntologyEvidenceService
 
@@ -33,6 +34,8 @@ class AheadCourse:
     corequisites: tuple[str, ...]
     reasons: tuple[str, ...]
     in_accelerated_plan: bool
+    fits_with_baseline: bool                 # thêm môn này (và môn song hành) vào kế hoạch đúng tiến độ vẫn thỏa mọi ràng buộc và <= trần tín chỉ
+    plan_credits_if_added: float
     evidence: dict
 
 
@@ -60,9 +63,15 @@ class AccelerationResult:
     def operations(self, codes=None) -> list[dict]:
         """Thao tác cho FeedbackRequest.operations: đổi mục tiêu sang học vượt rồi thêm các môn đã chọn."""
         chosen = list(codes) if codes is not None else list(self.added_in_plan)
-        allowed = {c.code for c in self.candidates}
-        if set(chosen) - allowed:
+        allowed = {c.code: c for c in self.candidates}
+        if set(chosen) - set(allowed):
             raise EvidenceSourceError("Course is not a verified acceleration candidate")
+        if any(not allowed[c].fits_with_baseline for c in chosen):
+            raise EvidenceSourceError("QA_PLAN_CONSTRAINT_VIOLATION:candidate_does_not_fit:" + ",".join(c for c in chosen if not allowed[c].fits_with_baseline))
+        # Cộng dồn tăng thêm của từng môn (đã gồm môn song hành; môn song hành dùng chung bị đếm lặp nên chỉ chặt hơn, không lỏng hơn).
+        total = self.baseline_credits + sum(allowed[c].plan_credits_if_added - self.baseline_credits for c in chosen)
+        if total > self.credit_max:
+            raise EvidenceSourceError(f"QA_PLAN_CONSTRAINT_VIOLATION:credit_limit:{total:g}>{self.credit_max:g}")
         return [{"kind": "change_goal", "goal": "accelerated"}] + [{"kind": "add", "course_code": c} for c in chosen]
 
 
@@ -90,14 +99,20 @@ def find_acceleration(engine, service: OntologyEvidenceService, student, expecte
     accelerated = _plan(engine, student, "học vượt", cap)
     baseline_codes = {c.code for c in baseline}
     in_plan = {c.code for c in accelerated} - baseline_codes
+    # Fail-closed: kế hoạch trả ra phải qua kiểm tra ràng buộc cứng (tiên quyết, song hành, kỳ mở, tổng tín chỉ <= trần);
+    # kế hoạch đúng tiến độ còn phải theo kỳ khuyến nghị. Chỉ kế hoạch học vượt mới được bỏ luật kỳ khuyến nghị.
+    require_valid(engine, student, baseline_codes, allow_ahead=False)
+    require_valid(engine, student, {c.code for c in accelerated}, allow_ahead=True)
 
     candidates = []
     for item in sorted((c for c in ahead if c.code not in standard_codes and not c.is_retake),
                        key=lambda c: (c.recommended_semester, c.code)):
+        trial = check_selection(engine, student, baseline_codes | {item.code}, allow_ahead=True)
         candidates.append(AheadCourse(
             code=item.code, name=item.name, credits=float(item.credits), recommended_semester=item.recommended_semester,
             semesters_ahead=max(0, item.recommended_semester - next_semester), corequisites=tuple(item.corequisites),
             reasons=tuple(item.reasons), in_accelerated_plan=item.code in in_plan,
+            fits_with_baseline=trial.ok, plan_credits_if_added=trial.total_credits,
             evidence=course_evidence(service, resolved.node, item.code, expected_ontology_version, resolved.program_id)))
     accelerated_codes = {c.code for c in accelerated}
     ahead_codes = {c.code for c in candidates}
