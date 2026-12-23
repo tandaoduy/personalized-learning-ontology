@@ -44,7 +44,6 @@ def test_input_validation_and_roles(make_client):
     student = make_client()
     assert ask(student, "  ").status_code == 400
     assert ask(student, "x" * 501).status_code == 400
-    assert ask(make_client("advisor", "advisor-001"), "Em còn thiếu gì để tốt nghiệp?").status_code == 400   # thiếu student_id
     assert ask(make_client("training_office", "pdt"), "Em còn thiếu gì để tốt nghiệp?").status_code == 403
     assert make_client(None, None).post("/api/qa/ask", json={"question": "a"}).status_code == 401
 
@@ -86,6 +85,84 @@ def test_plan_request_runs_agent_and_why_uses_that_run(make_client):
     assert "không có trong kế hoạch đề xuất" in other["answer"]
 
 
-def test_chat_widget_only_on_student_pages(make_client):
-    assert b'id="qaChat"' in make_client().get("/student").data
-    assert b'id="qaChat"' not in make_client("advisor", "advisor-001").get("/advisor").data
+def test_chat_widget_on_student_and_advisor_pages_only(make_client):
+    assert b'data-role="student"' in make_client().get("/student").data
+    assert b'data-role="advisor"' in make_client("advisor", "advisor-001").get("/advisor").data
+
+
+# ----------------------------------------------------------------------------- cố vấn
+ADVISOR_CLASS = "65.CNTT-1"
+
+
+@pytest.fixture
+def advisor(make_client, monkeypatch):
+    """Cố vấn advisor-001 chỉ được phân công lớp 65.CNTT-1 (SV001..SV079 trong dữ liệu mẫu)."""
+    monkeypatch.setattr(app.training_office_service, "assignments",
+                        lambda: [{"advisor_username": "advisor-001", "academic_class": ADVISOR_CLASS}])
+    return make_client("advisor", "advisor-001")
+
+
+def _outside_student():
+    return next(s for s in app.student_data_service.get_all_students() if s.academic_class != ADVISOR_CLASS)
+
+
+def test_advisor_failed_courses_then_follow_up_uses_same_student(advisor):
+    data = ask(advisor, "SV004 rớt những môn nào?").get_json()["data"]
+    assert data["parts"][0]["intent"] == "FAILED_COURSES" and data["verified"] and not data["refused"]
+    assert [s["student_id"] for s in data["students"]] == ["004"]
+    student = app.student_data_service.get_student("SV004")
+    assert all(code in data["answer"] for code in student.failed_courses)          # mọi môn đang nợ đều được liệt kê
+    assert "đang chặn" in data["answer"]                                           # môn nợ chặn học phần sau
+    assert any(e["source"] == "student_record" for e in data["evidence"])
+    follow = ask(advisor, "Sinh viên đó còn thiếu gì để tốt nghiệp?").get_json()["data"]
+    assert follow["parts"][0]["intent"] == "GRAD_GAP" and follow["parts"][0]["status"] == "ok"
+    assert [s["student_id"] for s in follow["students"]] == ["004"] and "Sinh viên 004" in follow["answer"]
+
+
+def test_advisor_question_without_student_asks_which_student(advisor):
+    data = ask(advisor, "Rớt Cơ sở dữ liệu thì ảnh hưởng gì?").get_json()["data"]
+    assert data["parts"][0]["status"] == "needs_clarification" and "sinh viên nào" in data["answer"]
+    info = ask(advisor, "Cơ sở dữ liệu có bao nhiêu tín chỉ?").get_json()["data"]      # không cần sinh viên
+    assert info["parts"][0]["intent"] == "COURSE_INFO" and info["parts"][0]["status"] == "ok" and info["verified"]
+
+
+def test_advisor_cannot_ask_about_student_outside_assigned_classes(advisor, tmp_path):
+    outside = _outside_student()
+    for question in (f"SV{outside.student_id} rớt những môn nào?", f"em {outside.name} rớt môn nào?"):
+        data = ask(advisor, question).get_json()["data"]
+        assert data["refused"] and data["students"] == [] and "không thuộc các lớp" in data["answer"]
+        assert outside.name not in data["answer"]
+    assert ask(advisor, "Em còn thiếu gì?", student_id=outside.student_id).status_code == 403   # chặn ở app.py
+    log = (tmp_path / "qa_logs" / "turns.jsonl").read_text(encoding="utf-8")
+    assert outside.name not in log and outside.student_id not in log                  # nhật ký không lưu tên/mã
+
+
+def test_advisor_batch_plan_for_several_students(advisor):
+    data = ask(advisor, "Lập kế hoạch kỳ sau cho SV001, SV003 và SV007").get_json()["data"]
+    assert [s["student_id"] for s in data["students"]] == ["001", "003", "007"]
+    assert data["parts"][0]["intent"] == "PLAN_REQUEST" and data["parts"][0]["status"] == "ok" and data["verified"]
+    lines = [l for l in data["answer"].splitlines() if l.startswith("- 0")]
+    assert len(lines) == 3 and all("tín chỉ" in l for l in lines)
+    plans = {e["evidence_id"] for e in data["evidence"] if e["evidence_id"].startswith("PLAN_")}
+    assert len(plans) == 3                                                         # mỗi em một kế hoạch đã qua validator
+    # nhóm không được nhớ: câu sau không nêu sinh viên thì phải hỏi lại
+    again = ask(advisor, "Còn thiếu gì để tốt nghiệp?").get_json()["data"]
+    assert again["parts"][0]["status"] == "needs_clarification"
+
+
+def test_advisor_whole_class_failed_summary_and_limits(advisor):
+    data = ask(advisor, "Cả lớp có những sinh viên nào đang nợ môn?").get_json()["data"]
+    class_size = sum(1 for s in app.student_data_service.get_all_students() if s.academic_class == ADVISOR_CLASS)
+    owing = [s for s in app.student_data_service.get_all_students() if s.academic_class == ADVISOR_CLASS and s.failed_courses]
+    assert data["verified"] and len(data["students"]) == class_size
+    assert f"{len(owing)}/{class_size} sinh viên" in data["answer"]
+    assert data["latency_ms"] < 5000                                               # dạng ngắn: không tính môn bị chặn
+    plan = ask(advisor, "Lập kế hoạch kỳ sau cho cả lớp").get_json()["data"]
+    assert plan["parts"][0]["status"] == "needs_clarification" and "vượt giới hạn" in plan["answer"]
+
+
+def test_advisor_reset_forgets_current_student(advisor):
+    ask(advisor, "SV004 rớt những môn nào?")
+    advisor.post("/api/qa/reset", json={})
+    data = ask(advisor, "Sinh viên đó còn thiếu gì để tốt nghiệp?").get_json()["data"]
+    assert data["parts"][0]["status"] == "needs_clarification"

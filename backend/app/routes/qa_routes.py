@@ -2,8 +2,13 @@
 
 Luồng: hiểu câu hỏi (luật, Gemini nếu bật) -> QA tool (ontology + rule engine) -> câu xin lập kế hoạch thì chạy Agent
 pipeline có sẵn (StandardValidator kiểm) -> soạn câu trả lời theo mẫu -> bộ kiểm tra: mã học phần / số tín chỉ không có
-bằng chứng thì từ chối. Sinh viên chỉ hỏi về hồ sơ của chính mình; cố vấn hỏi về sinh viên thuộc lớp được phân công
-(kiểm ở `advisor_scope_denied` trong app.py qua `student_id` trong body).
+bằng chứng thì từ chối. Sinh viên chỉ hỏi về hồ sơ của chính mình.
+
+Cố vấn: sinh viên được nhận diện ngay trong câu hỏi (mã, họ tên, lớp, "cả lớp"; xem `qa/students.py`), chỉ trong các
+lớp được phân công; không nêu thì dùng `student_id` trong body hoặc sinh viên của câu hỏi trước. Hỏi nhiều sinh viên:
+hiểu câu hỏi một lần, chạy tool / Agent cho từng sinh viên, soạn một câu trả lời chung (một dòng mỗi sinh viên với
+môn nợ, tiến độ tốt nghiệp, kế hoạch). Tên/mã sinh viên được thay bằng "sinh viên" trước khi đưa cho bộ hiểu câu hỏi
+(và LLM nếu bật).
 """
 from __future__ import annotations
 
@@ -19,10 +24,11 @@ from pydantic import ValidationError
 
 from backend.app.config import Config
 from backend.app.qa import QAContext, QAToolRouter, explain_plan
-from backend.app.qa.answer import compose
+from backend.app.qa.answer import BRIEF as BRIEF_COMPOSERS, Section, compose, compose_sections, compose_student_problem
+from backend.app.qa.students import StudentLinker, StudentRef
 from backend.app.qa.llm_gemini import build_llm_call
 from backend.app.qa.router import QAOutcome, QAResponse
-from backend.app.qa.understanding import PLAN_REQUEST, WHY_PLAN
+from backend.app.qa.understanding import NEEDS_STUDENT, PLAN_REQUEST, WHY_PLAN
 from backend.app.schemas import PlanningRequest
 from backend.app.services.ontology_evidence_service import EvidenceSourceError
 
@@ -30,6 +36,11 @@ bp = Blueprint("qa", __name__, url_prefix="/api/qa")
 MAX_QUESTION_LENGTH = 500
 DEFAULT_TARGET_CREDITS = 15.0          # giống mặc định của trang Kế hoạch học tập (agent-client.js)
 LOG_PATH = Path(Config.BASE_DIR) / "artifacts" / "qa_logs" / "qa_turns.jsonl"
+MAX_STUDENTS_PLAN = 30                 # lập kế hoạch ~0,5 s/sinh viên: tối đa ~15 s mỗi câu hỏi
+MAX_STUDENTS = 100                     # tra cứu dạng ngắn (môn nợ, tiến độ tốt nghiệp) ~0,1 s/sinh viên
+MAX_STUDENTS_DETAIL = 10               # ý định trả lời đầy đủ cho từng sinh viên (ảnh hưởng khi rớt, thay môn, học vượt, lý do)
+BRIEF_INTENTS = frozenset(BRIEF_COMPOSERS)
+ADVISOR_CONTEXT_KEY = "__advisor__"    # ngữ cảnh học phần khi cố vấn hỏi mà không nêu sinh viên
 _UNSET = object()
 
 
@@ -107,6 +118,75 @@ def _run_planning(response: QAResponse, student, context: QAContext) -> QARespon
     return QAResponse(response.question, response.parsed, tuple(outcomes))
 
 
+def _ref(student) -> StudentRef:
+    return StudentRef(student.student_id, student.name or "", student.academic_class or "")
+
+
+def _respond(answer, started: float, students=(), run_id=None):
+    service = current_app.ontology_evidence_service
+    return {**answer.to_dict(), "latency_ms": round((perf_counter() - started) * 1000, 1),
+            "ontology_version": service.ontology_version, "run_id": run_id,
+            "students": [_ref(s).to_dict() for s in students]}
+
+
+def _ask_advisor(question: str, payload: dict):
+    from backend.app.services.advisor_scope import filter_students
+    engine = current_app.recommendation_engine
+    started = perf_counter()
+    roster = current_app.student_data_service.get_all_students()
+    scope = filter_students(roster)
+    by_id = {s.student_id: s for s in scope}
+    names = {code: data.get("name") for code, data in engine.course_data.items()}
+    link = StudentLinker(scope, [s.student_id for s in roster]).link(question)
+    if link.problem:
+        data = _respond(compose_student_problem(question, link.problem, names), started)
+        _log_turn("advisor:" + str(session.get("username")), "(không xác định được sinh viên)", data)
+        return jsonify(success=True, data=data)
+    targets = [by_id[r.student_id] for r in link.students if r.student_id in by_id]
+    if not link.mentioned:
+        chosen = str(payload.get("student_id") or "").strip()
+        student = current_app.student_data_service.get_student(chosen) if chosen else None
+        if student is not None and student.student_id in by_id:          # ngoài phạm vi đã bị chặn 403 trong app.py
+            targets = [student]
+        else:
+            targets = [by_id[i] for i in session.get("qa_advisor_students") or () if i in by_id]
+
+    router = QAToolRouter(engine, current_app.ontology_evidence_service, current_app.agent_run_store, llm_call=_llm_call())
+    first = targets[0] if targets else None
+    parse_ctx = _context(first.student_id if first else ADVISOR_CONTEXT_KEY)
+    parsed = router.parse(first, link.masked_question, parse_ctx)
+    intents = {i.intent for i in parsed.intents}
+    student_intents = intents & NEEDS_STUDENT
+    limit = (MAX_STUDENTS_PLAN if PLAN_REQUEST in intents else
+             MAX_STUDENTS if student_intents <= BRIEF_INTENTS else MAX_STUDENTS_DETAIL)
+    if len(targets) > limit and intents & NEEDS_STUDENT:
+        data = _respond(compose_student_problem(question, {"reason": "too_many_students", "count": len(targets), "limit": limit}, names), started)
+        _log_turn("advisor:" + str(session.get("username")), link.masked_question, data)
+        return jsonify(success=True, data=data)
+    if not (intents & NEEDS_STUDENT):
+        targets = targets[:1]            # chỉ hỏi thông tin học phần: không cần lặp theo sinh viên
+
+    sections, run_id = [], None
+    for student in targets or [None]:
+        key = student.student_id if student else ADVISOR_CONTEXT_KEY
+        context = parse_ctx if student is first else _context(key)
+        response = router.run(student, parsed, context, detail=len(targets) <= 1)
+        if student is not None:
+            response = _run_planning(response, student, context)
+        _save_context(key, context)
+        run_id = context.last_run_id if len(targets) == 1 else None
+        sections.append(Section(_ref(student) if student else None, QAResponse(question, response.parsed, response.outcomes)))
+    if len(targets) == 1:                # chỉ "sinh viên đang hỏi" (một em) được nhớ cho câu sau; nhóm/lớp phải nêu lại
+        session["qa_advisor_students"] = [targets[0].student_id]
+    elif targets:
+        session.pop("qa_advisor_students", None)
+    answer = compose_sections(question, sections, names, engine.course_data)
+    data = _respond(answer, started, targets, run_id)
+    # nhật ký chỉ giữ câu hỏi đã che tên/mã sinh viên và mã sinh viên đã băm
+    _log_turn(",".join(s.student_id for s in targets) or "advisor:" + str(session.get("username")), link.masked_question, data)
+    return jsonify(success=True, data=data)
+
+
 def _log_turn(student_id: str, question: str, data: dict) -> None:
     """Ghi mỗi lượt để đánh giá; mã sinh viên được băm (ẩn danh)."""
     try:
@@ -131,6 +211,10 @@ def ask():
         return jsonify(success=False, error="QA_QUESTION_EMPTY"), 400
     if len(question) > MAX_QUESTION_LENGTH:
         return jsonify(success=False, error="QA_QUESTION_TOO_LONG"), 400
+    if session.get("role") == "advisor":
+        if current_app.recommendation_engine is None or current_app.ontology_evidence_service is None:
+            return jsonify(success=False, error="QA_UNAVAILABLE"), 503
+        return _ask_advisor(question, payload)
     student_id = _student_id(payload)
     if not student_id:
         return jsonify(success=False, error="QA_STUDENT_REQUIRED"), 403 if session.get("role") != "advisor" else 400
@@ -156,7 +240,11 @@ def ask():
 
 @bp.post("/reset")
 def reset():
-    """Bắt đầu cuộc trò chuyện mới: quên "môn đó" và kế hoạch vừa rồi."""
+    """Bắt đầu cuộc trò chuyện mới: quên "môn đó", kế hoạch vừa rồi và (cố vấn) sinh viên đang hỏi."""
+    if session.get("role") == "advisor":
+        session.pop("qa_context", None)
+        session.pop("qa_advisor_students", None)
+        return jsonify(success=True)
     student_id = _student_id(request.get_json(silent=True) or {})
     student = current_app.student_data_service.get_student(student_id) if student_id else None
     if student is not None:                   # ngữ cảnh lưu theo mã đã chuẩn hoá (student.student_id), như ở /ask

@@ -11,6 +11,7 @@
 .qa-chat__head small { display: block; color: #dbeafe; font-size: 11.5px; }
 .qa-chat__head-actions { display: flex; gap: 6px; }
 .qa-chat__head button { border: 1px solid rgba(255, 255, 255, .5); background: transparent; color: #fff; border-radius: 6px; padding: 2px 8px; cursor: pointer; }
+.qa-chat__subject { padding: 6px 14px; background: #eff6ff; border-bottom: 1px solid #bfdbfe; color: #1e3a8a; font-size: 12.5px; }
 .qa-chat__log { flex: 1; overflow-y: auto; padding: 12px; background: #f8fafc; display: flex; flex-direction: column; gap: 10px; }
 .qa-msg { max-width: 92%; }
 .qa-msg--user { align-self: flex-end; }

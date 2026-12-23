@@ -12,17 +12,18 @@ from backend.app.services.ontology_evidence_service import EvidenceSourceError
 
 from .accelerate import find_acceleration
 from .course_info import get_course_info
+from .failed_courses import find_failed_courses
 from .graduation_gap import find_graduation_gap
 from .impact import find_impacted_courses
 from .program_context import resolve_student_program
 from .substitute import find_substitutes
-from .understanding import (ACCELERATE, COURSE_INFO, GRAD_GAP, IMPACT, NEEDS_COURSE, PLAN_REQUEST, SUBSTITUTE, UNKNOWN,
-                            WHY_PLAN, EntityLinker, HybridParser, ParsedIntent, ParsedQuestion, QAContext)
+from .understanding import (ACCELERATE, COURSE_INFO, FAILED_COURSES, GRAD_GAP, IMPACT, NEEDS_COURSE, NEEDS_STUDENT,
+                            PLAN_REQUEST, SUBSTITUTE, UNKNOWN, WHY_PLAN, EntityLinker, HybridParser, ParsedIntent, ParsedQuestion, QAContext)
 from .why_plan import explain_plan
 
 TOOL_NAMES = {COURSE_INFO: "get_course_info", IMPACT: "find_impacted_courses", GRAD_GAP: "find_graduation_gap",
               SUBSTITUTE: "find_substitutes", ACCELERATE: "find_acceleration", WHY_PLAN: "explain_plan",
-              PLAN_REQUEST: "agent_pipeline"}
+              PLAN_REQUEST: "agent_pipeline", FAILED_COURSES: "find_failed_courses"}
 
 
 @dataclass(frozen=True)
@@ -49,18 +50,30 @@ class QAToolRouter:
         self.version = service.ontology_version
 
     def _parser(self, student) -> HybridParser:
-        try:
-            scope = resolve_student_program(self.engine, student).scope      # ưu tiên học phần thuộc CTĐT của sinh viên
-        except EvidenceSourceError:
-            scope = frozenset()
+        scope = frozenset()
+        if student is not None:
+            try:
+                scope = resolve_student_program(self.engine, student).scope      # ưu tiên học phần thuộc CTĐT của sinh viên
+            except EvidenceSourceError:
+                pass
         return HybridParser(EntityLinker(self.engine.course_data, scope), self.llm_call)
+
+    def parse(self, student, question: str, context: QAContext | None = None) -> ParsedQuestion:
+        """Chỉ hiểu câu hỏi (gọi LLM nếu cần). `student` có thể là None (cố vấn hỏi thông tin học phần)."""
+        return self._parser(student).parse(question, context if context is not None else QAContext())
 
     def answer(self, student, question: str, context: QAContext | None = None, run_id: str | None = None,
                run_result: dict | None = None) -> QAResponse:
         context = context if context is not None else QAContext()
-        parsed = self._parser(student).parse(question, context)
+        return self.run(student, self.parse(student, question, context), context, run_id, run_result)
+
+    def run(self, student, parsed: ParsedQuestion, context: QAContext | None = None, run_id: str | None = None,
+            run_result: dict | None = None, *, detail: bool = True) -> QAResponse:
+        """Gọi tool cho câu hỏi đã hiểu. Cố vấn hỏi nhiều sinh viên: hiểu một lần, gọi `run` cho từng sinh viên."""
+        context = context if context is not None else QAContext()
+        question = parsed.question
         run_result = run_result or self._load_run(run_id or context.last_run_id)
-        outcomes = tuple(self._dispatch(student, item, run_result) for item in parsed.intents)
+        outcomes = tuple(self._dispatch(student, item, run_result, detail) for item in parsed.intents)
         codes = tuple(dict.fromkeys(c for item in parsed.intents for c in item.course_codes))
         if codes:
             context.last_codes = codes
@@ -76,11 +89,13 @@ class QAToolRouter:
         except (OSError, ValueError, KeyError):
             return None
 
-    def _dispatch(self, student, item: ParsedIntent, run_result) -> QAOutcome:
+    def _dispatch(self, student, item: ParsedIntent, run_result, detail: bool = True) -> QAOutcome:
         intent = item.intent
         if intent == UNKNOWN:
             return QAOutcome("unsupported", intent, error_code="QA_INTENT_UNSUPPORTED")
         tool = TOOL_NAMES[intent]
+        if student is None and intent in NEEDS_STUDENT:
+            return QAOutcome("needs_clarification", intent, tool, clarification={"reason": "student_missing"})
         if intent in NEEDS_COURSE:
             if not item.mentions:
                 return QAOutcome("needs_clarification", intent, tool, clarification={"reason": "course_missing"})
@@ -96,15 +111,18 @@ class QAToolRouter:
         if intent == PLAN_REQUEST:
             return QAOutcome("route_to_pipeline", intent, tool, planning_hints=dict(item.params))
         try:
-            return QAOutcome("ok", intent, tool, result=self._run_tool(student, item, run_result))
+            return QAOutcome("ok", intent, tool, result=self._run_tool(student, item, run_result, detail))
         except EvidenceSourceError as exc:
             code = str(exc)
             if code == "WHY_PLAN_NO_EXPLANATIONS" and run_result is None:
                 return QAOutcome("needs_plan", intent, tool, error_code=code)
             return QAOutcome("error", intent, tool, error_code=code)
 
-    def _run_tool(self, student, item: ParsedIntent, run_result):
+    def _run_tool(self, student, item: ParsedIntent, run_result, detail: bool = True):
         v = self.version
+        if item.intent == FAILED_COURSES:
+            # `detail=False` (cố vấn hỏi nhiều sinh viên, trả dạng ngắn): bỏ phần "đang chặn học phần nào" cho nhanh
+            return find_failed_courses(self.engine, self.service, student, v, with_blocks=detail)
         if item.intent == GRAD_GAP:
             return find_graduation_gap(self.engine, self.service, student, v)
         if item.intent == ACCELERATE:
@@ -123,6 +141,8 @@ class QAToolRouter:
         return results[0] if len(results) == 1 else results
 
     def _program_id(self, student) -> str | None:
+        if student is None:
+            return None
         try:
             return resolve_student_program(self.engine, student).program_id
         except EvidenceSourceError:

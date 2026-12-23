@@ -151,6 +151,20 @@ File [understanding.py](../backend/app/qa/understanding.py) (hiểu) và [router
 
 Đo trên dữ liệu thật (SV001): thông tin môn ~60 ms, ảnh hưởng khi rớt ~550 ms, lập kế hoạch qua Agent ~450 ms (sau khi engine đã nạp).
 
+## 3C. Chatbot cho cố vấn
+
+Cùng endpoint `/api/qa/ask`, cùng bộ soạn và bộ kiểm tra; khác ở chỗ sinh viên được nêu ngay trong câu hỏi.
+
+| Thành phần | Vai trò |
+|---|---|
+| `StudentLinker(scope_students, roster_ids)` ([students.py](../backend/app/qa/students.py)) | tìm sinh viên trong câu hỏi: mã (`SV001`, `sv 1`, `mssv 68130001`, số trong danh sách "SV001, 002 và 4"), họ tên (có hoặc không dấu), tên gọi sau "em/bạn/sinh viên" ("em Bình"), lớp ("lớp 65.CNTT-1"), "cả lớp". **Chỉ tìm trong lớp cố vấn được phân công** (`advisor_scope.filter_students`): tên sinh viên lớp khác không bao giờ được so khớp. Mã ngoài phạm vi, mã không tồn tại, và "em <Tên viết hoa>" không khớp ai đều trả cùng một câu từ chối (không cho biết sinh viên có tồn tại hay không). Tên gọi trùng nhiều em → hỏi lại kèm mã; cố vấn nhiều lớp mà hỏi "cả lớp" → hỏi lớp nào. `masked_question` thay phần nêu sinh viên bằng "sinh viên": chỉ bản này được đưa cho bộ hiểu câu hỏi, cho LLM (nếu bật) và vào nhật ký |
+| `FAILED_COURSES` ([failed_courses.py](../backend/app/qa/failed_courses.py)) | ý định mới: "rớt những môn nào", "đang nợ môn gì", "các môn đã rớt". Nêu một học phần cụ thể hoặc có "nếu/thì/ảnh hưởng" thì vẫn là `IMPACT`. `find_failed_courses` trả môn **đang nợ** (`failed_courses`, kèm điểm từng lần chưa đạt và học phần bị chặn trực tiếp qua `find_impacted_courses`) và môn **đã học lại đạt**; bằng chứng là băm các lần học trong hồ sơ. Sinh viên cũng hỏi được ("Em đã rớt những môn nào?") |
+| Router | `parse(student, question)` và `run(student, parsed, …, detail=True)` tách nhau: câu về nhiều sinh viên chỉ được hiểu (và gọi LLM) **một lần**, rồi chạy tool cho từng em. `student=None`: ý định cần sinh viên trả `needs_clarification` (`student_missing`); hỏi thông tin học phần thì vẫn trả lời |
+| `compose_sections` | một em: tiêu đề "Sinh viên 004 – … (lớp …)" + câu trả lời đầy đủ, gọi là "sinh viên" thay vì "bạn". Nhiều em: môn nợ, tiến độ tốt nghiệp, kế hoạch thành **một dòng mỗi em** (môn nợ chỉ liệt kê em có nợ, kèm "N/M sinh viên"); ý định khác trả đầy đủ dưới tên từng em. Mã sinh viên được ghi thành `Fact(kind="student")` để bộ kiểm tra không nhầm với mã học phần |
+| Endpoint | không nêu sinh viên thì dùng `student_id` trong body, nếu không thì **sinh viên đang hỏi** của câu trước (chỉ nhớ khi câu trước nói về đúng một em; nhóm/lớp phải nêu lại). Giới hạn mỗi câu: lập kế hoạch 30 em (~0,5 s/em), môn nợ/tiến độ 100 em, ý định trả đầy đủ 10 em; vượt thì hỏi lại. Lập kế hoạch nhiều em: chạy `AgentPipeline` cho từng em, lưu từng run (hỏi tiếp "Vì sao…" với từng em); kế hoạch chỉ là đề xuất, chốt vẫn theo luồng xác nhận từng em. `data.students` cho khung chat hiện "Đang hỏi về: …". Nhật ký: câu hỏi đã che tên/mã, mã sinh viên băm |
+
+Đo trên dữ liệu thật (lớp 65.CNTT-1, 79 em): môn rớt một em ~0,6 s (có tính môn bị chặn), cả lớp ~0,6 s (dạng ngắn), kế hoạch 3 em ~1,3 s.
+
 ## 4. Mô-đun dùng chung: `program_context.py`
 
 | Hàm | Vai trò |
@@ -215,7 +229,8 @@ Mỗi kết quả mang `OntologyFactEvidence` (`ontology_version`, `query_id`, `
 | [test_qa_understanding_why_plan.py](../backend/tests/test_qa_understanding_why_plan.py) | chuẩn hoá, EntityLinker (mã, tên, mơ hồ, ưu tiên CTĐT), ý định và tham số, ngữ cảnh "môn đó", LLM parser (chỉ gọi khi luật yếu, chống bịa, fallback), router trên ontology thật, WHY_PLAN trên run thật của pipeline (nguyên văn claim, fail-closed khi sửa băm/phiên bản/thiếu dữ liệu, đọc từ `AgentRunStore`) |
 | [test_qa_constraints.py](../backend/tests/test_qa_constraints.py) | `check_selection` bắt từng loại vi phạm (kỳ khuyến nghị, tín chỉ > 27, tiên quyết, song hành); SUBSTITUTE không đề xuất môn kỳ sau hoặc vượt trần; ACCELERATE tôn trọng trần và `operations`; kiểm tra vét cạn bằng bộ đọc độc lập |
 | [test_qa_answer.py](../backend/tests/test_qa_answer.py) | verifier bắt mã/tín chỉ không có bằng chứng; mọi dữ kiện có bằng chứng; vi phạm → từ chối; tín chỉ theo quy tắc code (QPAD011 = 3, SOT301 = 1); ngoài phạm vi; môn không tồn tại/mơ hồ → hỏi lại; "môn đó" |
-| [test_qa_api.py](../backend/tests/test_qa_api.py) (integration) | trả lời có bằng chứng + log băm; kiểm tra đầu vào và vai trò; sinh viên không hỏi được hồ sơ người khác; nhiều lượt + reset; lập kế hoạch rồi "Vì sao?", hỏi môn không có trong kế hoạch; khung chat chỉ ở trang sinh viên |
+| [test_qa_advisor.py](../backend/tests/test_qa_advisor.py) | `StudentLinker` (mã, họ tên có/không dấu, tên gọi, danh sách, lớp, cả lớp, trùng tên, ngoài phạm vi, số thường không phải mã), che tên trong câu hỏi, ý định FAILED_COURSES (và không lấn câu IMPACT/GRAD_GAP cũ), `find_failed_courses` (nợ/đã học lại/môn bị chặn), câu trả lời một em và nhiều em qua bộ kiểm tra, mã sinh viên trong bộ kiểm tra, lỗi "Chưa đạt" của `ProgressRiskAnalyzer` |
+| [test_qa_api.py](../backend/tests/test_qa_api.py) (integration) | trả lời có bằng chứng + log băm; kiểm tra đầu vào và vai trò; sinh viên không hỏi được hồ sơ người khác; nhiều lượt + reset; lập kế hoạch rồi "Vì sao?", hỏi môn không có trong kế hoạch; khung chat ở trang sinh viên và cố vấn; cố vấn: môn rớt rồi hỏi tiếp "sinh viên đó", không nêu sinh viên thì hỏi lại, sinh viên lớp khác bị từ chối (không lộ tên trong câu trả lời và nhật ký), lập kế hoạch 3 em, tóm tắt cả lớp và giới hạn, reset |
 | [test_course_description_outcomes.py](../backend/tests/test_course_description_outcomes.py) | lưu/đọc mô tả và CLO, API, kiểm tra đầu vào |
 
 Chạy: `python -m pytest backend/tests/test_qa_impact.py backend/tests/test_qa_course_info.py backend/tests/test_qa_planning_tools.py`.

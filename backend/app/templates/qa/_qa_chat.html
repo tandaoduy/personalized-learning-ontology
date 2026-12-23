@@ -1,5 +1,6 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/qa-chat.css') }}">
-<div class="qa-chat" id="qaChat" data-open="false">
+{% set qa_advisor = session.get("role") == "advisor" %}
+<div class="qa-chat" id="qaChat" data-open="false" data-role="{{ 'advisor' if qa_advisor else 'student' }}">
     <button class="qa-chat__fab" type="button" id="qaChatToggle" aria-controls="qaChatPanel" aria-expanded="false">
         <span aria-hidden="true">?</span> Hỏi đáp học vụ
     </button>
@@ -14,17 +15,29 @@
                 <button type="button" id="qaChatClose" aria-label="Đóng">×</button>
             </div>
         </header>
+        <div class="qa-chat__subject" id="qaChatSubject" hidden></div>
         <div class="qa-chat__log" id="qaChatLog" aria-live="polite">
             <div class="qa-msg qa-msg--bot">
                 <div class="qa-msg__body">
+                    {% if qa_advisor %}
+                    <p>Chào thầy/cô! Mình trả lời về sinh viên thuộc các lớp thầy/cô phụ trách: nêu mã sinh viên, họ tên, tên lớp hoặc “cả lớp”. Ví dụ:</p>
+                    <div class="qa-chat__chips">
+                        <button type="button" class="qa-chip">Cả lớp có những sinh viên nào đang nợ môn?</button>
+                        <button type="button" class="qa-chip">SV004 rớt những môn nào?</button>
+                        <button type="button" class="qa-chip">Sinh viên đó còn thiếu gì để tốt nghiệp?</button>
+                        <button type="button" class="qa-chip">Lập kế hoạch kỳ sau cho SV001, SV003 và SV007</button>
+                        <button type="button" class="qa-chip">Cơ sở dữ liệu có bao nhiêu tín chỉ?</button>
+                    </div>
+                    {% else %}
                     <p>Chào bạn! Mình trả lời các câu hỏi về chương trình đào tạo của bạn. Ví dụ:</p>
                     <div class="qa-chat__chips">
                         <button type="button" class="qa-chip">Muốn học Cấu trúc dữ liệu và giải thuật cần hoàn thành môn nào?</button>
                         <button type="button" class="qa-chip">Em còn thiếu gì để tốt nghiệp?</button>
+                        <button type="button" class="qa-chip">Em đã rớt những môn nào?</button>
                         <button type="button" class="qa-chip">Nếu rớt Cơ sở dữ liệu thì ảnh hưởng những môn nào?</button>
                         <button type="button" class="qa-chip">Kỳ sau tôi nên học những môn nào?</button>
-                        <button type="button" class="qa-chip">Tôi có thể học vượt những môn nào?</button>
                     </div>
+                    {% endif %}
                 </div>
             </div>
         </div>

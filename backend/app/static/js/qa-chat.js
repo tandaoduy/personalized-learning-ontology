@@ -52,7 +52,18 @@
         return el;
     }
 
+    function showSubject(students) {
+        // Cố vấn: hiện sinh viên đang được hỏi (một em thì được nhớ cho câu sau; nhiều em thì chỉ cho câu này)
+        const box = $('qaChatSubject');
+        if (!box || root.dataset.role !== 'advisor' || !students || !students.length) return;
+        box.hidden = false;
+        box.innerHTML = students.length === 1
+            ? `Đang hỏi về: <strong>${esc(students[0].student_id)} – ${esc(students[0].name)}</strong> (lớp ${esc(students[0].academic_class)})`
+            : `Câu vừa rồi gồm <strong>${esc(students.length)} sinh viên</strong>; câu tiếp theo hãy nêu lại sinh viên.`;
+    }
+
     function addAnswer(data) {
+        showSubject(data.students);
         const badge = data.refused ? '<span class="qa-badge qa-badge--refused">Từ chối / ngoài phạm vi</span>'
             : '<span class="qa-badge qa-badge--ok">Đã kiểm chứng</span>';
         const hasEvidence = (data.evidence || []).length > 0;
@@ -102,6 +113,8 @@
     $('qaChatReset').addEventListener('click', async () => {
         await fetch('/api/qa/reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(() => {});
         log.querySelectorAll('.qa-msg').forEach((el, i) => { if (i > 0) el.remove(); });
+        const subject = $('qaChatSubject');
+        if (subject) { subject.hidden = true; subject.textContent = ''; }
     });
     log.addEventListener('click', (event) => {
         const chip = event.target.closest('.qa-chip');
