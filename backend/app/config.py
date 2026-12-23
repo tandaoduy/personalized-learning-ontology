@@ -3,7 +3,18 @@ Configuration for Flask Application
 """
 
 import os
+import sys
 from datetime import timedelta
+from pathlib import Path
+
+# Đọc .env ở thư mục gốc dự án (khóa Gemini, SECRET_KEY, ...). Biến môi trường đã đặt sẵn luôn được ưu tiên.
+# Khi chạy pytest thì không đọc, để bộ test luôn chạy offline và cho kết quả như nhau trên mọi máy.
+if "pytest" not in sys.modules:
+    try:
+        from dotenv import load_dotenv
+        load_dotenv(Path(__file__).resolve().parents[2] / ".env", override=False)
+    except ImportError:
+        pass
 
 
 APP_ENV = os.environ.get("APP_ENV", "development").strip().lower()

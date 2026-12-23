@@ -54,6 +54,7 @@ class AccelerationResult:
     added_other: tuple[str, ...]             # môn không phải học vượt nhưng kế hoạch học vượt chọn thêm (đổi tự chọn)
     dropped: tuple[str, ...]                 # môn của kế hoạch đúng tiến độ bị bỏ khỏi kế hoạch học vượt
     rule_sources: tuple[str, ...]
+    retakes: tuple[str, ...] = ()            # môn đang nợ (đã rớt, chưa học lại đạt): để nhắc khi kết luận có nên học vượt
 
     @property
     def added_in_plan(self) -> tuple[str, ...]:
@@ -115,6 +116,7 @@ def find_acceleration(engine, service: OntologyEvidenceService, student, expecte
             fits_with_baseline=trial.ok, plan_credits_if_added=trial.total_credits,
             evidence=course_evidence(service, resolved.node, item.code, expected_ontology_version, resolved.program_id)))
     accelerated_codes = {c.code for c in accelerated}
+    passed, failed = engine._normalize_student_data(student)
     ahead_codes = {c.code for c in candidates}
     base_credits = float(sum(c.credits for c in baseline))
     return AccelerationResult(
@@ -123,4 +125,4 @@ def find_acceleration(engine, service: OntologyEvidenceService, student, expecte
         accelerated_courses=tuple(sorted(c.code for c in accelerated)), accelerated_credits=float(sum(c.credits for c in accelerated)),
         credit_headroom=max(0.0, float(engine.max_credits) - base_credits), candidates=tuple(candidates),
         added_other=tuple(sorted(in_plan - ahead_codes)), dropped=tuple(sorted(baseline_codes - accelerated_codes)),
-        rule_sources=RULE_SOURCES)
+        rule_sources=RULE_SOURCES, retakes=tuple(sorted(failed - passed)))

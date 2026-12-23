@@ -62,6 +62,14 @@
             : `Câu vừa rồi gồm <strong>${esc(students.length)} sinh viên</strong>; câu tiếp theo hãy nêu lại sinh viên.`;
     }
 
+    // Ai đã hiểu câu hỏi (dữ kiện luôn lấy từ ontology/bộ máy gợi ý, không từ LLM).
+    function parserLabel(parser) {
+        const p = String(parser || '');
+        if (p.startsWith('llm')) return 'hiểu câu hỏi bằng Gemini';
+        if (p.includes('fallback')) return 'hiểu câu hỏi bằng bộ luật (Gemini lỗi)';
+        return 'hiểu câu hỏi bằng bộ luật';
+    }
+
     function addAnswer(data) {
         showSubject(data.students);
         const badge = data.refused ? '<span class="qa-badge qa-badge--refused">Từ chối / ngoài phạm vi</span>'
@@ -69,7 +77,7 @@
         const hasEvidence = (data.evidence || []).length > 0;
         const el = addMessage('bot', `${formatAnswer(data.answer)}
             <div class="qa-msg__meta">${badge}${hasEvidence ? '<button type="button" class="qa-msg__evidence-toggle">Xem bằng chứng</button>' : ''}
-                <span>${esc(data.latency_ms)} ms · ${esc(data.parser)}</span></div>
+                <span>${esc(parserLabel(data.parser))} · ${esc((Number(data.latency_ms) / 1000).toFixed(1))} giây</span></div>
             ${hasEvidence ? `<div class="qa-evidence" hidden>${evidenceHtml(data)}</div>` : ''}`);
         const toggle = el.querySelector('.qa-msg__evidence-toggle');
         toggle?.addEventListener('click', () => {
