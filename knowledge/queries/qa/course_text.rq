@@ -1,0 +1,9 @@
+# Q_QA_COURSE_TEXT_01: tên, mô tả và chuẩn đầu ra (CLO) của một học phần. Bind ?course.
+# Trả về triple (?s ?p ?o): thuộc tính của học phần, rồi thuộc tính của từng nút CLO.
+PREFIX : <http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#>
+SELECT ?s ?p ?o WHERE {
+  { ?course ?p ?o . FILTER (?p IN (:courseName, :courseNameEn, :courseDescription, :hasLearningOutcome)) BIND(?course AS ?s) }
+  UNION
+  { ?course :hasLearningOutcome ?s . ?s ?p ?o . FILTER (?p IN (:cloLabel, :cloOrder, :cloText, :cloLevel)) }
+}
+ORDER BY STR(?s) STR(?p)

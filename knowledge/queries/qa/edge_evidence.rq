@@ -1,0 +1,20 @@
+# Q_QA_DEPENDENTS_02: bằng chứng ontology cho MỘT cạnh phụ thuộc (?course cần ?other) trong CTĐT ?program.
+# Bind ?program, ?course, ?other. Trả về các triple đã làm nên cạnh đó:
+#   catalog    : ?course :hasPrerequisiteCourse ?other           (danh mục chung)
+#   rule_*     : nút quy tắc riêng của CTĐT (ghi đè tiên quyết)  (program -> rule -> course, rule -> other)
+#   membership : ?program có ?course trong khung (hasRequiredCourse/hasElectiveCourse của một section)
+PREFIX : <http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#>
+SELECT ?kind ?s ?p ?o WHERE {
+  { ?course :hasPrerequisiteCourse ?other .
+    BIND("catalog" AS ?kind) BIND(?course AS ?s) BIND(:hasPrerequisiteCourse AS ?p) BIND(?other AS ?o) }
+  UNION
+  { ?program :hasProgramCourse ?o . ?o :ofCourse ?course ; :programPrerequisite ?other .
+    BIND("rule_in_program" AS ?kind) BIND(?program AS ?s) BIND(:hasProgramCourse AS ?p) }
+  UNION
+  { ?program :hasProgramCourse ?s . ?s :ofCourse ?course ; :programPrerequisite ?other .
+    BIND("rule_of_course" AS ?kind) BIND(:ofCourse AS ?p) BIND(?course AS ?o) }
+  UNION
+  { ?program :hasProgramCourse ?s . ?s :ofCourse ?course ; :programPrerequisite ?other .
+    BIND("rule_link" AS ?kind) BIND(:programPrerequisite AS ?p) BIND(?other AS ?o) }
+}
+ORDER BY ?kind ?s ?o

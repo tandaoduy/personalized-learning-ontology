@@ -42,6 +42,14 @@ class OntologyEvidenceService:
             if any(str(t).endswith("#PhysicalEducationCourse") for t in self._graph.objects(next(iter(self._codes[code])), RDF_TYPE))
         )
 
+    @property
+    def graph(self) -> Graph:
+        """Đồ thị chỉ-đọc, dùng cho các QA tool truy vấn thêm."""
+        return self._graph
+
+    def course_subjects(self, code: str) -> set:
+        return set(self._codes.get(code.strip().upper(), set()))
+
     def _code_bindings(self, code):
         """Constrain joins to the indexed course without changing query semantics.
 

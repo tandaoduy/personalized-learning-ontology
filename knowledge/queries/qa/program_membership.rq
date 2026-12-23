@@ -1,0 +1,8 @@
+# Q_QA_DEPENDENTS_03: học phần ?course nằm trong khung CTĐT ?program ở section nào (bằng chứng thuộc CTĐT).
+PREFIX : <http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#>
+SELECT ?s ?p ?o WHERE {
+  ?program :hasCurriculumSection ?s . ?s ?p ?course .
+  FILTER (?p IN (:hasRequiredCourse, :hasElectiveCourse))
+  BIND(?course AS ?o)
+}
+ORDER BY ?s ?p
