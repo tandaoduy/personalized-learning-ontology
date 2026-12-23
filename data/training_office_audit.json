@@ -28867,5 +28867,23 @@
       "students_updated": 0,
       "previous_program_id": "HTTTQL_2021"
     }
+  },
+  {
+    "at": "2026-12-23T08:23:25.801272+00:00",
+    "actor": "phongdaotao",
+    "action": "course_updated",
+    "before_hash": "sha256:0df91c85a389c8b6d6679a3ddfc813a85b7fca6d14d37f21d533bab32623e309",
+    "after_hash": "sha256:f8775ae38752a88932a8e1527e662f5b84a643310f9793994bb1787bce85d127",
+    "backup": "20261223T082325Z_0df91c85a389c8b6d6679a3ddfc813a85b7fca6d14d37f21d533bab32623e309",
+    "payload": {
+      "course_code": "85097",
+      "name": "Giáo dục thể chất (Bóng đá)",
+      "description_changed": true,
+      "outcome_count": 0,
+      "credits": 1.0,
+      "excluded_from_accumulation": true,
+      "prerequisites": [],
+      "corequisites": []
+    }
   }
 ]

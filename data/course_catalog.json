@@ -79,7 +79,9 @@
       }
     ],
     "name_en": "",
-    "level": "",
+    "description": "",
+    "outcomes": [],
+    "level": "Đại học",
     "unit": {
       "id": "TrungTamTDTT",
       "name": "Trung tâm Thể dục và Thể thao",
