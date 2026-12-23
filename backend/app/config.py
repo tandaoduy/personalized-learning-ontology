@@ -33,6 +33,13 @@ class Config:
     # Số bản sao lưu ontology gần nhất được giữ lại (0 = giữ tất cả)
     ONTOLOGY_MAX_VERSIONS = int(os.environ.get('ONTOLOGY_MAX_VERSIONS', '500'))
     
+    # LLM cho chatbot hỏi đáp: chỉ dùng để hiểu câu hỏi (backend/app/qa/llm_gemini.py).
+    # QA_LLM_PROVIDER rỗng/"none" = chỉ dùng bộ luật. Khóa API chỉ đặt trong biến môi trường, không commit.
+    QA_LLM_PROVIDER = os.environ.get("QA_LLM_PROVIDER", "none")
+    GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
+    GEMINI_MODEL = os.environ.get("GEMINI_MODEL")
+    QA_LLM_TIMEOUT_S = float(os.environ.get("QA_LLM_TIMEOUT_S", "15"))
+
     # Tham số bộ máy gợi ý
     BEAM_WIDTH = 8
     REGISTER_MAX_CREDITS = 27
