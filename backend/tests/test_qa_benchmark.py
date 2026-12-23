@@ -43,7 +43,7 @@ def students():
 
 
 def test_size_and_per_intent_minimum(questions):
-    assert 250 <= len(questions) <= 350
+    assert 300 <= len(questions) <= 400
     counts = Counter(q["primary_intent"] for q in questions)
     assert all(counts[i] >= 25 for i in CORE), counts
     assert counts["OUT_OF_SCOPE"] >= 15
@@ -71,7 +71,8 @@ def test_every_program_in_ontology_is_covered(in_sync, builder, questions):
 
 
 def test_students_are_synthetic_and_consistent_with_ontology(in_sync, builder, students, questions):
-    assert students and all(s["synthetic"] and s["student_id"].startswith("BM_") for s in students.values())
+    assert students and all(s["synthetic"] for s in students.values())
+    assert all(s["student_id"].startswith("BM_") for s in students.values() if s.get("roster") != "advisor")
     for s in students.values():
         assert s["program_id"] in builder.ref.programs and set(s["passed_courses"]) <= set(builder.ref.courses)
     assert all(q["student_ref"] in students for q in questions if q["student_ref"])
@@ -83,6 +84,8 @@ def test_entities_and_gold_codes_exist_in_ontology(in_sync, builder, questions):
         assert set(q["entities"]) <= courses, q["id"]
         gold = q["gold"]
         for key in ("all", "missing_required", "pool", "pool_upper_bound", "due_now_or_earlier", "candidates"):
+            if key == "candidates" and gold.get("reason") == "student_ambiguous":
+                continue                                                     # ứng viên là sinh viên, không phải học phần
             if isinstance(gold.get(key), list):
                 assert set(gold[key]) <= courses, (q["id"], key)
 
@@ -99,7 +102,7 @@ def test_refusal_and_clarification_flags_match_gold(questions):
         kind = q["gold"].get("type")
         assert q["should_refuse"] == (kind == "refuse"), q["id"]
         if kind == "clarify":
-            assert q["gold"]["reason"] in ("course_ambiguous", "course_missing")
+            assert q["gold"]["reason"] in ("course_ambiguous", "course_missing", "student_ambiguous", "student_missing")
             if q["gold"]["reason"] == "course_ambiguous":
                 assert len(q["gold"]["candidates"]) >= 2
 
@@ -111,6 +114,29 @@ def test_abbreviation_questions_resolve_or_ask(in_sync, builder, questions):
     for q in abbr:
         assert q["mentions"] and q["mentions"][0] in q["question"]
         assert bool(q["entities"]) != (q["gold"].get("type") == "clarify"), q["id"]
+
+
+def test_advisor_questions_cover_scope_failures_and_batches(students, questions):
+    adv = [q for q in questions if q.get("role") == "advisor"]
+    assert len(adv) >= 35 and {q["split"] for q in adv} == {"dev", "test"}
+    assert {"advisor_id", "advisor_name", "advisor_plain", "advisor_given", "advisor_many", "advisor_class", "advisor_context",
+            "advisor_out_of_scope", "advisor_ambiguous", "advisor_missing", "advisor_compound"} <= {q["category"] for q in adv}
+    roster = {r: s for r, s in students.items() if s.get("roster") == "advisor"}
+    classes = {s["academic_class"] for s in roster.values()}
+    assert len(classes) == 2                                                 # một lớp được phân công, một lớp không
+    for q in adv:
+        scope = set(q["advisor_classes"])
+        assert len(scope) == 1 and scope < classes
+        assert all(roster[r]["academic_class"] in scope for r in q["student_refs"]), q["id"]   # đáp án chỉ về lớp được phân công
+        if q["category"] == "advisor_out_of_scope":
+            assert q["should_refuse"] and not q["student_refs"]
+            outside = [s for s in roster.values() if s["academic_class"] not in scope]
+            assert not any(s["name"] in q["question"] for s in roster.values() if s["academic_class"] in scope)
+            assert any(s["name"] in q["question"] or f"SV{s['student_id']}" in q["question"] for s in outside) or "rớt" in q["question"]
+    failed = [q for q in adv if q["gold"].get("type") == "failed"]
+    assert any(f["owed"] for q in failed for f in q["gold"]["students"].values())
+    assert any(f["recovered"] for q in failed for f in q["gold"]["students"].values())
+    assert any(not f["owed"] for q in failed for f in q["gold"]["students"].values())          # có cả sinh viên không nợ môn
 
 
 def test_gold_is_informative_not_trivial(questions):

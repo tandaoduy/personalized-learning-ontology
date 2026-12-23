@@ -14,7 +14,7 @@ import json
 import logging
 from typing import Any, Iterable
 
-from .understanding import (ACCELERATE, COURSE_INFO, GRAD_GAP, IMPACT, INFO_FIELDS, LLM_PROMPT, PLAN_REQUEST, SUBSTITUTE,
+from .understanding import (ACCELERATE, COURSE_INFO, FAILED_COURSES, GRAD_GAP, IMPACT, INFO_FIELDS, LLM_PROMPT, PLAN_REQUEST, SUBSTITUTE,
                             WHY_PLAN, LLMCall)
 
 log = logging.getLogger(__name__)
@@ -54,6 +54,7 @@ def tool_declarations() -> list[dict]:
         _decl(SUBSTITUTE, "Muốn thay một học phần (không thích, không muốn học) bằng học phần khác.",
               {"course_mentions": _MENTIONS}, ["course_mentions"]),
         _decl(GRAD_GAP, "Sinh viên còn thiếu gì, còn bao nhiêu tín chỉ để tốt nghiệp."),
+        _decl(FAILED_COURSES, "Liệt kê các học phần sinh viên đã rớt / đang nợ (không nêu học phần cụ thể)."),
         _decl(ACCELERATE, "Có thể học vượt, học trước, ra trường sớm với những học phần nào.",
               {"target_credits": _TARGET}),
         _decl(PLAN_REQUEST, "Xin gợi ý / lập kế hoạch học tập cho học kỳ tới.",

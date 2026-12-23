@@ -80,3 +80,16 @@ def test_program_specific_relations_are_used_when_program_given(real):
     info = get_course_info(real, "SOT315", real.ontology_version, program_id="CNTT_2023")
     expected = real.get_prerequisite_evidence("SOT315", real.ontology_version, "CNTT_2023")
     assert info.prerequisites == expected.prerequisite_codes and info.program_id == "CNTT_2023"
+
+
+@pytest.mark.parametrize("code,expected", [("SOT301", 1.0), ("QPAD011", 3.0), ("QPAD02", 2.0), ("QPAD033", 1.0)])
+def test_credits_follow_code_rules_not_ontology_zero(real, code, expected):
+    """Quyết định 2026-12-23: chatbot trả tín chỉ theo quy tắc của hệ thống, không trả 0 của ontology; ghi rõ nguồn quy tắc."""
+    info = get_course_info(real, code, real.ontology_version)
+    assert info.credits == expected and info.ontology_credit == 0 and info.credit_rule == "PROGRAM_DISPLAY_CREDITS"
+    assert real.get_course_credit_evidence(code, real.ontology_version).catalog_credit != 3.0 or code != "QPAD011"  # validator không đổi
+
+
+def test_ordinary_course_has_no_credit_rule(real):
+    info = get_course_info(real, "SOT315", real.ontology_version)
+    assert info.credit_rule is None and info.credits == info.ontology_credit

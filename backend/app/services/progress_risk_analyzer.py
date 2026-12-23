@@ -22,7 +22,10 @@ class ProgressRiskAnalyzer:
 
     @staticmethod
     def _text(value: Any) -> str:
-        return unicodedata.normalize("NFD", str(value or "")).encode("ascii", "ignore").decode("ascii").lower()
+        # "đ" không tách dấu được bằng NFD (là chữ riêng): phải đổi sang "d" trước, nếu không "Chưa đạt" thành "chua at"
+        # và lần học "Chưa đạt" có điểm >= 4 bị coi là đạt.
+        text = str(value or "").replace("đ", "d").replace("Đ", "D")
+        return unicodedata.normalize("NFD", text).encode("ascii", "ignore").decode("ascii").lower()
 
     def _is_passed(self, attempt: Any) -> bool:
         status = self._text(self._value(attempt, "status", ""))

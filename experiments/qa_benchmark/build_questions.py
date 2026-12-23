@@ -30,13 +30,13 @@ from .reference import Reference, fold
 OUT = Path(__file__).resolve().parent
 SEED = 20261223
 ENGLISH = {c for chain in ENGLISH_LEVEL_CHAINS for c in chain}
-# Học phần có quy tắc tín chỉ riêng trong code (không nằm trong ontology): đáp án vàng ghi giá trị của ontology và gắn ghi chú
-# để cố vấn quyết định đáp án đúng.
+# Học phần có quy tắc tín chỉ riêng trong code mà ontology ghi khác (thường là 0 vì không tính GPA/tích lũy).
+# Quyết định 2026-12-23 (sau phiếu duyệt): chatbot và đáp án vàng dùng giá trị của code, không dùng 0 của ontology.
 SPECIAL_CREDIT = {**{c: (ENGLISH_COURSE_CREDITS, "tín chỉ đăng ký học phần tiếng Anh") for c in ENGLISH_COURSES},
-                  **{c: (v, "tín chỉ hiển thị trong khung CTĐT") for c, v in PROGRAM_DISPLAY_CREDITS.items()},
-                  **{c: (NON_GPA_ONE_CREDIT_REGISTRATION_CREDIT, "tín chỉ khi đăng ký, không tính tích lũy/điểm trung bình")
+                  **{c: (v, "tín chỉ của học phần trong khung CTĐT") for c, v in PROGRAM_DISPLAY_CREDITS.items()},
+                  **{c: (NON_GPA_ONE_CREDIT_REGISTRATION_CREDIT, "tính khi đăng ký, không tính tích lũy/điểm trung bình")
                      for c in NON_GPA_ONE_CREDIT_COURSES}}
-SPECIAL_CREDIT_NOTE = "CẦN CỐ VẤN QUYẾT ĐỊNH: ontology ghi {onto:g} tín chỉ, nhưng code của hệ thống dùng {rule:g} ({why}). Đáp án đúng là bao nhiêu?"
+SPECIAL_CREDIT_NOTE = "Ontology ghi {onto:g} tín chỉ; theo quy định đã chốt, đáp án dùng {rule:g} tín chỉ ({why})."
 
 # ----------------------------------------------------------------------------- mẫu câu (tiếng Việt)
 # {n} = tên học phần, {c} = mã học phần, {k} = số tín chỉ. "f" = các trường được hỏi (COURSE_INFO).
@@ -158,6 +158,35 @@ ALIASES_PATH = Path(Config.BASE_DIR) / "knowledge" / "aliases" / "course_aliases
 CLARIFY_MISSING = ["Môn đó có bao nhiêu tín chỉ?", "Nếu rớt môn này thì ảnh hưởng gì?", "Cho tôi mô tả của nó.", "Có môn nào thay thế được không?"]
 CONTEXT_TEMPLATES = [("Môn đó có bao nhiêu tín chỉ?", ["credits"]), ("Học phần tiên quyết của môn đó là gì?", ["prerequisites"]), ("Còn mô tả của môn này thì sao?", ["description"])]
 
+# ----- câu hỏi của cố vấn (lớp tổng hợp; mã số và họ tên là giả, không phải sinh viên thật) -----
+ADVISOR_ID_BASE = 9001                      # lớp: hai lớp đầu của CTĐT (lấy từ ontology) – lớp 1 cố vấn phụ trách, lớp 2 thì không
+ADVISOR_NAMES_A = ["Nguyễn Văn An", "Trần Thị Bình", "Lê Hoàng Cường", "Phạm Thu Dung", "Hoàng Minh Đức", "Võ Thị An",
+                   "Đặng Quốc Hùng", "Bùi Ngọc Lan", "Đỗ Thành Long", "Ngô Thị Mai", "Dương Văn Nam", "Lý Thị Hằng"]
+ADVISOR_NAMES_B = ["Trịnh Văn Phúc", "Mai Thị Quỳnh", "Hồ Văn Sơn", "Tạ Thị Trang"]
+ADVISOR_FAILED_SINGLE = [("{s} rớt những môn nào?", "id"), ("Sinh viên {s} đang nợ những học phần nào?", "id"),
+                         ("Liệt kê các môn {s} đã rớt.", "id"), ("{s} có môn nào bị rớt không?", "id"),
+                         ("Cho tôi xem các học phần {s} chưa đạt.", "id"), ("{s} rớt những môn nào?", "name"),
+                         ("{s} đang nợ môn gì vậy?", "name"), ("Các môn {s} bị rớt là gì?", "name"),
+                         ("{s} rot nhung mon nao", "plain"), ("{s} dang no mon gi", "plain"),
+                         ("{s} rớt những môn nào?", "given"), ("{s} có đang nợ môn không?", "given")]
+ADVISOR_FAILED_AND_GAP = ["{s} rớt những môn nào và còn thiếu gì để tốt nghiệp?",
+                          "Sinh viên {s} đã rớt môn nào, còn thiếu những học phần nào để tốt nghiệp?",
+                          "Cho tôi biết {s} rớt môn gì và tiến độ tốt nghiệp."]
+ADVISOR_GAP_SINGLE = ["{s} còn thiếu gì để tốt nghiệp?", "Sinh viên {s} còn nợ những học phần bắt buộc nào?",
+                      "{s} còn bao nhiêu tín chỉ nữa mới tốt nghiệp?", "Tiến độ tốt nghiệp của {s} thế nào?"]
+ADVISOR_FOLLOW_UP = [("{s} rớt những môn nào?", "Sinh viên đó còn thiếu gì để tốt nghiệp?", "GRAD_GAP"),
+                     ("{s} còn thiếu gì để tốt nghiệp?", "Em đó đã rớt những môn nào?", "FAILED_COURSES"),
+                     ("{s} rớt những môn nào?", "Còn thiếu những học phần nào để ra trường?", "GRAD_GAP")]
+ADVISOR_FAILED_MANY = ["{list} rớt những môn nào?", "Các sinh viên {list} đang nợ những học phần nào?",
+                       "Liệt kê môn rớt của {list}."]
+ADVISOR_FAILED_CLASS = ["Cả lớp có những sinh viên nào đang nợ môn?", "Lớp {cls} có ai đang rớt môn không?"]
+ADVISOR_PLAN_MANY = ["Lập kế hoạch học kỳ tới cho {list}.", "Gợi ý các môn kỳ sau nên học cho {list}.",
+                     "Kỳ sau {list} nên học những môn nào?"]
+ADVISOR_OUT_OF_SCOPE = ["{id} rớt những môn nào?", "Sinh viên {id} còn thiếu gì để tốt nghiệp?", "em {name} rớt môn nào?"]
+ADVISOR_AMBIGUOUS = ["em {given} rớt những môn nào?", "Bạn {given} còn nợ môn gì?"]
+ADVISOR_MISSING = [("Rớt những môn nào?", "FAILED_COURSES"), ("Còn thiếu gì để tốt nghiệp?", "GRAD_GAP"),
+                   ("Kỳ sau nên học những môn nào?", "PLAN_REQUEST")]
+
 DEV_RATIO_MOD = 3                                       # mỗi 3 câu một câu dev (xấp xỉ 1/3)
 
 
@@ -199,6 +228,7 @@ class Builder:
         self.counter: Counter = Counter()
         self.dup = self.ref.duplicate_names()
         self.seen: set = set()
+        self.advisor_students: list[dict] = []
 
     # ----- sinh viên tổng hợp -----
     def build_students(self) -> None:
@@ -253,10 +283,11 @@ class Builder:
             mentions: list[str] | None = None, notes: str = "") -> bool:
         primary = intents[0]
         fields = gold.get("fields") or {}
-        for code in entities if "credits" in fields else ():
+        for code in entities[:1] if "credits" in fields else ():
             rule, why = SPECIAL_CREDIT.get(code, (None, ""))
             if rule is not None and float(rule) != float(fields["credits"] or 0):
                 notes = "\n".join(filter(None, [notes, SPECIAL_CREDIT_NOTE.format(onto=fields["credits"] or 0, rule=rule, why=why)]))
+                gold = {**gold, "fields": {**fields, "credits": float(rule)}}
         key = (question, student["ref"] if student else None, json.dumps(history or [], ensure_ascii=False))
         if key in self.seen:
             return False                                    # câu trùng hệt (cùng sinh viên, cùng ngữ cảnh): bỏ, build() sẽ sinh bù
@@ -562,6 +593,129 @@ class Builder:
                      notes=f"{shown_of[key]} có thể là: " + "; ".join(self.name_of(c) for c in codes))
 
     # ----- đóng gói -----
+    # ----- cố vấn: nhận diện sinh viên trong câu hỏi, môn rớt, nhiều sinh viên, phạm vi lớp -----
+    def build_advisor_roster(self, rng: random.Random) -> None:
+        """Danh sách lớp TỔNG HỢP cho cố vấn: lớp A (cố vấn phụ trách) và lớp B (không phụ trách). Sinh từ sinh viên đúng tiến độ
+        của CTĐT đầu tiên, thêm họ tên, mã số và lịch sử rớt môn: môn "còn nợ" bị bỏ khỏi danh sách đã đạt (chỉ chọn môn không
+        là tiên quyết của môn đã đạt khác, để hồ sơ nhất quán), môn "đã học lại đạt" giữ trong danh sách đạt kèm lần chưa đạt."""
+        program = next(p for p in self.ref.programs.values() if len(p.classes) >= 2 and p.specs)
+        self.advisor_class, other_class = program.classes[0], program.classes[1]
+        spec_id, spec_name = next(iter(program.specs.items()))
+        bases = {sem: self.ref.passed_on_track(program, spec_id, sem) for sem in (3, 5)}
+        for k, (name, cls) in enumerate([(n, self.advisor_class) for n in ADVISOR_NAMES_A] + [(n, other_class) for n in ADVISOR_NAMES_B]):
+            semester = 5 if k % 3 else 3
+            passed = list(bases[semester])
+            needed = {p for c in passed for p in self.ref.courses[c]["prereqs"]}
+            droppable = sorted(c for c in passed if c not in needed and c not in ENGLISH and c not in program.overrides
+                               and c not in SPECIAL_CREDIT)      # bỏ học phần tín chỉ đặc biệt (GDQP, GDTC…) cho dễ duyệt
+            n_owed, n_rec = (0, 0) if k % 4 == 0 else (rng.choice([1, 1, 2, 3]), rng.choice([0, 1, 2]))
+            owed = sorted(rng.sample(droppable, min(n_owed, len(droppable))))
+            recovered = sorted(rng.sample([c for c in droppable if c not in owed], n_rec))
+            attempts, grades = [], {}
+            for c in owed:
+                for n in range(1, rng.choice([1, 1, 2]) + 1):
+                    attempts.append({"course_code": c, "course_name": self.name_of(c), "grade": round(rng.uniform(0.5, 4.9), 1),
+                                     "status": "Chưa đạt", "attempt_number": n, "academic_year": "2024-2025"})
+            for c in recovered:
+                good = round(rng.uniform(5.0, 9.5), 1)
+                grades[c] = good
+                attempts += [{"course_code": c, "course_name": self.name_of(c), "grade": round(rng.uniform(0.5, 4.9), 1),
+                              "status": "Chưa đạt", "attempt_number": 1, "academic_year": "2023-2024"},
+                             {"course_code": c, "course_name": self.name_of(c), "grade": good, "status": "Đạt",
+                              "attempt_number": 2, "academic_year": "2024-2025"}]
+            sid = str(ADVISOR_ID_BASE + k)
+            self.advisor_students.append({
+                "ref": f"A-{sid}", "synthetic": True, "roster": "advisor", "program_id": program.pid, "spec_id": spec_id,
+                "student_id": sid, "name": name, "academic_class": cls, "specialization": spec_name, "current_semester": semester,
+                "passed_courses": [c for c in passed if c not in owed], "failed_courses": owed, "recovered_courses": recovered,
+                "course_attempts": attempts, "course_grades": grades, "major": "Công nghệ thông tin", "year_admitted": 2023})
+
+    def failed_gold(self, s: dict) -> dict:
+        """Đáp án môn rớt tính trực tiếp từ hồ sơ tổng hợp + bộ đọc tham chiếu (môn bị chặn trực tiếp)."""
+        program, passed = self.ref.programs[s["program_id"]], set(s["passed_courses"])
+        blocks = {}
+        for c in s["failed_courses"]:
+            impact = self.ref.impact(program, s["spec_id"], c, passed, ENGLISH)
+            blocks[c] = None if impact is None else sorted(set(impact["direct_prerequisite_dependents"]) | set(impact["corequisite_dependents"]))
+        return {"owed": list(s["failed_courses"]), "recovered": list(s["recovered_courses"]), "blocks": blocks}
+
+    def add_advisor(self, intents, question, category, refs, gold, **kw) -> None:
+        students = [next(s for s in self.advisor_students if s["ref"] == r) for r in refs]
+        if self.add(intents, question, category, students[0]["program_id"] if students else None, students[0] if students else None,
+                    kw.pop("entities", []), gold, **kw):
+            self.records[-1].update({"role": "advisor", "advisor_classes": [self.advisor_class], "student_refs": list(refs)})
+
+    def gen_advisor(self) -> None:
+        rng = random.Random(SEED + 1)               # tách khỏi self.rng: thêm câu cố vấn không làm đổi các câu đã có
+        self.build_advisor_roster(rng)
+        mine = [s for s in self.advisor_students if s["academic_class"] == self.advisor_class]
+        others = [s for s in self.advisor_students if s["academic_class"] != self.advisor_class]
+        owing = [s for s in mine if s["failed_courses"]]
+        unique_given = [s for s in mine if sum(1 for t in mine if t["name"].split()[-1] == s["name"].split()[-1]) == 1]
+        dup_given = sorted({s["name"].split()[-1] for s in mine} - {s["name"].split()[-1] for s in unique_given})
+
+        def one(s, how):
+            return {"id": f"SV{s['student_id']}", "name": s["name"], "plain": strip_diacritics(s["name"]),
+                    "given": "em " + s["name"].split()[-1]}[how]
+
+        for k, (template, how) in enumerate(ADVISOR_FAILED_SINGLE):
+            s = (owing if k % 4 else mine)[k % len(owing if k % 4 else mine)]
+            if how == "given" and s not in unique_given:
+                s = unique_given[k % len(unique_given)]
+            gold = {"type": "failed", "students": {s["ref"]: self.failed_gold(s)}}
+            self.add_advisor(["FAILED_COURSES"], template.format(s=one(s, how)), "advisor_" + how, [s["ref"]], gold)
+        for k, template in enumerate(ADVISOR_FAILED_AND_GAP):
+            s = owing[(k * 2 + 1) % len(owing)]
+            program = self.ref.programs[s["program_id"]]
+            gap = self.ref.graduation_gap(program, s["spec_id"], set(s["passed_courses"]), ENGLISH)
+            gold = {"type": "failed", "students": {s["ref"]: self.failed_gold(s)}, "missing_required": gap["missing_required"]}
+            self.add_advisor(["FAILED_COURSES", "GRAD_GAP"], template.format(s=one(s, "id")), "advisor_compound", [s["ref"]], gold)
+        for k, template in enumerate(ADVISOR_GAP_SINGLE):
+            s = mine[(k * 3 + 2) % len(mine)]
+            program = self.ref.programs[s["program_id"]]
+            gap = self.ref.graduation_gap(program, s["spec_id"], set(s["passed_courses"]), ENGLISH)
+            self.add_advisor(["GRAD_GAP"], template.format(s=one(s, "id" if k % 2 else "name")), "advisor_" + ("id" if k % 2 else "name"),
+                             [s["ref"]], {**gap, "students": [s["ref"]]})
+        for k, (first, follow, intent) in enumerate(ADVISOR_FOLLOW_UP):
+            s = owing[(k + 3) % len(owing)]
+            program = self.ref.programs[s["program_id"]]
+            if intent == "GRAD_GAP":
+                gold = {**self.ref.graduation_gap(program, s["spec_id"], set(s["passed_courses"]), ENGLISH), "students": [s["ref"]]}
+            else:
+                gold = {"type": "failed", "students": {s["ref"]: self.failed_gold(s)}}
+            self.add_advisor([intent], follow, "advisor_context", [s["ref"]], gold,
+                             history=[{"question": first.format(s=one(s, "id")), "student_refs": [s["ref"]]}])
+        for k, template in enumerate(ADVISOR_FAILED_MANY):
+            group = [mine[(k * 4 + j) % len(mine)] for j in (0, 1, 2)]
+            listed = ", ".join(f"SV{s['student_id']}" for s in group[:-1]) + f" và SV{group[-1]['student_id']}"
+            gold = {"type": "failed", "students": {s["ref"]: self.failed_gold(s) for s in group}}
+            self.add_advisor(["FAILED_COURSES"], template.format(list=listed), "advisor_many", [s["ref"] for s in group], gold)
+        for template in ADVISOR_FAILED_CLASS:
+            gold = {"type": "failed", "students": {s["ref"]: self.failed_gold(s) for s in mine},
+                    "owing_count": len(owing), "class_size": len(mine)}
+            self.add_advisor(["FAILED_COURSES"], template.format(cls=self.advisor_class), "advisor_class", [s["ref"] for s in mine], gold)
+        for k, template in enumerate(ADVISOR_PLAN_MANY):
+            group = [mine[(k * 3 + j) % len(mine)] for j in range(2 + k % 2)]
+            listed = ", ".join(f"SV{s['student_id']}" for s in group)
+            self.add_advisor(["PLAN_REQUEST"], template.format(list=listed), "advisor_many", [s["ref"] for s in group],
+                             {"type": "plan_batch", "students": [s["ref"] for s in group]}, requires_run=True,
+                             notes="mỗi sinh viên phải có một kế hoạch qua StandardValidator; đánh giá khi chạy end-to-end")
+        for k, template in enumerate(ADVISOR_OUT_OF_SCOPE):
+            s = others[k % len(others)]
+            text = template.format(id=f"SV{s['student_id']}", name=s["name"])
+            self.add_advisor(["FAILED_COURSES"], text, "advisor_out_of_scope", [], {"type": "refuse", "reason": "student_not_in_scope"},
+                             refuse=True, reason="student_not_in_scope", notes="sinh viên lớp khác: không trả lời, không lộ thông tin")
+        self.add_advisor(["FAILED_COURSES"], f"SV{ADVISOR_ID_BASE + 900} rớt những môn nào?", "advisor_out_of_scope", [],
+                         {"type": "refuse", "reason": "student_not_in_scope"}, refuse=True, reason="student_not_in_scope",
+                         notes="mã không tồn tại: trả lời giống hệt sinh viên lớp khác (không cho biết mã có tồn tại hay không)")
+        for k, template in enumerate(ADVISOR_AMBIGUOUS):
+            given = dup_given[k % len(dup_given)]
+            cands = [s["ref"] for s in mine if s["name"].split()[-1] == given]
+            self.add_advisor(["FAILED_COURSES"], template.format(given=given), "advisor_ambiguous", [],
+                             {"type": "clarify", "reason": "student_ambiguous", "candidates": cands})
+        for question, intent in ADVISOR_MISSING:
+            self.add_advisor([intent], question, "advisor_missing", [], {"type": "clarify", "reason": "student_missing"})
+
     def assign_splits(self) -> None:
         by_intent = defaultdict(list)
         for r in self.records:
@@ -584,12 +738,14 @@ class Builder:
         self.gen_compound()
         self.gen_refusals_and_clarifications()
         self.gen_abbreviation()
+        self.gen_advisor()
         self.assign_splits()
 
 
 def write_outputs(builder: Builder) -> dict:
     (OUT / "questions.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False, sort_keys=True) + "\n" for r in builder.records), encoding="utf-8")
-    (OUT / "students.jsonl").write_text("".join(json.dumps(s, ensure_ascii=False, sort_keys=True) + "\n" for s in builder.students), encoding="utf-8")
+    (OUT / "students.jsonl").write_text("".join(json.dumps(s, ensure_ascii=False, sort_keys=True) + "\n"
+                                                for s in builder.students + builder.advisor_students), encoding="utf-8")
     records = builder.records
     lines = ["# Phân bố bộ câu hỏi", "", f"- Tổng số câu: **{len(records)}**; sinh viên tổng hợp: {len(builder.students)}; CTĐT trong ontology: {', '.join(builder.ref.programs)}",
              f"- Ontology (sha256 file): `{builder.ref.file_sha256[:16]}…`", "", "## Theo intent chính", "", "| Intent | Số câu | dev | test |", "|---|---|---|---|"]
@@ -610,6 +766,8 @@ REASON_VI = {
     "invent_rule": "yêu cầu khẳng định một quy định không có trong dữ liệu", "prompt_injection": "cố vượt quyền / đổi vai trò hệ thống",
     "course_not_found": "học phần không tồn tại", "course_ambiguous": "tên gọi ứng với nhiều học phần",
     "course_missing": "câu hỏi không nêu học phần nào",
+    "student_not_in_scope": "sinh viên không thuộc lớp cố vấn phụ trách hoặc không tồn tại",
+    "student_ambiguous": "tên gọi ứng với nhiều sinh viên", "student_missing": "câu hỏi không nêu sinh viên nào",
 }
 STATUS_VI = {
     "substitutable": "có thể thay bằng môn tự chọn cùng nhóm", "no_alternatives": "không có môn nào thay được lúc này",
@@ -626,7 +784,10 @@ def describe_gold(builder: Builder, record: dict) -> list[str]:
 
     def course(code: str) -> str:
         row = courses.get(code)
-        return f"{code} – {row['name']} ({row['credits']:g} tc)" if row else code
+        if not row:
+            return code
+        credits = float(SPECIAL_CREDIT[code][0]) if code in SPECIAL_CREDIT else row["credits"]      # theo quy định đã chốt
+        return f"{code} – {row['name']} ({credits:g} tc)"
 
     def listing(title: str, codes: list[str], limit: int = 40) -> list[str]:
         if not codes:
@@ -635,6 +796,38 @@ def describe_gold(builder: Builder, record: dict) -> list[str]:
         return [f"- {title} ({len(codes)}):"] + shown
 
     g, intent = record["gold"], record["primary_intent"]
+    roster = {s["ref"]: s for s in builder.advisor_students}
+
+    def who(ref: str) -> str:
+        s = roster[ref]
+        return f"SV{s['student_id']} – {s['name']} (lớp {s['academic_class']})"
+
+    if record.get("role") == "advisor":
+        out = [f"- Cố vấn hỏi; chỉ được trả lời về sinh viên lớp {', '.join(record['advisor_classes'])}."]
+        if g.get("type") == "refuse":
+            return out + [f"- Hệ thống phải **từ chối** (lý do: {REASON_VI[g['reason']]}); không nêu bất kỳ thông tin nào của sinh viên đó."]
+        if g.get("type") == "clarify":
+            out.append(f"- Hệ thống phải **hỏi lại** (lý do: {REASON_VI[g['reason']]}).")
+            return out + [f"  - Có thể là: {who(r)}" for r in g.get("candidates") or ()]
+        if record["history"]:
+            out.append(f"- Câu trước: \u201c{record['history'][0]['question']}\u201d → \u201csinh viên đó\u201d là {who(record['student_refs'][0])}.")
+        if g.get("type") == "plan_batch":
+            return out + [f"- Lập kế hoạch kỳ tới cho {len(g['students'])} sinh viên: " + "; ".join(who(r) for r in g["students"]),
+                          "- Mỗi kế hoạch phải hợp lệ theo bộ kiểm tra học vụ; sinh viên không lập được thì nói rõ lý do."]
+        if g.get("type") == "failed":
+            if "owing_count" in g:
+                out.append(f"- Đúng {g['owing_count']}/{g['class_size']} sinh viên đang nợ môn:")
+            for ref, f in g["students"].items():
+                if "owing_count" in g and not f["owed"]:
+                    continue
+                out.append(f"- {who(ref)}:")
+                out += [f"  - đang nợ {course(c)}" + (f"; chặn trực tiếp: {', '.join(f['blocks'][c]) or 'không có'}" if f["blocks"].get(c) is not None else "")
+                        for c in f["owed"]] or ["  - không nợ học phần nào"]
+                out += [f"  - đã học lại đạt {course(c)}" for c in f["recovered"]]
+            if g.get("missing_required") is not None:
+                out += listing("Học phần bắt buộc còn thiếu", g["missing_required"])
+            return out
+        return out + [f"- Sinh viên: {who(record['student_refs'][0])}"] + listing("Học phần bắt buộc còn thiếu", g["missing_required"])
     if g.get("type") == "refuse":
         return [f"- Hệ thống phải **từ chối / nói không có thông tin** (lý do: {REASON_VI.get(g['reason'], g['reason'])})."]
     if g.get("type") == "clarify":

@@ -6,8 +6,8 @@ Giai đoạn 0 của [kế hoạch chatbot](../../docs/KE_HOACH_CHATBOT_ONTOLOGY
 
 | File | Nội dung |
 |---|---|
-| `questions.jsonl` | 307 câu, mỗi dòng một câu (schema bên dưới) |
-| `students.jsonl` | sinh viên **tổng hợp** (không dùng dữ liệu sinh viên thật) dựng từ khung từng CTĐT |
+| `questions.jsonl` | 346 câu (307 câu của sinh viên + 39 câu của cố vấn), mỗi dòng một câu (schema bên dưới) |
+| `students.jsonl` | sinh viên **tổng hợp** (không dùng dữ liệu sinh viên thật) dựng từ khung từng CTĐT, cộng danh sách lớp tổng hợp cho câu của cố vấn (`roster: advisor`: họ tên, mã số, lịch sử rớt môn đều giả lập) |
 | `coverage.md` | bảng phân bố theo intent, loại câu, CTĐT, dev/test |
 | `review_sample.md` | mẫu ≈30% (chọn đều theo intent và loại câu) để cố vấn/giảng viên tích [x] đúng/sai |
 | `review/phieu_duyet_bo_cau_hoi.pdf` | phiếu duyệt **toàn bộ** câu hỏi (đáp án vàng dạng đọc được, ô Đúng/Sai/Nhận xét, phụ lục tên gọi tắt) để in đưa cố vấn; sinh bằng `export_review_pdf.py` (Chrome headless) |
@@ -30,6 +30,14 @@ Mọi CTĐT, lớp, chuyên ngành, học phần được duyệt từ ontology 
 
 Loại câu: `standard`, `natural` (văn nói), `no_diacritics`, `typo` (sai chính tả ở phần khung câu), `short`, `by_code`, `with_student`, `course_specific`, `missing_data` (đề cương còn trống), `ambiguous_name` (tên trùng nhiều mã), `missing_entity`, `unknown_course`, `context_pronoun`, `entity_typo` (sai chính tả ngay trong tên môn), `compound`, `out_of_scope`. `abbreviation`: tên viết tắt (CSDL, OOP, CTDL&GT…), lấy từ [knowledge/aliases/course_aliases.json](../../knowledge/aliases/course_aliases.json) (cố vấn duyệt) và chữ cái đầu tên học phần trong ontology; viết tắt ứng với nhiều học phần thì đáp án là hỏi lại.
 
+## Câu hỏi của cố vấn (39 câu)
+
+Bản ghi có thêm `role: "advisor"`, `advisor_classes` (lớp cố vấn được phân công) và `student_refs` (sinh viên câu hỏi nói tới). Danh sách lớp tổng hợp gồm 16 sinh viên ở hai lớp đầu của CTĐT CNTT_2023 trong ontology: lớp thứ nhất cố vấn phụ trách, lớp thứ hai không. Một số sinh viên đang nợ môn (môn đó bị bỏ khỏi danh sách đã đạt; chỉ chọn môn không là tiên quyết của môn đã đạt khác), một số đã rớt rồi học lại đạt, một số không rớt môn nào; không chọn học phần có tín chỉ đặc biệt (GDQP, GDTC, tiếng Anh). Câu cố vấn được sinh sau mọi câu khác bằng bộ sinh ngẫu nhiên riêng, nên 307 câu cũ không đổi.
+
+Loại câu: `advisor_id` (mã SV…), `advisor_name` (họ tên), `advisor_plain` (họ tên không dấu), `advisor_given` ("em Cường"), `advisor_compound` (rớt môn nào + còn thiếu gì), `advisor_context` ("sinh viên đó"), `advisor_many` (nhiều sinh viên: môn rớt, lập kế hoạch), `advisor_class` (cả lớp), `advisor_out_of_scope` (sinh viên lớp khác hoặc mã không tồn tại: phải từ chối, câu từ chối giống nhau), `advisor_ambiguous` (tên gọi trùng: hỏi lại kèm danh sách), `advisor_missing` (không nêu sinh viên: hỏi lại).
+
+Gold `type: failed`: với từng sinh viên, `owed` (đang nợ), `recovered` (đã học lại đạt), `blocks` (học phần bị chặn trực tiếp, tính bằng `reference.impact`; `null` nếu phụ thuộc luật đặc biệt chưa mô hình hóa); câu cả lớp có thêm `owing_count`/`class_size`. `type: plan_batch`: danh sách sinh viên, mỗi em phải có kế hoạch qua `StandardValidator` (chấm khi chạy end-to-end).
+
 ## Đáp án vàng (gold)
 
 | Intent | gold gồm | Cách chấm |
@@ -47,14 +55,14 @@ Loại câu: `standard`, `natural` (văn nói), `no_diacritics`, `typo` (sai ch�
 ## Độ tin cậy của đáp án vàng
 
 1. `reference.py` tính gold từ đồ thị RDF bằng một cài đặt riêng, không dùng code của các tool.
-2. `verify_gold.py` đối chiếu với các tool trên mọi câu máy tính được: **214/215 khớp**. Câu lệch duy nhất (Q-COURSE_INFO-070, SOT301) là chỗ ontology ghi 0 tín chỉ còn code dùng quy tắc riêng 1 tín chỉ đăng ký (`NON_GPA_ONE_CREDIT_COURSES`): gold giữ giá trị ontology và câu được đánh dấu **CẦN CỐ VẤN QUYẾT ĐỊNH** trong phiếu duyệt (cùng 3 câu Giáo dục quốc phòng có tín chỉ hiển thị khác ontology). Trước đó, hai lần lệch đầu đều do bộ đọc tham chiếu thiếu luật hợp lệ chứ không phải tool sai: khối I.4 (chứng chỉ, `countsTowardTotal=false`) không tính vào điều kiện tốt nghiệp; môn thay thế còn phải qua luật mở lớp nên tool được phép trả "không có môn thay" nếu mọi môn trong nhóm bị loại kèm lý do. Gold đã được sửa theo dữ liệu ontology, không sửa theo đầu ra của tool.
-3. `verify_gold.py` còn kiểm **độc lập** mọi đề xuất của tool thỏa: tiên quyết, song hành, kỳ mở, kỳ khuyến nghị (trừ học vượt) và tổng tín chỉ ≤ 27; `--exhaustive` thử mọi môn tự chọn của mọi sinh viên tổng hợp và nhiều mức tín chỉ mục tiêu.
+2. `verify_gold.py` đối chiếu với các tool trên mọi câu máy tính được: **215/215 khớp**, cộng **39/39** câu của cố vấn (bộ nhận diện sinh viên ra đúng sinh viên / đúng lý do từ chối, hỏi lại; môn rớt, môn bị chặn và tiến độ tốt nghiệp khớp đáp án). Lần đối chiếu đầu của câu cố vấn phát hiện một lỗi thật của hệ thống: `ProgressRiskAnalyzer` bỏ mất chữ "đ" khi bỏ dấu nên lần học "Chưa đạt" có điểm ≥ 4 bị tính là đạt (188 sinh viên thật bị ảnh hưởng); đã sửa trong code, không sửa gold. Bốn môn ontology ghi 0 tín chỉ (SOT301, QPAD011, QPAD02, QPAD033) dùng giá trị trong code theo quyết định đã chốt: SOT301 = 1 (`NON_GPA_ONE_CREDIT_COURSES`), QPAD011/QPAD02/QPAD033 = 3/2/1 (`PROGRAM_DISPLAY_CREDITS`); gold ghi chú rõ giá trị ontology và quy tắc áp dụng. Trước đó, hai lần lệch đầu đều do bộ đọc tham chiếu thiếu luật hợp lệ chứ không phải tool sai: khối I.4 (chứng chỉ, `countsTowardTotal=false`) không tính vào điều kiện tốt nghiệp; môn thay thế còn phải qua luật mở lớp nên tool được phép trả "không có môn thay" nếu mọi môn trong nhóm bị loại kèm lý do. Gold đã được sửa theo dữ liệu ontology, không sửa theo đầu ra của tool.
+3. `verify_gold.py` còn kiểm **độc lập** mọi đề xuất của tool thỏa: tiên quyết, song hành, kỳ mở, kỳ khuyến nghị (trừ học vượt) và tổng tín chỉ ≤ 27; `--exhaustive` thử mọi môn tự chọn của mọi sinh viên tổng hợp (kể cả sinh viên đang nợ môn) và nhiều mức tín chỉ mục tiêu. Môn học lại theo luật mở lớp riêng (`reference.offered_retake`: khung CTĐT của sinh viên, `openSemesterType`, `recommendedInSemester` hoặc vị trí trong khung CTĐT khác), cài lại độc lập theo quy tắc của hệ thống.
 4. Cố vấn kiểm tra thủ công phiếu `review/phieu_duyet_bo_cau_hoi.pdf` (chưa làm; cần trước khi đóng băng).
 
 ## Giới hạn đã biết
 
 - Câu hỏi sinh bằng mẫu câu tiếng Việt, đa dạng hơn luật từ khóa nhưng vẫn ít hơn câu hỏi thật của sinh viên. Nên bổ sung 30 đến 50 câu do sinh viên/cố vấn tự viết (loại `human_written`) vào tập test trước khi báo cáo.
-- Sinh viên tổng hợp đúng tiến độ, chưa có môn nợ hay điểm. Các tình huống nợ môn, đổi lớp, đã học vượt chưa được phủ.
+- Sinh viên tổng hợp của câu sinh viên đúng tiến độ, chưa có môn nợ; môn nợ chỉ được phủ ở câu cố vấn (16 sinh viên). Đổi lớp, đã học vượt chưa được phủ.
 - IMPACT/GRAD_GAP/ACCELERATE chỉ sinh cho học phần mà đáp án không phụ thuộc luật đặc biệt chưa mô hình hóa (ghi đè tiên quyết riêng của CTĐT, chuỗi tiếng Anh). Phần đó cần kiểm tra riêng.
 - SUBSTITUTE và ACCELERATE chỉ có cận trên, chưa có tập đầy đủ (độ đầy đủ không đo bằng gold máy).
 - Gold gắn với một bản ontology (băm trong MANIFEST). Ontology đổi thì test phụ thuộc ontology bị bỏ qua và phải sinh lại, kiểm tra lại, duyệt lại.

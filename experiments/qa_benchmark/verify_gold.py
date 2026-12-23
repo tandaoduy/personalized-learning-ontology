@@ -12,9 +12,11 @@ import sys
 from pathlib import Path
 
 from backend.app.config import Config
-from backend.app.models.student import StudentProfile
+from backend.app.models.student import CourseAttempt, StudentProfile
 from backend.app.qa import find_acceleration, find_graduation_gap, find_impacted_courses, find_substitutes, get_course_info
+from backend.app.qa.failed_courses import find_failed_courses
 from backend.app.qa.program_context import resolve_student_program
+from backend.app.qa.students import StudentLinker
 from backend.app.services.ontology_evidence_service import OntologyEvidenceService
 from backend.app.services.recommendation_engine import RecommendationEngine
 from backend.app.services.recommendation.constants import ENGLISH_LEVEL_CHAINS
@@ -49,7 +51,8 @@ def compliance(courses, student, *, allow_ahead: bool, label: str) -> list[str]:
             problems.append(f"{label}: {c} đã đạt")
         if not allow_ahead and ref.recommended(entry) > nxt:
             problems.append(f"{label}: {c} chưa đến kỳ khuyến nghị ({ref.recommended(entry)} > {nxt})")
-        if c not in ENGLISH and not ref.offered(program, spec, c, nxt):
+        retake = c in set(student.get("failed_courses") or ())
+        if c not in ENGLISH and not (ref.offered_retake(program, spec, c, nxt) if retake else ref.offered(program, spec, c, nxt)):
             problems.append(f"{label}: {c} không mở ở kỳ {nxt}")
         if c in program.overrides or c in ENGLISH:
             continue
@@ -62,9 +65,57 @@ def compliance(courses, student, *, allow_ahead: bool, label: str) -> list[str]:
 
 
 def profile(s: dict) -> StudentProfile:
-    return StudentProfile(student_id=s["student_id"], name="benchmark", year_admitted=s["year_admitted"], major=s["major"],
+    attempts = [CourseAttempt(course_code=a["course_code"], course_name=a["course_name"], grade=a["grade"], status=a["status"],
+                              semester_taken=0, attempt_number=a["attempt_number"], academic_year=a["academic_year"])
+                for a in s.get("course_attempts") or ()]
+    return StudentProfile(student_id=s["student_id"], name=s.get("name") or "benchmark", year_admitted=s["year_admitted"], major=s["major"],
                           specialization=s["specialization"] or "", current_semester=s["current_semester"], academic_class=s["academic_class"],
-                          passed_courses=list(s["passed_courses"]))
+                          passed_courses=list(s["passed_courses"]), failed_courses=list(s.get("failed_courses") or ()),
+                          course_grades=dict(s.get("course_grades") or {}), course_attempts=attempts)
+
+
+def check_advisor(record, students, engine, service, version) -> list[str]:
+    """Câu của cố vấn: (1) bộ nhận diện sinh viên phải ra đúng sinh viên / đúng lý do hỏi lại / từ chối, chỉ trong lớp được
+    phân công; (2) môn rớt và tiến độ tốt nghiệp của từng sinh viên khớp đáp án tính từ hồ sơ tổng hợp + bộ đọc tham chiếu."""
+    roster = [s for s in students.values() if s.get("roster") == "advisor"]
+    scope = [profile(s) for s in roster if s["academic_class"] in record["advisor_classes"]]
+    linker = StudentLinker(scope, [s["student_id"] for s in roster])
+    by_ref = {s["ref"]: s for s in roster}
+    gold, problems = record["gold"], []
+    question = record["history"][0]["question"] if record["history"] else record["question"]
+    link = linker.link(question)
+    if gold.get("type") in ("refuse", "clarify") and gold["reason"] != "student_missing":
+        if not link.problem or link.problem["reason"] != gold["reason"]:
+            problems.append(f"linker: problem={link.problem} gold={gold['reason']}")
+        elif gold["reason"] == "student_ambiguous":
+            got = {c["student_id"] for c in link.problem["candidates"]}
+            want = {by_ref[r]["student_id"] for r in gold["candidates"]}
+            if got != want:
+                problems.append(f"ambiguous candidates: tool={sorted(got)} gold={sorted(want)}")
+        return problems
+    if gold.get("type") == "clarify":                     # student_missing: không nêu ai, không được tự gán sinh viên
+        if link.students or link.problem:
+            problems.append(f"linker gán sinh viên dù câu không nêu: {[s.student_id for s in link.students]} {link.problem}")
+        return problems
+    want = [by_ref[r]["student_id"] for r in record["student_refs"]]
+    got = [s.student_id for s in link.students]
+    if link.problem or sorted(got) != sorted(want):
+        problems.append(f"linker: tool={got} problem={link.problem} gold={want}")
+    if gold.get("type") == "failed":
+        for ref, f in gold["students"].items():
+            r = find_failed_courses(engine, service, profile(by_ref[ref]), version)
+            if [c.code for c in r.owed] != f["owed"] or [c.code for c in r.recovered] != f["recovered"]:
+                problems.append(f"{ref}: owed tool={[c.code for c in r.owed]} gold={f['owed']}; "
+                                f"recovered tool={[c.code for c in r.recovered]} gold={f['recovered']}")
+            for c in r.owed:
+                if f["blocks"].get(c.code) is not None and set(c.blocks) != set(f["blocks"][c.code]):
+                    problems.append(f"{ref} {c.code} chặn: tool={sorted(c.blocks)} gold={f['blocks'][c.code]}")
+    if "missing_required" in gold:
+        ref = record["student_refs"][0]
+        got_gap = set(find_graduation_gap(engine, service, profile(by_ref[ref]), version).missing_required_codes)
+        if got_gap != set(gold["missing_required"]):
+            problems.append(f"gap: tool-only={sorted(got_gap - set(gold['missing_required']))} gold-only={sorted(set(gold['missing_required']) - got_gap)}")
+    return problems
 
 
 def check(record, student, engine, service, version) -> list[str]:
@@ -168,9 +219,20 @@ def main() -> int:
     engine = RecommendationEngine(Config.ONTOLOGY_PATH)
     service = OntologyEvidenceService(Config.ONTOLOGY_PATH, graph=engine.graph)
     version = service.ontology_version
-    checked = bad = 0
+    checked = bad = advisor_checked = 0
     lines = ["# Đối chiếu đáp án vàng với tool", ""]
     for record in records:
+        if record.get("role") == "advisor":
+            try:
+                problems = check_advisor(record, students, engine, service, version)
+            except Exception as exc:                  # noqa: BLE001
+                problems = [f"tool error: {type(exc).__name__}: {exc}"]
+            advisor_checked += 1
+            if problems:
+                bad += 1
+                lines.append(f"- **{record['id']}** ({record['category']}, cố vấn): {record['question']}")
+                lines += [f"  - {p}" for p in problems]
+            continue
         student = students.get(record["student_ref"])
         try:
             problems = check(record, student, engine, service, version)
@@ -187,9 +249,10 @@ def main() -> int:
     if audit is not None:
         bad += len(audit)
         lines += ["", f"## Kiểm tra vét cạn ràng buộc cứng: {len(audit)} vi phạm"] + [f"- {p}" for p in audit[:200]]
-    lines.insert(2, f"Đã đối chiếu {checked} câu có đáp án máy tính được; lệch: **{bad}**.\n")
+    lines.insert(2, f"Đã đối chiếu {checked} câu có đáp án máy tính được và {advisor_checked} câu của cố vấn "
+                    f"(nhận diện sinh viên + môn rớt / tiến độ tốt nghiệp); lệch: **{bad}**.\n")
     (OUT / "verify_report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print(f"checked={checked} mismatches={bad}")
+    print(f"checked={checked} advisor_checked={advisor_checked} mismatches={bad}")
     return 1 if bad else 0
 
 

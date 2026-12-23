@@ -15,8 +15,11 @@ from typing import Callable
 
 COURSE_INFO, IMPACT, GRAD_GAP, SUBSTITUTE = "COURSE_INFO", "IMPACT", "GRAD_GAP", "SUBSTITUTE"
 ACCELERATE, WHY_PLAN, PLAN_REQUEST, UNKNOWN = "ACCELERATE", "WHY_PLAN", "PLAN_REQUEST", "UNKNOWN"
-INTENTS = (COURSE_INFO, IMPACT, GRAD_GAP, SUBSTITUTE, ACCELERATE, WHY_PLAN, PLAN_REQUEST)
+FAILED_COURSES = "FAILED_COURSES"
+INTENTS = (COURSE_INFO, IMPACT, GRAD_GAP, SUBSTITUTE, ACCELERATE, WHY_PLAN, PLAN_REQUEST, FAILED_COURSES)
 NEEDS_COURSE = frozenset({COURSE_INFO, IMPACT, SUBSTITUTE})
+# Ý định trả lời theo hồ sơ của một sinh viên (cố vấn phải nêu sinh viên nào); COURSE_INFO không cần.
+NEEDS_STUDENT = frozenset({IMPACT, GRAD_GAP, SUBSTITUTE, ACCELERATE, WHY_PLAN, PLAN_REQUEST, FAILED_COURSES})
 INFO_FIELDS = ("name", "credits", "prerequisites", "corequisites", "description", "outcomes")
 
 
@@ -275,6 +278,12 @@ _RULES: tuple[tuple[str, re.Pattern], ...] = (
                             r"khong muon hoc|khong hoc duoc|tranh mon)\b")),
     (ACCELERATE, re.compile(r"\b(hoc vuot|hoc truoc|hoc som|rut ngan|ra truong som|tot nghiep som|hoc nhanh|"
                             r"dang ky them|them mon)\b")),
+    # "rớt những môn nào", "các môn đã rớt", "nợ môn": liệt kê môn rớt. Nếu mệnh đề nêu một học phần cụ thể thì là IMPACT.
+    (FAILED_COURSES, re.compile(r"\b(rot|truot|bi f|khong dat|fail|diem f)\b.*\b(nhung mon|mon nao|cac mon|bao nhieu mon|"
+                                r"hoc phan nao|nhung hoc phan|cac hoc phan|danh sach)\b|"
+                                r"\b(nhung mon|cac mon|danh sach mon|liet ke mon|liet ke cac mon|cac hoc phan|nhung hoc phan|"
+                                r"mon nao|hoc phan nao)\b.*\b(rot|truot|bi f|khong dat|fail)\b|"
+                                r"\b(no mon|mon no|dang no|mon da rot|mon bi rot|mon rot|hoc phan rot)\b")),
     (IMPACT, re.compile(r"\b(rot|truot|bi f|khong dat|khong qua|hoc lai|fail)\b")),
     (GRAD_GAP, re.compile(r"\b(tot nghiep|con thieu|thieu nhung|chua hoc|chua dat|con lai|con no|du dieu kien)\b")),
     (PLAN_REQUEST, re.compile(r"\b(ke hoach|ki sau|ky sau|ki toi|ky toi|hoc ki|hoc ky|nen hoc|dang ky hoc|"
@@ -291,6 +300,8 @@ _FIELD_RULES = (
     ("description", re.compile(r"\b(mo ta|noi dung|hoc gi|day gi)\b")),
     ("outcomes", re.compile(r"\b(chuan dau ra|clo|muc tieu|dau ra)\b")),
 )
+# Dấu hiệu câu hỏi "nếu rớt X thì ảnh hưởng gì" (kể cả khi X không tìm thấy trong ontology, ví dụ mã sai)
+_IMPACT_HINT = re.compile(r"\b(neu|thi|anh huong|bi chan|ket|lien quan)\b|\b[a-z]{2,4}\d{3,4}\b")
 _PRONOUN = re.compile(r"\b(mon do|mon nay|mon tren|mon vua roi|hoc phan do|hoc phan nay|mon ay)\b")
 _PUNCT_SPLIT = re.compile(r"[?.!;\n]+")
 _WHY_SPLIT = re.compile(r"\s+(?=(?:vi sao|tai sao|ly do)\b)")
@@ -354,14 +365,20 @@ class RuleBasedParser:
                 if mentions:
                     carried = mentions               # mệnh đề chỉ nêu học phần: dùng cho mệnh đề sau
                 continue
+            if intent == FAILED_COURSES and (mentions and not _PRONOUN.search(norm) or _IMPACT_HINT.search(norm)):
+                intent = IMPACT                  # "rớt CSDL thì kẹt những môn nào", "nếu rớt QQQ1234 thì…": hỏi về một học phần
             if intent in NEEDS_COURSE and not mentions:
-                mentions = carried
+                mentions = carried               # "Tiên quyết của X là gì? Có mấy tín chỉ?": vế sau nói tiếp về X
+            if mentions:
+                carried = mentions
             fields: tuple[str, ...] = ()
             if intent == COURSE_INFO:
                 fields = tuple(f for f, p in _FIELD_RULES if p.search(norm))
                 if not fields or fields == ("name",):
                     fields = INFO_FIELDS
             intents.append(ParsedIntent(intent, mentions, fields, _params(intent, norm, mentions), clause.strip()))
+            if intent == FAILED_COURSES and _RULES_BY_INTENT[GRAD_GAP].search(norm):
+                intents.append(ParsedIntent(GRAD_GAP, (), (), {}, clause.strip()))   # "rớt môn nào và còn thiếu gì để tốt nghiệp"
         if not intents:
             intents = [ParsedIntent(UNKNOWN, self.linker.link(question), clause=question.strip())]
         # "Kỳ sau học môn nào? Vì sao?": WHY_PLAN đứng sau PLAN_REQUEST thì giữ nguyên thứ tự hỏi.

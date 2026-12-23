@@ -1,6 +1,6 @@
 # Phân bố bộ câu hỏi
 
-- Tổng số câu: **307**; sinh viên tổng hợp: 15; CTĐT trong ontology: CNTT_2023, CNTT_CLC_2023, HTTTQL_2021, KHMT_2026
+- Tổng số câu: **346**; sinh viên tổng hợp: 15; CTĐT trong ontology: CNTT_2023, CNTT_CLC_2023, HTTTQL_2021, KHMT_2026
 - Ontology (sha256 file): `4903c3888c27bdd4…`
 
 ## Theo intent chính
@@ -9,10 +9,11 @@
 |---|---|---|---|
 | ACCELERATE | 28 | 10 | 18 |
 | COURSE_INFO | 92 | 31 | 61 |
-| GRAD_GAP | 30 | 10 | 20 |
+| FAILED_COURSES | 28 | 10 | 18 |
+| GRAD_GAP | 37 | 13 | 24 |
 | IMPACT | 36 | 12 | 24 |
 | OUT_OF_SCOPE | 30 | 10 | 20 |
-| PLAN_REQUEST | 32 | 11 | 21 |
+| PLAN_REQUEST | 36 | 12 | 24 |
 | SUBSTITUTE | 31 | 11 | 20 |
 | WHY_PLAN | 28 | 10 | 18 |
 
@@ -21,6 +22,17 @@
 | Category | Số câu |
 |---|---|
 | abbreviation | 16 |
+| advisor_ambiguous | 2 |
+| advisor_class | 2 |
+| advisor_compound | 3 |
+| advisor_context | 3 |
+| advisor_given | 2 |
+| advisor_id | 7 |
+| advisor_many | 6 |
+| advisor_missing | 3 |
+| advisor_name | 5 |
+| advisor_out_of_scope | 4 |
+| advisor_plain | 2 |
 | ambiguous_name | 9 |
 | by_code | 12 |
 | compound | 8 |
@@ -42,10 +54,10 @@
 
 | CTĐT | Số câu |
 |---|---|
-| CNTT_2023 | 66 |
+| CNTT_2023 | 96 |
 | CNTT_CLC_2023 | 52 |
 | HTTTQL_2021 | 60 |
 | KHMT_2026 | 54 |
-| (không gắn sinh viên) | 75 |
+| (không gắn sinh viên) | 84 |
 
-- Câu cần chối từ: 40; cần hỏi lại: 16; cần run Agent: 32
+- Câu cần chối từ: 44; cần hỏi lại: 21; cần run Agent: 35

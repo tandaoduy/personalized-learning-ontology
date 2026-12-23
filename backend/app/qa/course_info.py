@@ -14,6 +14,7 @@ from rdflib import URIRef
 
 from backend.app.schemas import OntologyFactEvidence, RDFTriple
 from backend.app.services.ontology_evidence_service import BASE, EvidenceSourceError, OntologyEvidenceService, QUERY_PATH
+from backend.app.services.recommendation.constants import ENGLISH_COURSES, NON_GPA_ONE_CREDIT_COURSES, PROGRAM_DISPLAY_CREDITS
 
 TEXT_QUERY = QUERY_PATH.parent / "qa" / "course_text.rq"
 TEXT_QUERY_ID = "Q_QA_COURSE_TEXT_01"
@@ -40,6 +41,8 @@ class CourseInfo:
     program_id: str | None
     missing: tuple[str, ...]                    # mục (trong ALL_FIELDS) chưa có dữ liệu trong ontology
     evidence: dict[str, OntologyFactEvidence]   # khóa: mục -> evidence; name/description/outcomes dùng chung evidence văn bản
+    ontology_credit: float | None = None        # giá trị `credit` ghi trong ontology
+    credit_rule: str | None = None              # tên hằng số quy tắc tín chỉ trong code khi `credits` khác ontology
 
     def evidence_for(self, field: str) -> OntologyFactEvidence:
         return self.evidence[field]
@@ -91,7 +94,15 @@ def get_course_info(service: OntologyEvidenceService, course_code: str, expected
 
     name = _literal(graph, course, "courseName")
     description = _literal(graph, course, "courseDescription")
-    credits = credit.catalog_credit
+    # Số tín chỉ trả lời: theo quy tắc tín chỉ của hệ thống (đã chốt với người dùng), không phải 0 của ontology cho các môn
+    # không tính GPA/tích lũy. Chỉ áp dụng ở chatbot; validator vẫn dùng `catalog_credit` (tín chỉ đăng ký).
+    ontology_credit = next((float(t.object) for t in credit.triples), None)
+    credits, credit_rule = credit.catalog_credit, None
+    if code in PROGRAM_DISPLAY_CREDITS:
+        credits, credit_rule = float(PROGRAM_DISPLAY_CREDITS[code]), "PROGRAM_DISPLAY_CREDITS"
+    elif credits is not None and ontology_credit is not None and credits != ontology_credit:
+        credit_rule = ("ENGLISH_COURSE_CREDITS" if code in ENGLISH_COURSES else
+                       "NON_GPA_ONE_CREDIT_COURSES" if code in NON_GPA_ONE_CREDIT_COURSES else "PHYSICAL_EDUCATION_REGISTRATION_CREDIT")
     values = {"name": name, "credits": credits, "description": description, "outcomes": outcomes or None}
     missing = tuple(f for f in ("name", "credits", "description", "outcomes") if values[f] is None)
     return CourseInfo(
@@ -99,4 +110,5 @@ def get_course_info(service: OntologyEvidenceService, course_code: str, expected
         prerequisites=prereq.prerequisite_codes, corequisites=coreq.corequisite_codes,
         description=description, outcomes=outcomes, program_id=program_id, missing=missing,
         evidence={"name": text_evidence, "credits": credit, "prerequisites": prereq, "corequisites": coreq,
-                  "description": text_evidence, "outcomes": text_evidence})
+                  "description": text_evidence, "outcomes": text_evidence},
+        ontology_credit=ontology_credit, credit_rule=credit_rule)

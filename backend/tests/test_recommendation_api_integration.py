@@ -5,28 +5,44 @@ import pytest
 from backend.app.app import app
 
 
+def _advisor_with_class():
+    """Một cố vấn có lớp được phân công cùng một sinh viên thuộc lớp đó (cố vấn chỉ làm việc trên lớp của mình)."""
+    with app.app_context():
+        rows = app.training_office_service.assignments()
+    students = app.student_data_service.get_all_students()
+    for row in rows:
+        cls = str(row.get("academic_class") or "").strip()
+        inside = [s for s in students if str(s.academic_class or "").strip() == cls]
+        outside = [s for s in students if str(s.academic_class or "").strip() != cls]
+        if row.get("advisor_username") and inside:
+            return row["advisor_username"], inside[0], outside
+    pytest.skip("Chưa có phân công lớp cho cố vấn nào")
+
+
 @pytest.fixture(scope="module")
-def client():
+def advisor():
+    return _advisor_with_class()
+
+
+@pytest.fixture(scope="module")
+def client(advisor):
     app.config.update(TESTING=True)
     client = app.test_client()
     with client.session_transaction() as session:
         session["role"] = "advisor"
-        session["username"] = "ADVISOR_TEST"
+        session["username"] = advisor[0]
         session["display_name"] = "Advisor Test"
     return client
 
 
 @pytest.mark.integration
-def test_recommendation_api_returns_a_plan_for_a_real_student(client, caplog):
+def test_recommendation_api_returns_a_plan_for_a_real_student(client, advisor, caplog):
     """Luồng phải đi qua service, RecommendationEngine.get_recommendation và API."""
     engine = app.recommendation_engine
-    students = app.student_data_service.get_all_students()
-
     assert engine is not None
     assert engine.course_data
-    assert students
 
-    student_id = students[0].student_id
+    student_id = advisor[1].student_id
     with caplog.at_level("INFO"):
         response = client.post(
             "/api/recommendations",
@@ -54,4 +70,15 @@ def test_recommendation_api_rejects_missing_student_id(client):
     response = client.post("/api/recommendations", json={})
 
     assert response.status_code == 400
+    assert response.get_json()["success"] is False
+
+
+@pytest.mark.integration
+def test_recommendation_api_rejects_student_outside_advisor_classes(client, advisor):
+    outside = advisor[2]
+    if not outside:
+        pytest.skip("Mọi sinh viên đều thuộc lớp của cố vấn này")
+    response = client.post("/api/recommendations", json={"student_id": outside[0].student_id, "seed_offset": 0})
+
+    assert response.status_code == 403
     assert response.get_json()["success"] is False
