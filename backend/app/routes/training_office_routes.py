@@ -48,7 +48,8 @@ def create_course():
         record = _service().create_course(session["username"], body.get("course_code"), body.get("name"), body.get("credits"),
                                           name_en=body.get("name_en"), level=body.get("level"), unit_id=body.get("unit_id"),
                                           prerequisites=body.get("prerequisites"), corequisites=body.get("corequisites"),
-                                          excluded_from_accumulation=body.get("excluded_from_accumulation", UNSET))
+                                          excluded_from_accumulation=body.get("excluded_from_accumulation", UNSET),
+                                          description=body.get("description", UNSET), outcomes=body.get("outcomes", UNSET))
         _reload(); return jsonify(success=True, data=record), 201
     except ValueError as exc: return jsonify(success=False, error=str(exc)), 400
 
@@ -63,7 +64,9 @@ def update_course(course_code):
                                           name_en=body["name_en"] if "name_en" in body else UNSET,
                                           level=body["level"] if "level" in body else UNSET,
                                           unit_id=body["unit_id"] if "unit_id" in body else UNSET,
-                                          excluded_from_accumulation=body.get("excluded_from_accumulation", UNSET))
+                                          excluded_from_accumulation=body.get("excluded_from_accumulation", UNSET),
+                                          description=body["description"] if "description" in body else UNSET,
+                                          outcomes=body["outcomes"] if "outcomes" in body else UNSET)
         _reload()
         if record["excluded_from_accumulation"] != was_excluded:
             record = {**record, **_recalculate_students(record["code"])}

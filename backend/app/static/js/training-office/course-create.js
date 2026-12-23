@@ -153,6 +153,9 @@
         <small>Nếu chọn "Không tính": học phần vẫn giữ số tín chỉ, nhưng không cộng vào tín chỉ tích lũy, điểm trung bình học kỳ và điểm trung bình tích lũy.</small>
       </fieldset>
     `);
+    // Mô tả và CLO nằm ngay trước mục "Điểm trung bình tích lũy".
+    body.querySelector('.tcf-radio').insertAdjacentHTML('beforebegin', window.CourseTextEditor.html({}, options.clo_levels));
+    window.CourseTextEditor.bind(body);
     prereq.refresh(); coreq.refresh();
     body.addEventListener('picked', () => { prereq.refresh(); coreq.refresh(); });
 
@@ -194,6 +197,8 @@
         if (!field('level').value) errors.level = 'Vui lòng chọn trình độ đào tạo.';
         if (!field('unit_top').value) errors.unit_top = 'Vui lòng chọn đơn vị quản lý.';
         else if ((units.children[field('unit_top').value] || []).length && !field('unit_child').value) errors.unit_child = 'Vui lòng chọn khoa / bộ môn trực thuộc.';
+        const text = window.CourseTextEditor.read(body);
+        if (text.error) return false;
         if (Object.keys(errors).length) {
           Object.entries(errors).forEach(([key, message]) => window.UIDialogs.setFieldError(body, key, message));
           field(Object.keys(errors)[0]).focus();
@@ -203,9 +208,11 @@
           const created = await request({
             course_code: code, name, name_en: field('name_en').value.trim(), credits: Number(credits), level: field('level').value,
             unit_id: field('unit_child').value || field('unit_top').value, prerequisites: prereq.picked, corequisites: coreq.picked,
+            description: text.description, outcomes: text.outcomes,
             excluded_from_accumulation: body.querySelector('[name="excluded_from_accumulation"]:checked').value === 'true' });
           setTimeout(async () => { await window.UIDialogs.alert(`Đã thêm học phần ${created.code} - ${created.name} vào ontology.`, 'Thêm học phần thành công'); location.reload(); }, 0);
         } catch (err) {
+          if (window.CourseTextEditor.errors[err.code]) { window.CourseTextEditor.showError(body, window.CourseTextEditor.errors[err.code]); return false; }
           const [target, message] = ERRORS[err.code] || (String(err.code).startsWith('COURSE_NOT_FOUND') ? ['prerequisites', 'Học phần được chọn không tồn tại.'] : []);
           if (target) window.UIDialogs.setFieldError(body, target, message); else body.querySelector('[data-err]').textContent = err.message;
           return false;

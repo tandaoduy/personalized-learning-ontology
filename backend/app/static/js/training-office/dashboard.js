@@ -509,13 +509,6 @@
           </div>
         </section>
       `;
-    } else {
-      unlocksContent = `
-        <section class="to-unlocks-compact">
-          <h5><i data-lucide="info"></i> Học phần được mở khóa</h5>
-          <span class="to-unlocks-none">Chưa có học phần tiếp theo.</span>
-        </section>
-      `;
     }
 
     root.innerHTML = `
@@ -600,13 +593,12 @@
               </div>
               <p class="tcf-err" data-unit-err hidden>Vui lòng chọn khoa / bộ môn trực thuộc.</p>
             </div>
-            <fieldset class="tcf-radio tcf-span-12">
-              <legend>Điểm trung bình tích lũy</legend>
-              <label><input type="radio" name="excluded_from_accumulation" value="false" ${course.excluded_from_accumulation ? '' : 'checked'}> Có tính</label>
-              <label><input type="radio" name="excluded_from_accumulation" value="true" ${course.excluded_from_accumulation ? 'checked' : ''}> Không tính</label>
-              <small>Nếu chọn "Không tính": học phần vẫn giữ số tín chỉ, nhưng không cộng vào tín chỉ tích lũy, điểm trung bình học kỳ và điểm trung bình tích lũy.</small>
-            </fieldset>
           </div>
+        </section>
+
+        <section class="tcf-card" data-course-text-card>
+          <h4 class="tcf-card__title"><i data-lucide="book-open"></i> Mô tả và chuẩn đầu ra</h4>
+          ${window.CourseTextEditor ? window.CourseTextEditor.html(course, state.courseFormOptions.clo_levels) : ''}
         </section>
 
         <!-- RELATIONS EDITOR GRID (PREREQUISITES & COREQUISITES) -->
@@ -677,13 +669,16 @@
 
         ${unlocksContent}
 
+        <!-- Cờ tính điểm: đặt dưới cùng của form, ngay trước nút lưu -->
+        <fieldset class="tcf-radio tcf-radio--bottom">
+          <legend>Điểm trung bình tích lũy</legend>
+          <label><input type="radio" name="excluded_from_accumulation" value="false" ${course.excluded_from_accumulation ? '' : 'checked'}> Có tính</label>
+          <label><input type="radio" name="excluded_from_accumulation" value="true" ${course.excluded_from_accumulation ? 'checked' : ''}> Không tính</label>
+          <small>Nếu chọn "Không tính": học phần vẫn giữ số tín chỉ, nhưng không cộng vào tín chỉ tích lũy, điểm trung bình học kỳ và điểm trung bình tích lũy.</small>
+        </fieldset>
+
         <!-- FOOTER ACTIONS BAR (CLEAN, WHITE & ELEVATED) -->
         <div class="to-course-detail__footer">
-          <div class="to-save-hint">
-            <i data-lucide="info"></i>
-            <span>Thay đổi được ghi trực tiếp vào Ontology RDF và phiên bản hóa.</span>
-          </div>
-
           <div class="to-footer-actions">
             <button type="button" class="to-btn-revert" data-action="revert-course">
               <i data-lucide="rotate-ccw"></i> Hoàn tác
@@ -697,6 +692,7 @@
     `;
 
     wireUnitSelects(course);
+    window.CourseTextEditor?.bind($('[data-course-form]'));
     renderPrereqChips();
     renderCoreqChips();
     updateQuickAddDropdowns();
@@ -1900,6 +1896,8 @@
         return;
       }
 
+      const text = window.CourseTextEditor ? window.CourseTextEditor.read(form) : null;
+      if (text && text.error) return;
       const submitHtml = submit ? submit.innerHTML : '';
       try {
         if (submit) { submit.disabled = true; submit.textContent = 'Đang lưu...'; }
@@ -1912,6 +1910,7 @@
             level: form.level.value,
             unit_id: unitChild || unitTop,
             excluded_from_accumulation: form.excluded_from_accumulation.value === 'true',
+            ...(text ? { description: text.description, outcomes: text.outcomes } : {}),
             prerequisites: state.editingPrereqs,
             corequisites: state.editingCoreqs
           })
@@ -1953,7 +1952,8 @@
           INVALID_COURSE_NAME_EN: 'Tên tiếng Anh phải có chữ, chỉ gồm chữ, số và ( ) [ ] / - _ + . , &',
           INVALID_LEVEL: 'Trình độ đào tạo không hợp lệ.',
           UNIT_SUBUNIT_REQUIRED: 'Vui lòng chọn khoa / bộ môn trực thuộc.',
-          RELATION_CONFLICT: 'Quan hệ tiên quyết / song hành bị xung đột.'
+          RELATION_CONFLICT: 'Quan hệ tiên quyết / song hành bị xung đột.',
+          ...(window.CourseTextEditor ? window.CourseTextEditor.errors : {})
         };
         const code = String(err.message || '').split(':')[0];
         await window.UIDialogs.alert(`Lưu không thành công. ${ERR[code] || err.message || 'Vui lòng thử lại.'}`, 'Lưu thất bại');

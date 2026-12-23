@@ -27,6 +27,14 @@ BASE = Namespace("http://www.semanticweb.org/henrydao/ontologies/2025/7/Training
 UNSET = object()  # "không gửi trường này" khác với "xóa giá trị"
 # Danh mục dùng thống nhất trong toàn dự án (học phần và CTĐT): giá trị lưu ontology -> nhãn tiếng Anh.
 LEVELS = {"Đại học": "Undergraduate", "Sau đại học": "Postgraduate"}          # trình độ đào tạo
+# Mức độ của chuẩn đầu ra học phần (CLO) theo thang Bloom, đúng cách ghi trong đề cương chi tiết.
+CLO_LEVELS = ("Biết", "Nhớ", "Hiểu", "Vận dụng", "Phân tích", "Đánh giá", "Sáng tạo")
+MAX_COURSE_DESCRIPTION, MAX_OUTCOMES, MAX_OUTCOME_TEXT = 5000, 20, 1000
+# Khai báo schema cho mô tả học phần và CLO: (tên, loại). Dùng cho cả lúc lưu học phần lẫn ensure_course_text_schema.
+COURSE_TEXT_SCHEMA = (("courseDescription", "DatatypeProperty"), ("cloLabel", "DatatypeProperty"),
+                      ("cloText", "DatatypeProperty"), ("cloOrder", "DatatypeProperty"),
+                      ("cloLevel", "DatatypeProperty"), ("hasLearningOutcome", "ObjectProperty"),
+                      ("CourseLearningOutcome", "Class"))
 STUDY_MODES = {"Chính quy": "Full time", "Vừa làm vừa học": "Part time"}      # hình thức đào tạo
 # Đơn vị quản lý học phần: (id, tên, loại, đơn vị cha). Thứ tự là thứ tự hiển thị.
 UNITS = [
@@ -241,7 +249,7 @@ class TrainingOfficeService:
         # relationship view needed by the editor, so avoid RDF parsing here.
         if self._graph_cache is None and self.course_catalog_path.exists():
             for row in self._json(self.course_catalog_path, []):
-                if row.get("code") == code and "excluded_from_accumulation" in row:
+                if row.get("code") == code and "excluded_from_accumulation" in row and "outcomes" in row:
                     return dict(row)
         graph = self._graph(); course = self._course(graph, course_code)
         def code_of(node): return str(graph.value(node, BASE.courseCode) or "").strip().upper()
@@ -274,6 +282,8 @@ class TrainingOfficeService:
                 "open_semester_type": int(graph.value(course, BASE.openSemesterType) or 0) or None,
                 "curriculum": curriculum,
                 "name_en": str(graph.value(course, BASE.courseNameEn) or ""),
+                "description": str(graph.value(course, BASE.courseDescription) or ""),
+                "outcomes": self._outcomes_of(graph, course),
                 "level": str(graph.value(course, BASE.trainingLevel) or ""),
                 "unit": self._unit_info(graph, graph.value(course, BASE.managedByUnit)),
                 "archived": str(graph.value(course, BASE.isArchived) or "false").lower() == "true"}
@@ -385,6 +395,84 @@ class TrainingOfficeService:
         if name and not any(c.isalpha() for c in name): raise ValueError(error)
         return name
 
+    @staticmethod
+    def _clean_text(value, limit: int, error: str) -> str:
+        """Chuẩn hóa văn bản tự do (NFC, gộp khoảng trắng); từ chối ký tự điều khiển và độ dài quá giới hạn."""
+        text = unicodedata.normalize("NFC", str(value or ""))
+        if any(unicodedata.category(c) == "Cc" and c not in "\n\r\t" for c in text): raise ValueError(error)
+        text = re.sub(r"\s+", " ", text).strip()
+        if len(text) > limit: raise ValueError(error)
+        return text
+
+    def _normalize_outcomes(self, outcomes) -> list[dict]:
+        """Danh sách CLO theo thứ tự nhập; nhãn a, b, c… do máy chủ gán theo vị trí (không tin nhãn từ máy khách)."""
+        if not isinstance(outcomes, (list, tuple)): raise ValueError("INVALID_OUTCOMES")
+        if len(outcomes) > MAX_OUTCOMES: raise ValueError("TOO_MANY_OUTCOMES")
+        rows = []
+        for index, item in enumerate(outcomes):
+            if not isinstance(item, dict): raise ValueError("INVALID_OUTCOMES")
+            text = self._clean_text(item.get("text"), MAX_OUTCOME_TEXT, "INVALID_OUTCOME_TEXT")
+            level = str(item.get("level") or "").strip()
+            if not text: raise ValueError("INVALID_OUTCOME_TEXT")
+            if level and level not in CLO_LEVELS: raise ValueError("INVALID_OUTCOME_LEVEL")
+            rows.append({"label": chr(ord("a") + index), "order": index + 1, "text": text, "level": level})
+        return rows
+
+    def _validate_course_text(self, description, outcomes):
+        """Trả về (mô tả đã chuẩn hóa, CLO đã chuẩn hóa) hoặc UNSET cho phần không gửi lên."""
+        if description is not UNSET: description = self._clean_text(description, MAX_COURSE_DESCRIPTION, "INVALID_DESCRIPTION")
+        if outcomes is not UNSET: outcomes = self._normalize_outcomes(outcomes if outcomes is not None else [])
+        return description, outcomes
+
+    @staticmethod
+    def _declare_course_text_schema(graph: Graph) -> None:
+        for name, kind in COURSE_TEXT_SCHEMA: graph.add((BASE[name], RDF.type, OWL[kind]))
+
+    @staticmethod
+    def _outcomes_of(graph: Graph, course) -> list[dict]:
+        rows = []
+        for node in graph.objects(course, BASE.hasLearningOutcome):
+            rows.append({"label": str(graph.value(node, BASE.cloLabel) or ""), "order": int(graph.value(node, BASE.cloOrder) or 0),
+                         "text": str(graph.value(node, BASE.cloText) or ""), "level": str(graph.value(node, BASE.cloLevel) or "")})
+        return sorted(rows, key=lambda row: (row["order"], row["label"]))
+
+    def _apply_course_text(self, graph: Graph, course, description, outcomes) -> None:
+        if description is not UNSET:
+            graph.remove((course, BASE.courseDescription, None))
+            if description: graph.add((course, BASE.courseDescription, Literal(description)))
+        if outcomes is not UNSET:
+            code = str(graph.value(course, BASE.courseCode)).strip().upper()
+            for node in list(graph.objects(course, BASE.hasLearningOutcome)): graph.remove((node, None, None))
+            graph.remove((course, BASE.hasLearningOutcome, None))
+            for row in outcomes:
+                node = BASE[f"CLO_{code}_{row['label']}"]
+                graph.add((node, RDF.type, OWL.NamedIndividual)); graph.add((node, RDF.type, BASE.CourseLearningOutcome))
+                graph.add((node, BASE.cloLabel, Literal(row["label"])))
+                graph.add((node, BASE.cloOrder, Literal(row["order"])))
+                graph.add((node, BASE.cloText, Literal(row["text"])))
+                if row["level"]: graph.add((node, BASE.cloLevel, Literal(row["level"])))
+                graph.add((course, BASE.hasLearningOutcome, node))
+        if description is not UNSET or outcomes is not UNSET: self._declare_course_text_schema(graph)
+
+    def ensure_course_text_schema(self, actor: str = "system") -> int:
+        """Khai báo thuộc tính mô tả học phần và CLO trong ontology (idempotent, chèn khối nhỏ, không serialize lại cả file).
+        Trả về số khai báo đã thêm. Script import đề cương nên gọi hàm này một lần trước khi ghi dữ liệu."""
+        from xml.sax.saxutils import escape
+        graph = self._graph(); ns, owl = str(BASE), str(OWL)
+        header = self.ontology_path.read_text(encoding="utf-8")[:2000]
+        local_ns = ("" if f'xmlns="{ns}"' in header else f' xmlns="{ns}"') + \
+                   ("" if "xmlns:rdfs=" in header else ' xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"')
+        blocks = []
+        for name, kind in COURSE_TEXT_SCHEMA:
+            if (BASE[name], RDF.type, OWL[kind]) in graph: continue
+            body = f'    <rdf:type rdf:resource="{owl}{kind}"/>\n'
+            if name == "CourseLearningOutcome":
+                body += f'    <rdfs:comment>{escape("Chuẩn đầu ra của học phần (CLO) trong đề cương chi tiết.")}</rdfs:comment>\n'
+            blocks.append(f'  <rdf:Description rdf:about="{ns}{name}"{local_ns}>\n{body}  </rdf:Description>\n')
+        if blocks:
+            self._append_ontology_text("".join(blocks), actor, "course_text_schema_ensured", {"declared": len(blocks)})
+        return len(blocks)
+
     def _validate_course_meta(self, graph: Graph, name_en, level, unit_id, excluded=UNSET) -> None:
         """Kiểm tra trước khi sửa graph để lỗi không để lại dữ liệu dở dang trong bộ nhớ đệm."""
         if excluded is not UNSET and not isinstance(excluded, bool): raise ValueError("INVALID_COURSE_DATA")
@@ -418,11 +506,12 @@ class TrainingOfficeService:
             "majors": codes(BASE.Major), "specializations": codes(BASE.Specialization),
             "semesters": [int(str(node).split("#")[-1].removeprefix("Semester")) for node in graph.subjects(RDF.type, BASE.Semester)],
             "open_semester_types": [1, 2, 12],
-            "levels": list(LEVELS), "units": self.unit_options(),
+            "levels": list(LEVELS), "clo_levels": list(CLO_LEVELS), "units": self.unit_options(),
         }
 
     def create_course(self, actor: str, course_code: str, name: str, credits, name_en=None, level=None,
-                      unit_id=None, prerequisites=(), corequisites=(), excluded_from_accumulation=UNSET) -> dict:
+                      unit_id=None, prerequisites=(), corequisites=(), excluded_from_accumulation=UNSET,
+                      description=UNSET, outcomes=UNSET) -> dict:
         """Create the shared course catalog entry; CTĐT owns its semester placement."""
         course_code = str(course_code or "").strip().upper()
         name = self._course_name(name, "INVALID_COURSE_NAME")
@@ -453,6 +542,7 @@ class TrainingOfficeService:
         meta = (name_en if name_en is not None else UNSET, level if level is not None else UNSET,
                 unit_id if unit_id is not None else UNSET, excluded_from_accumulation)
         self._validate_course_meta(graph, *meta)
+        description, outcomes = self._validate_course_text(description, outcomes)
 
         course = BASE[course_code]
         graph.add((course, RDF.type, BASE.Course))
@@ -461,10 +551,13 @@ class TrainingOfficeService:
         graph.add((course, BASE.courseName, Literal(name)))
         graph.add((course, BASE.credit, Literal(credits)))
         self._apply_course_meta(graph, course, *meta)
+        self._apply_course_text(graph, course, description, outcomes)
         for node in prereq_nodes: graph.add((course, BASE.hasPrerequisiteCourse, node))
         for node in coreq_nodes:
             graph.add((course, BASE.corequisiteWith, node)); graph.add((node, BASE.corequisiteWith, course))
         self._publish(graph, actor, "course_created", {
+            "has_description": bool(description) and description is not UNSET,
+            "outcome_count": len(outcomes) if outcomes is not UNSET else 0,
             "course_code": course_code, "name": name, "name_en": str(name_en or ""), "credits": credits,
             "level": level, "unit_id": unit_id,
             "excluded_from_accumulation": self._excluded_from_accumulation(graph, course),
@@ -483,7 +576,8 @@ class TrainingOfficeService:
         return detail
 
     def update_course(self, actor: str, course_code: str, name: str, credits, prerequisites, corequisites,
-                      name_en=UNSET, level=UNSET, unit_id=UNSET, excluded_from_accumulation=UNSET) -> dict:
+                      name_en=UNSET, level=UNSET, unit_id=UNSET, excluded_from_accumulation=UNSET,
+                      description=UNSET, outcomes=UNSET) -> dict:
         graph = self._graph(); course = self._course(graph, course_code)
         name = self._course_name(name, "INVALID_COURSE_NAME")
         if name_en is not UNSET: name_en = self._course_name(name_en, "INVALID_COURSE_NAME_EN")
@@ -510,9 +604,11 @@ class TrainingOfficeService:
             return False
         if any(reaches(node, course) for node in prereq_nodes): raise ValueError("PREREQUISITE_CYCLE_NOT_ALLOWED")
         self._validate_course_meta(graph, name_en, level, unit_id, excluded_from_accumulation)
+        description, outcomes = self._validate_course_text(description, outcomes)
         graph.set((course, BASE.courseName, Literal(name)))
         graph.set((course, BASE.credit, Literal(credits)))
         self._apply_course_meta(graph, course, name_en, level, unit_id, excluded_from_accumulation)
+        self._apply_course_text(graph, course, description, outcomes)
         graph.remove((course, BASE.hasPrerequisiteCourse, None))
         for node in prereq_nodes: graph.add((course, BASE.hasPrerequisiteCourse, node))
         # Keep corequisite links symmetric while replacing the selected course's links.
@@ -522,6 +618,7 @@ class TrainingOfficeService:
         for node in coreq_nodes:
             graph.add((course, BASE.corequisiteWith, node)); graph.add((node, BASE.corequisiteWith, course))
         self._publish(graph, actor, "course_updated", {"course_code": course_code.upper(), "name": name,
+                      "description_changed": description is not UNSET, "outcome_count": None if outcomes is UNSET else len(outcomes),
                       "credits": credits, "excluded_from_accumulation": self._excluded_from_accumulation(graph, course),
                       "prerequisites": [code_of for code_of in (str(graph.value(n, BASE.courseCode)) for n in prereq_nodes)],
                       "corequisites": [code_of for code_of in (str(graph.value(n, BASE.courseCode)) for n in coreq_nodes)]})
