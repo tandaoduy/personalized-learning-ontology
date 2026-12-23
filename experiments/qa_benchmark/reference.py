@@ -162,6 +162,35 @@ class Reference:
         declared = int(declared) if declared is not None else 3
         return declared in (3, 12) or declared == wanted
 
+    def offered_retake(self, program: Program, spec_id, code: str, next_semester: int) -> bool:
+        """Môn đang nợ (học lại) mở ở kỳ `next_semester` nếu một trong các căn cứ sau cho đúng chẵn/lẻ: khung CTĐT của sinh viên
+        (như `offered`), openSemesterType khai báo của môn (3/12 = mọi kỳ; không khai báo thì không tính), recommendedInSemester
+        trong ontology, hoặc vị trí của môn trong khung CTĐT khác (lớp học lại có thể mở theo CTĐT khác)."""
+        wanted = 1 if next_semester % 2 else 2
+        if code in program.entries(spec_id) and self.offered(program, spec_id, code, next_semester):
+            return True
+        node = self.node_of[code]
+        declared = self.graph.value(node, BASE.openSemesterType)
+        if declared is not None and (int(declared) in (3, 12) or int(declared) == wanted):
+            return True
+        sem = self.graph.value(node, BASE.recommendedInSemester)
+        tail = str(sem).rsplit("#", 1)[-1] if sem is not None else ""
+        if tail.startswith("Semester") and tail[8:].isdigit() and 1 <= int(tail[8:]) <= 12 and (1 if int(tail[8:]) % 2 else 2) == wanted:
+            return True
+        for other in self.programs.values():
+            if other.pid == program.pid:
+                continue
+            for other_spec in [None, *other.specs]:
+                entry = other.entries(other_spec).get(code)
+                if entry is None:
+                    continue
+                if entry["semester"] and entry["group"] is None:
+                    if (1 if entry["semester"] % 2 else 2) == wanted:
+                        return True
+                elif declared is None or int(declared) in (3, 12) or int(declared) == wanted:
+                    return True                 # tự chọn / chưa xếp kỳ ở CTĐT khác: theo kỳ mở của chính môn
+        return False
+
     def prerequisites_met(self, program: Program, spec_id, code: str, passed: set[str]) -> bool:
         """Mọi tiên quyết thuộc CTĐT đều đã đạt (tiên quyết ngoài CTĐT không áp dụng)."""
         scope = set(program.entries(spec_id))

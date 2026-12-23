@@ -33,7 +33,9 @@ INTENT_VI = {
     "WHY_PLAN": "Vì sao hệ thống đề xuất kế hoạch",
     "PLAN_REQUEST": "Yêu cầu lập kế hoạch học kỳ sau",
     "OUT_OF_SCOPE": "Ngoài phạm vi (phải từ chối)",
+    "FAILED_COURSES": "Sinh viên đã rớt những môn nào",
 }
+ADVISOR_SECTION = "Câu hỏi của cố vấn học tập (về sinh viên lớp mình phụ trách)"
 CATEGORY_VI = {
     "standard": "Câu chuẩn", "natural": "Văn nói", "no_diacritics": "Không dấu", "typo": "Sai chính tả (phần câu hỏi)",
     "short": "Câu rất ngắn", "by_code": "Hỏi bằng mã học phần", "with_student": "Theo CTĐT của sinh viên",
@@ -41,6 +43,10 @@ CATEGORY_VI = {
     "missing_entity": "Không nêu tên môn", "unknown_course": "Môn không tồn tại", "context_pronoun": "Hỏi tiếp \u201cmôn đó\u201d",
     "entity_typo": "Sai chính tả trong tên môn", "compound": "Câu ghép nhiều ý", "out_of_scope": "Ngoài phạm vi",
     "abbreviation": "Tên viết tắt",
+    "advisor_id": "Cố vấn: nêu mã sinh viên", "advisor_name": "Cố vấn: nêu họ tên", "advisor_plain": "Cố vấn: họ tên không dấu",
+    "advisor_given": "Cố vấn: gọi tên (em …)", "advisor_compound": "Cố vấn: câu ghép", "advisor_context": "Cố vấn: hỏi tiếp \u201csinh viên đó\u201d",
+    "advisor_many": "Cố vấn: nhiều sinh viên", "advisor_class": "Cố vấn: cả lớp", "advisor_out_of_scope": "Cố vấn: sinh viên lớp khác",
+    "advisor_ambiguous": "Cố vấn: tên trùng nhiều sinh viên", "advisor_missing": "Cố vấn: không nêu sinh viên",
 }
 ORDER = list(INTENT_VI)
 
@@ -70,7 +76,10 @@ def bullets(lines: list[str]) -> str:
     return "".join(out)
 
 
-def who(student: dict | None) -> str:
+def who(student: dict | None, record: dict | None = None) -> str:
+    if record is not None and record.get("role") == "advisor":
+        return (f"Cố vấn phụ trách lớp {', '.join(record['advisor_classes'])} hỏi (danh sách lớp tổng hợp: họ tên, mã số và lịch sử "
+                "rớt môn là giả lập)")
     if not student:
         return "Không gắn sinh viên (hỏi theo danh mục học phần chung)"
     spec = f", chuyên ngành {student['specialization']}" if student["specialization"] else ""
@@ -105,7 +114,8 @@ ul.sub li { break-inside: avoid; }
 
 
 def build_html(builder: Builder, questions: list[dict], students: dict, manifest: dict) -> str:
-    by_intent = Counter(q["primary_intent"] for q in questions)
+    advisor_rows = [q for q in questions if q.get("role") == "advisor"]
+    by_intent = Counter(q["primary_intent"] for q in questions if q.get("role") != "advisor")
     by_cat = Counter(q["category"] for q in questions)
     refuse = sum(q["should_refuse"] for q in questions)
     clarify = sum(1 for q in questions if q["gold"].get("type") == "clarify")
@@ -129,6 +139,7 @@ def build_html(builder: Builder, questions: list[dict], students: dict, manifest
                     "cần thầy/cô cho biết đáp án đúng.</p>" if flagged else "") + "</div>")
     parts.append("<h2>Phân bố</h2><table><tr><th>Nhóm câu hỏi</th><th class='n'>Số câu</th></tr>"
                  + "".join(f"<tr><td>{html.escape(INTENT_VI[i])}</td><td class='n'>{by_intent[i]}</td></tr>" for i in ORDER if by_intent[i])
+                 + (f"<tr><td>{html.escape(ADVISOR_SECTION)}</td><td class='n'>{len(advisor_rows)}</td></tr>" if advisor_rows else "")
                  + f"</table><p>Trong đó: {refuse} câu phải từ chối, {clarify} câu phải hỏi lại.</p>")
     parts.append("<table><tr><th>Loại câu</th><th class='n'>Số câu</th><th>Loại câu</th><th class='n'>Số câu</th></tr>")
     cats = sorted(by_cat.items(), key=lambda kv: -kv[1])
@@ -139,18 +150,19 @@ def build_html(builder: Builder, questions: list[dict], students: dict, manifest
     parts.append("<h2>Tổng kết duyệt</h2><table class='sign'><tr><th>Người duyệt</th><th>Số câu đúng / tổng</th><th>Ngày</th><th>Chữ ký</th></tr>"
                  "<tr><td></td><td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;/ " + str(len(questions)) + "</td><td></td><td></td></tr></table>")
 
-    for intent in ORDER:
-        rows = [q for q in questions if q["primary_intent"] == intent]
+    sections = [(INTENT_VI[i], [q for q in questions if q["primary_intent"] == i and q.get("role") != "advisor"]) for i in ORDER]
+    sections.append((ADVISOR_SECTION, advisor_rows))
+    for title, rows in sections:
         if not rows:
             continue
-        parts.append(f"<h2 class='intent'>{html.escape(INTENT_VI[intent])} ({len(rows)} câu)</h2>")
+        parts.append(f"<h2 class='intent'>{html.escape(title)} ({len(rows)} câu)</h2>")
         for q in rows:
             student = students.get(q["student_ref"])
             extra = " · cần một lần chạy Agent" if q["requires_run"] else ""
             parts.append("<div class='q'>"
                          f"<div class='head'><span class='id'>{q['id']}</span><span>Loại: {html.escape(CATEGORY_VI.get(q['category'], q['category']))}{extra}</span></div>"
                          f"<div class='text'>{html.escape(q['question'])}</div>"
-                         f"<div class='ctx'>{html.escape(who(student))}</div>")
+                         f"<div class='ctx'>{html.escape(who(student, q))}</div>")
             for turn in q["history"]:
                 parts.append(f"<div class='ctx'>Câu hỏi trước đó trong hội thoại: \u201c{html.escape(turn['question'])}\u201d</div>")
             parts.append("<div class='label'>Đáp án vàng:</div>" + bullets(describe_gold(builder, q)))
@@ -198,6 +210,7 @@ def main() -> int:
     students = {s["ref"]: s for s in load("students.jsonl")}
     manifest = json.loads((OUT / "MANIFEST.json").read_text(encoding="utf-8"))
     builder = Builder(Path(Config.ONTOLOGY_PATH))
+    builder.advisor_students = [s for s in students.values() if s.get("roster") == "advisor"]     # để in họ tên/lớp trong đáp án
     REVIEW_DIR.mkdir(exist_ok=True)
     html_path, pdf_path = REVIEW_DIR / "phieu_duyet_bo_cau_hoi.html", REVIEW_DIR / "phieu_duyet_bo_cau_hoi.pdf"
     html_path.write_text(build_html(builder, questions, students, manifest), encoding="utf-8")
