@@ -17,6 +17,10 @@ class GroundedClaim(SchemaModel):
     evidence_ids: tuple[Identifier, ...] = Field(min_length=1)
     source_refs: tuple[Identifier, ...] = Field(min_length=1)
     course_code: CourseCode | None = None
+    # Chỉ với claim course_classification: loại học phần (để giao diện/chatbot diễn đạt mà không phải đọc lại `text`)
+    # và nhãn phân loại đúng như trong `text` (vd. "Học phần bắt buộc theo CTĐT"). Kết quả lưu từ bản cũ không có hai trường này.
+    category: Literal["required", "elective", "bridge"] | None = None
+    category_label: str | None = None
 
 
 class GroundedExplanation(SchemaModel):

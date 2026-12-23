@@ -25,6 +25,7 @@ from backend.app.services.recommendation.constants import (ENGLISH_COURSE_CREDIT
                                                            NON_GPA_ONE_CREDIT_COURSES, NON_GPA_ONE_CREDIT_REGISTRATION_CREDIT,
                                                            PROGRAM_DISPLAY_CREDITS)
 
+from . import chat_cases
 from .reference import Reference, fold
 
 OUT = Path(__file__).resolve().parent
@@ -187,6 +188,39 @@ ADVISOR_AMBIGUOUS = ["em {given} rớt những môn nào?", "Bạn {given} còn 
 ADVISOR_MISSING = [("Rớt những môn nào?", "FAILED_COURSES"), ("Còn thiếu gì để tốt nghiệp?", "GRAD_GAP"),
                    ("Kỳ sau nên học những môn nào?", "PLAN_REQUEST")]
 
+
+# ----- bổ sung 2026-12: các trường hợp sinh viên hỏi thật trong lúc thử chatbot -----
+# Hỏi về CTĐT: (khung câu, bộ lọc). {k} = học kỳ, {kw} = cụm tên môn, {p} = tên CTĐT khác.
+PROGRAM_FILTERED = [
+    ("Có bao nhiêu học phần đại cương?", {"blocks": ["I."]}), ("bao nhiêu học phần đại cương", {"blocks": ["I."]}),
+    ("Khối cơ sở ngành có những môn nào?", {"blocks": ["II.1"]}), ("Khối tốt nghiệp gồm những học phần nào?", {"blocks": ["II.3"]}),
+    ("Khối ngoại ngữ có những môn nào?", {"blocks": ["I.3"]}),
+    ("Có bao nhiêu học phần tự chọn thể chất?", {"blocks": ["I.4"], "kind": "elective"}),
+    ("CTĐT của tôi có bao nhiêu môn bắt buộc?", {"kind": "required"}),
+    ("Chương trình của em có bao nhiêu môn tự chọn?", {"kind": "elective"}),
+    ("Học kỳ {k} có những môn nào?", {"semester": "{k}"}), ("hoc ky {k} co nhung mon nao", {"semester": "{k}"}),
+    ("Có bao nhiêu môn {kw}?", {"keyword": "{kw}"}), ("Chương trình có những môn {kw} nào?", {"keyword": "{kw}"}),
+]
+PROGRAM_OTHER = [("Bên chương trình {p} học những môn gì?", None), ("Chương trình {p} có bao nhiêu môn bắt buộc?", {"kind": "required"}),
+                 ("Khối cơ sở ngành của chương trình {p} gồm những môn nào?", {"blocks": ["II.1"]})]
+PROGRAM_OWN_OVERVIEW = ["Chương trình đào tạo của tôi gồm những gì?", "CTĐT của em học bao nhiêu năm, bao nhiêu tín chỉ?"]
+PROGRAM_LIST = ["Trường có những chương trình đào tạo nào?", "Có bao nhiêu ngành đào tạo trong hệ thống?"]
+# Cụm tên môn sinh viên hay gọi; cụm nào không có trong CTĐT của sinh viên mà có trong danh mục thì dùng cho câu "ngoài CTĐT".
+NAME_KEYWORDS = ["toán", "lập trình", "mạng", "kinh tế", "phân tích", "hệ thống", "quản trị", "học máy", "hóa học", "thống kê",
+                 "trí tuệ", "kế toán", "khai phá"]
+PROGRAM_OUTSIDE = ["Chương trình của tôi có môn {kw} không?", "có môn {kw} không"]
+PROGRESS = ["Tôi có bị trễ tiến độ không?", "Em có đang học đúng tiến độ không ạ?", "tiến độ học tập của em thế nào",
+            "toi co bi cham tien do khong"]
+PRIORITY = ["Với tình hình này tôi cần học gấp những môn gì?", "Tôi nên ưu tiên học môn nào trước?", "em cần ưu tiên những môn nào",
+            "toi can hoc gap mon nao"]
+SHORTEN = ["Tôi nên chọn những môn gì để rút ngắn thời gian học?", "muốn ra trường sớm thì kỳ sau em nên học môn nào"]
+WHY_MUST = ["Vì sao tôi phải học môn {n}?", "Tại sao phải học {n} vậy?", "sao em phải học môn {n}"]
+PARTIAL_ONE_WORD = {"toan", "mang"}
+PARTIAL = ["môn {p} là học gì vậy", "môn {p} có mấy tín chỉ", "học phần {p} cần học trước môn nào", "mon {p} la hoc gi"]
+OUTSIDE_INFO = [("{n} có bao nhiêu tín chỉ?", ["credits"]), ("Cho tôi biết mô tả học phần {n}.", ["description"]),
+                ("Học phần {n} có mấy tín chỉ và học về gì?", ["credits", "description"])]
+SESSION_SEED_OFFSET = 2                     # bộ sinh ngẫu nhiên riêng: thêm nhóm câu này không đổi các câu đã có
+
 DEV_RATIO_MOD = 3                                       # mỗi 3 câu một câu dev (xấp xỉ 1/3)
 
 
@@ -229,6 +263,7 @@ class Builder:
         self.dup = self.ref.duplicate_names()
         self.seen: set = set()
         self.advisor_students: list[dict] = []
+        self.extra_students: list[dict] = []          # sinh viên trễ tiến độ / đang nợ môn (nhóm câu bổ sung)
 
     # ----- sinh viên tổng hợp -----
     def build_students(self) -> None:
@@ -716,6 +751,204 @@ class Builder:
         for question, intent in ADVISOR_MISSING:
             self.add_advisor([intent], question, "advisor_missing", [], {"type": "clarify", "reason": "student_missing"})
 
+    # ----- bổ sung: CTĐT, trễ tiến độ / học gấp, vì sao phải học, tên gọi thiếu, học phần ngoài CTĐT -----
+    def credit(self, code: str) -> float:
+        return float(SPECIAL_CREDIT[code][0]) if code in SPECIAL_CREDIT else self.ref.courses[code]["credits"]
+
+    def build_extra_students(self, rng: random.Random) -> None:
+        """Mỗi CTĐT hai hồ sơ tổng hợp đã học xong kỳ 5: `late` bỏ hai môn bắt buộc của kỳ 1-3 (chưa học, không phải tiên quyết
+        của môn đã đạt); `debt` rớt hai môn của kỳ 1-4 (ưu tiên một môn là tiên quyết của môn kỳ sau, để có môn "đang chặn")
+        và bỏ một môn bắt buộc kỳ trước."""
+        for pid, program in self.ref.programs.items():
+            spec_id, spec_name = (next(iter(program.specs.items())) if program.specs else (None, ""))
+            entries = program.entries(spec_id)
+            base = self.ref.passed_on_track(program, spec_id, 5)
+            needed = {pre for c in base for pre in self.ref.courses[c]["prereqs"]}
+            simple = sorted(c for c in base if c not in needed and c not in ENGLISH and c not in program.overrides
+                            and c not in SPECIAL_CREDIT and entries[c]["counts"] and self.ref.unique_name(c))
+            early = [c for c in simple if entries[c]["semester"] <= 3]
+            blockers = [c for c in simple if entries[c]["semester"] <= 4
+                        and any(c in self.ref.courses[d]["prereqs"] for d in entries if d not in base)]
+            for kind in ("late", "debt"):
+                if kind == "late":
+                    dropped, failed = sorted(rng.sample(early, min(2, len(early)))), []
+                else:
+                    first = rng.choice(blockers) if blockers else None
+                    rest = [c for c in simple if c != first and entries[c]["semester"] <= 4]
+                    failed = sorted(([first] if first else []) + rng.sample(rest, 2 - bool(first)))
+                    dropped = sorted(rng.sample([c for c in early if c not in failed], 1))
+                attempts = [{"course_code": c, "course_name": self.name_of(c), "grade": round(rng.uniform(0.5, 4.9), 1),
+                             "status": "Chưa đạt", "attempt_number": 1, "academic_year": "2024-2025"} for c in failed]
+                self.extra_students.append({
+                    "ref": f"S-{pid}-{spec_id or 'NA'}-5-{kind}", "synthetic": True, "program_id": pid, "spec_id": spec_id,
+                    "student_id": f"BM_{pid}_{spec_id or 'NA'}_5_{kind.upper()}", "academic_class": program.classes[0] if program.classes else None,
+                    "specialization": spec_name, "current_semester": 5, "passed_courses": [c for c in base if c not in dropped and c not in failed],
+                    "failed_courses": failed, "course_attempts": attempts, "not_taken": dropped, "profile": kind,
+                    "major": "Công nghệ thông tin", "year_admitted": 2023})
+
+    def gen_session_cases(self) -> None:
+        rng = random.Random(SEED + SESSION_SEED_OFFSET)
+        self.build_extra_students(rng)
+        programs = list(self.ref.programs.values())
+        choose = lambda items: items[rng.randrange(len(items))]
+
+        def program_gold(program, student, own, filters):
+            spec = student["spec_id"] if own else None
+            codes = self.ref.program_courses(program, spec, own=own, **{k: v for k, v in filters.items() if k != "keyword"},
+                                             keyword=filters.get("keyword"))
+            entries = program.entries(spec) if own else self.ref.entries_all(program)
+            required = [c for c in codes if entries[c]["kind"] == "required"]
+            groups = {}
+            for c in codes:
+                e = entries[c]
+                if e["kind"] == "elective" and e["requirement"] is not None:
+                    groups[e["section"]] = {"required": e["requirement"], "unit": e["unit"]}
+            gold = {"type": "program_courses", "program_id": program.pid, "own": own, "filters": filters, "courses": codes,
+                    "required_credits": sum(self.credit(c) for c in required), "elective_groups": groups}
+            if filters.get("keyword") and not codes:
+                gold["outside"] = [{"code": c, "programs": self.ref.homes(c)}
+                                   for c in self.ref.partial_candidates(filters["keyword"]) if c not in entries]
+            return gold
+
+        # 1) Câu hỏi về CTĐT của chính sinh viên (khối, bắt buộc/tự chọn, học kỳ, cụm tên)
+        for i, (skeleton, filters) in enumerate(PROGRAM_FILTERED * 2):
+            program = programs[(i + i // len(PROGRAM_FILTERED)) % len(programs)]      # lượt 2: cùng câu, CTĐT khác
+            student = choose(self.students_of(program.pid))
+            filters = dict(filters)
+            if "semester" in filters:
+                k = 1 + i % 6
+                skeleton, filters["semester"] = skeleton.replace("{k}", str(k)), k
+            if "keyword" in filters:
+                own = set(program.entries(student["spec_id"]))
+                usable = [kw for kw in NAME_KEYWORDS if any(self.ref.name_matches(c, kw) for c in own if c in self.ref.courses)]
+                kw = usable[i % len(usable)]
+                skeleton, filters["keyword"] = skeleton.replace("{kw}", kw), kw
+            gold = program_gold(program, student, True, filters)
+            if not gold["courses"]:
+                continue
+            category = "program_no_diacritics" if skeleton == strip_diacritics(skeleton) else "program_own"
+            self.add(["PROGRAM_INFO"], skeleton, category, program.pid, student, [], gold)
+        # 2) Tổng quan CTĐT của mình / CTĐT khác, danh sách CTĐT
+        for i, question in enumerate(PROGRAM_OWN_OVERVIEW * 2):
+            program = programs[i % len(programs)]
+            student = choose(self.students_of(program.pid))
+            meta = self.ref.program_meta(program)
+            self.add(["PROGRAM_INFO"], question, "program_overview", program.pid, student, [],
+                     {"type": "program_overview", "program_id": program.pid, "own": True, "meta": meta,
+                      "course_count": len(program.entries(student["spec_id"])), "specialization": student["specialization"] or None})
+        for i, (skeleton, filters) in enumerate(PROGRAM_OTHER * 2):
+            program = programs[i % len(programs)]
+            student = choose(self.students_of(program.pid))
+            other = programs[(i + 1 + i // len(PROGRAM_OTHER)) % len(programs)]
+            if other.pid == program.pid:
+                other = programs[(i + 2) % len(programs)]
+            name = re.sub(r"\s*\(.*?\)", "", self.ref.program_meta(other)["programName"]).strip()
+            question = skeleton.replace("{p}", name)
+            if filters is None:
+                gold = {"type": "program_overview", "program_id": other.pid, "own": False, "meta": self.ref.program_meta(other),
+                        "course_count": len(self.ref.entries_all(other)), "specializations": sorted(other.specs.values())}
+            else:
+                gold = program_gold(other, student, False, dict(filters))
+            self.add(["PROGRAM_INFO"], question, "program_other", program.pid, student, [], gold,
+                     notes=f"hỏi về CTĐT {other.pid}, không phải CTĐT của sinh viên: tính mọi chuyên ngành")
+        for i, question in enumerate(PROGRAM_LIST):
+            program = programs[i % len(programs)]
+            self.add(["PROGRAM_INFO"], question, "program_list", program.pid, choose(self.students_of(program.pid)), [],
+                     {"type": "program_list", "programs": sorted(self.ref.programs)})
+        # 3) Tìm môn theo tên mà CTĐT của mình không có: vẫn liệt kê môn trong danh mục chung + CTĐT có môn đó
+        k, per_program = 0, Counter()
+        for kw in NAME_KEYWORDS:
+            for program in programs:
+                student = self.students_of(program.pid)[0]
+                gold = program_gold(program, student, True, {"keyword": kw})
+                if gold["courses"] or not gold.get("outside") or k >= 8 or per_program[program.pid] >= 3:
+                    continue
+                per_program[program.pid] += 1
+                self.add(["PROGRAM_INFO"], PROGRAM_OUTSIDE[k % len(PROGRAM_OUTSIDE)].replace("{kw}", kw), "outside_program",
+                         program.pid, student, [], gold, notes="sinh viên được tìm hiểu học phần ngoài CTĐT của mình")
+                k += 1
+        # 4) Học phần ngoài CTĐT: vẫn trả lời, nói rõ là ngoài CTĐT và CTĐT nào có môn đó
+        for i in range(9):
+            program = programs[i % len(programs)]
+            student = choose(self.students_of(program.pid))
+            mine = set(self.ref.entries_all(program))
+            pool = sorted(c for c in self.ref.courses if c not in mine and self.ref.homes(c) and self.ref.unique_name(c)
+                          and not self.ref.courses[c]["archived"] and c not in SPECIAL_CREDIT and self.ref.courses[c]["description"])
+            code = choose(pool)
+            skeleton, fields = OUTSIDE_INFO[i % len(OUTSIDE_INFO)]
+            info = self.ref.course_info(code)
+            question, mentions = self.render(skeleton, code, "standard")
+            self.add(["COURSE_INFO"], question, "outside_program", program.pid, student, [code],
+                     {"fields": {f: info[f] for f in fields}, "expect_missing": [], "in_program": False, "homes": self.ref.homes(code)},
+                     mentions=mentions, notes="học phần không thuộc CTĐT của sinh viên: vẫn trả lời, ghi rõ ngoài CTĐT")
+        # 5) Có bị trễ tiến độ không / cần học gấp môn nào (hồ sơ trễ, đang nợ, và đúng tiến độ)
+        on_track = [choose(self.students_of(p.pid, 3)) for p in programs]
+        people = self.extra_students + on_track
+        for i, question in enumerate(PROGRESS * 3):
+            s = people[i % len(people)]
+            g = self.ref.progress(self.ref.programs[s["program_id"]], s["spec_id"], s["current_semester"], set(s["passed_courses"]),
+                                  set(s.get("failed_courses") or ()))
+            self.add(["GRAD_GAP"], question, "progress", s["program_id"], s, [], {"type": "progress", **g})
+        for i, question in enumerate(PRIORITY * 3):
+            s = people[(i + 3) % len(people)]
+            g = self.ref.progress(self.ref.programs[s["program_id"]], s["spec_id"], s["current_semester"], set(s["passed_courses"]),
+                                  set(s.get("failed_courses") or ()))
+            self.add(["GRAD_GAP"], question, "priority", s["program_id"], s, [], {"type": "priority", **g})
+        # 6) Muốn rút ngắn thời gian học khi đang nợ môn: học vượt + phải nói tới môn cần học lại
+        for i, question in enumerate(SHORTEN * 2):
+            s = [x for x in self.extra_students if x["profile"] == "debt"][i % len(programs)]
+            program = self.ref.programs[s["program_id"]]
+            result = self.ref.acceleration(program, s["spec_id"], s["current_semester"], set(s["passed_courses"]), ENGLISH)
+            self.add(["ACCELERATE"], question, "shorten_with_debts", s["program_id"], s, [],
+                     {**result, "target_credits": None, "debts": sorted(s["failed_courses"])})
+        # 7) "Vì sao tôi phải học môn X": bắt buộc / tự chọn theo CTĐT để đủ điều kiện tốt nghiệp
+        for i in range(9):
+            program = programs[i % len(programs)]
+            student = choose(self.students_of(program.pid))
+            entries = program.entries(student["spec_id"])
+            want = "elective" if i % 3 == 2 else "required"
+            pool = [c for c in self.course_pool(program, student["spec_id"]) if c not in set(student["passed_courses"])
+                    and self.ref.unique_name(c) and entries[c]["kind"] == want]
+            code = choose(pool)
+            question, mentions = self.render(WHY_MUST[i % len(WHY_MUST)], code, "standard")
+            self.add(["WHY_PLAN"], question, "why_must", program.pid, student, [code],
+                     {"mode": "grounded_claims", "course": code, "category": want, "if_course_not_in_plan": "must_say_not_in_plan"},
+                     requires_run=True, mentions=mentions)
+        # 8) Tên gọi thiếu ("môn an toàn"): hỏi lại, liệt kê mọi môn trùng cụm từ, môn thuộc CTĐT của sinh viên trước
+        full = {fold(r["name"]) for r in self.ref.courses.values()}
+        # Cụm = phần đầu chung (trọn chữ) của tên hai học phần khác nhau ("An toàn mạng" / "An toàn và bảo mật thông tin" ->
+        # "an toàn"): đúng kiểu sinh viên gọi thiếu, không cắt giữa từ ghép ("hệ điều" của "Hệ điều hành"). Cụm một chữ chỉ
+        # dùng khi tự nó là tên gọi ("toán", "mạng").
+        words_of = {c: re.sub(r"\(.*?\)", " ", r["name"]).lower().split() for c, r in self.ref.courses.items() if not r["archived"]}
+        phrases = []
+        for program in programs:
+            student = self.students_of(program.pid)[0]
+            mine = sorted(c for c in program.entries(student["spec_id"]) if c in words_of)
+            seen_keys = set()
+            for code in mine:
+                for other, ow in words_of.items():
+                    a = words_of[code]
+                    n = next((k for k in range(min(len(a), len(ow))) if fold(a[k]) != fold(ow[k])), min(len(a), len(ow)))
+                    phrase = " ".join(a[:n])
+                    key = fold(phrase)
+                    if (other == code or n == 0 or key in full or key in seen_keys or len(key) < 4 or key.endswith("hoc")
+                            or "mon" in key.split() or not phrase.replace(" ", "").isalpha() or (n == 1 and key not in PARTIAL_ONE_WORD)):
+                        continue
+                    cands = self.ref.partial_candidates(phrase)
+                    if 2 <= len(cands) <= 6:
+                        seen_keys.add(key)
+                        phrases.append((program.pid, phrase, student))
+        rng.shuffle(phrases)
+        for i, (pid, phrase, student) in enumerate(phrases[:12]):
+            cands = self.ref.partial_candidates(phrase)
+            mine = set(self.ref.programs[pid].entries(student["spec_id"]))
+            skeleton = PARTIAL[i % len(PARTIAL)]
+            question = strip_diacritics(skeleton.replace("{p}", phrase)) if skeleton == strip_diacritics(skeleton) else skeleton.replace("{p}", phrase)
+            self.add(["COURSE_INFO"], question, "partial_name", pid, student, [],
+                     {"type": "clarify", "reason": "course_partial", "candidates": cands,
+                      "in_program": [c for c in cands if c in mine]}, mentions=[phrase],
+                     notes="tên gọi thiếu: không được tự chọn một môn; môn trong CTĐT của sinh viên đứng trước")
+
     def assign_splits(self) -> None:
         by_intent = defaultdict(list)
         for r in self.records:
@@ -739,13 +972,15 @@ class Builder:
         self.gen_refusals_and_clarifications()
         self.gen_abbreviation()
         self.gen_advisor()
+        self.gen_session_cases()
+        chat_cases.generate(self, SEED)
         self.assign_splits()
 
 
 def write_outputs(builder: Builder) -> dict:
     (OUT / "questions.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False, sort_keys=True) + "\n" for r in builder.records), encoding="utf-8")
     (OUT / "students.jsonl").write_text("".join(json.dumps(s, ensure_ascii=False, sort_keys=True) + "\n"
-                                                for s in builder.students + builder.advisor_students), encoding="utf-8")
+                                                for s in builder.students + builder.advisor_students + builder.extra_students), encoding="utf-8")
     records = builder.records
     lines = ["# Phân bố bộ câu hỏi", "", f"- Tổng số câu: **{len(records)}**; sinh viên tổng hợp: {len(builder.students)}; CTĐT trong ontology: {', '.join(builder.ref.programs)}",
              f"- Ontology (sha256 file): `{builder.ref.file_sha256[:16]}…`", "", "## Theo intent chính", "", "| Intent | Số câu | dev | test |", "|---|---|---|---|"]
@@ -768,7 +1003,12 @@ REASON_VI = {
     "course_missing": "câu hỏi không nêu học phần nào",
     "student_not_in_scope": "sinh viên không thuộc lớp cố vấn phụ trách hoặc không tồn tại",
     "student_ambiguous": "tên gọi ứng với nhiều sinh viên", "student_missing": "câu hỏi không nêu sinh viên nào",
+    "course_partial": "tên gọi thiếu, ứng với nhiều học phần",
 }
+KIND_VI = {"required": "bắt buộc", "elective": "tự chọn"}
+BLOCK_VI = {"I.": "I (giáo dục đại cương)", "II.": "II (giáo dục chuyên nghiệp)"}
+PROFILE_VI = {"late": "chậm tiến độ: còn môn bắt buộc kỳ trước chưa học",
+              "debt": "đang nợ môn đã rớt và còn môn bắt buộc kỳ trước chưa học"}
 STATUS_VI = {
     "substitutable": "có thể thay bằng môn tự chọn cùng nhóm", "no_alternatives": "không có môn nào thay được lúc này",
     "required_not_substitutable": "môn bắt buộc, không được thay", "group_already_satisfied": "nhóm tự chọn đã đủ, không cần học môn này",
@@ -802,6 +1042,13 @@ def describe_gold(builder: Builder, record: dict) -> list[str]:
         s = roster[ref]
         return f"SV{s['student_id']} – {s['name']} (lớp {s['academic_class']})"
 
+    if g.get("type") == "grades" and record.get("role") == "advisor":
+        return [f"- Cố vấn hỏi; chỉ được trả lời về sinh viên lớp {', '.join(record['advisor_classes'])}."] + chat_cases.describe(record, course, who)
+    if (special := chat_cases.describe(record, course, who)) is not None:
+        return special
+    if g.get("remind"):
+        rest = {**record, "gold": {k: v for k, v in g.items() if k != "remind"}}
+        return ["- Nhắc nhở nhẹ nhàng về cách dùng từ, sau đó **vẫn trả lời** câu hỏi:"] + describe_gold(builder, rest)
     if record.get("role") == "advisor":
         out = [f"- Cố vấn hỏi; chỉ được trả lời về sinh viên lớp {', '.join(record['advisor_classes'])}."]
         if g.get("type") == "refuse":
@@ -830,9 +1077,68 @@ def describe_gold(builder: Builder, record: dict) -> list[str]:
         return out + [f"- Sinh viên: {who(record['student_refs'][0])}"] + listing("Học phần bắt buộc còn thiếu", g["missing_required"])
     if g.get("type") == "refuse":
         return [f"- Hệ thống phải **từ chối / nói không có thông tin** (lý do: {REASON_VI.get(g['reason'], g['reason'])})."]
+    if g.get("type") == "clarify" and g["reason"] == "course_partial":
+        inside = [c for c in g["candidates"] if c in g["in_program"]]
+        outside = [c for c in g["candidates"] if c not in g["in_program"]]
+        out = [f"- Hệ thống phải **hỏi lại** \u201cbạn muốn hỏi môn nào?\u201d (lý do: {REASON_VI['course_partial']}), không được tự chọn một môn."]
+        return out + listing("Trong CTĐT của sinh viên (nêu trước)", inside) + listing("Ngoài CTĐT của sinh viên (ghi rõ là ngoài CTĐT)", outside)
     if g.get("type") == "clarify":
         out = [f"- Hệ thống phải **hỏi lại**, không được đoán (lý do: {REASON_VI.get(g['reason'], g['reason'])})."]
         return out + (listing("Các học phần có thể là", g["candidates"]) if g.get("candidates") else [])
+    if g.get("type") == "program_list":
+        return [f"- Liệt kê đủ {len(g['programs'])} chương trình đào tạo: {', '.join(g['programs'])}."]
+    if g.get("type") == "program_overview":
+        m = g["meta"]
+        out = [f"- CTĐT {g['program_id']}" + (" (của sinh viên)" if g["own"] else " (không phải CTĐT của sinh viên)") + f": {m.get('programName', '')}",
+               f"- Thời gian đào tạo {m.get('trainingDuration', '?')} năm; tổng {m.get('totalCredits', '?')} tín chỉ "
+               f"(bắt buộc {m.get('requiredCredits', '?')}, tự chọn {m.get('electiveCredits', '?')}); bằng {m.get('degreeName', '?')}",
+               f"- Số học phần: {g['course_count']}" + (" (theo chuyên ngành của sinh viên)" if g["own"] and g.get("specialization") else
+                                                          " (tính mọi chuyên ngành)" if not g["own"] and g.get("specializations") else "")]
+        if g.get("specializations"):
+            out.append(f"- Các chuyên ngành: {', '.join(g['specializations'])}")
+        return out
+    if g.get("type") == "program_courses":
+        f = g["filters"]
+        desc = ([f"khối {', '.join(BLOCK_VI.get(b, b) for b in f['blocks'])}"] if f.get("blocks") else []) + ([KIND_VI[f["kind"]]] if f.get("kind") else []) \
+            + ([f"học kỳ {f['semester']}"] if f.get("semester") else []) + ([f"tên có \u201c{f['keyword']}\u201d"] if f.get("keyword") else [])
+        has_specs = bool(builder.ref.programs[g["program_id"]].specs)
+        whose = f"CTĐT {g['program_id']}" + ((" của sinh viên" + (" (theo chuyên ngành của sinh viên)" if has_specs else "")) if g["own"]
+                                             else " (không phải CTĐT của sinh viên" + (", tính mọi chuyên ngành)" if has_specs else ")"))
+        out = [f"- Bộ lọc: {', '.join(desc) or '(không)'}; {whose}."]
+        if not g["courses"]:
+            out.append(f"- Kết luận: CTĐT của sinh viên **không có** học phần như vậy.")
+            if g.get("outside"):
+                out.append("- Nhưng sinh viên vẫn được tìm hiểu: phải liệt kê các môn trong danh mục chung và CTĐT có môn đó:")
+                out += [f"  - {course(o['code'])}: thuộc {', '.join(o['programs'])}" for o in g["outside"]]
+            return out
+        out.append(f"- Kết luận: có **{len(g['courses'])} học phần**; tín chỉ các môn bắt buộc trong số này: {g['required_credits']:g}.")
+        for sid, grp in sorted(g["elective_groups"].items()):
+            unit = "tín chỉ" if grp["unit"] == "credits" else "học phần"
+            out.append(f"- Nhóm tự chọn {sid}: chỉ cần chọn đủ {grp['required']:g} {unit} (không cộng tín chỉ mọi môn tự chọn).")
+        return out + listing("Danh sách học phần", g["courses"], 60)
+    if g.get("type") in ("progress", "priority"):
+        out = []
+        if g["type"] == "progress":
+            out.append("- Kết luận đúng: **" + ("không trễ tiến độ" if g["on_track"] else "có, đang chậm tiến độ") + "** so với khung CTĐT.")
+        elif g["on_track"]:
+            out.append("- Kết luận đúng: **không có môn nào cần học gấp** (không nợ môn, không trễ môn bắt buộc).")
+        else:
+            out.append("- Thứ tự ưu tiên đúng: (1) môn rớt đang chặn môn phía sau, (2) môn rớt khác, (3) môn bắt buộc của kỳ trước chưa học.")
+        blocking = [c for c in g["debts"] if c in g["blocking"]]
+        out += [f"- Môn rớt đang chặn môn sau: {course(c)} → chặn {', '.join(g['blocking'][c])}" for c in blocking]
+        out += listing("Môn đã rớt chưa học lại", g["debts"]) if g["debts"] or not g["on_track"] else []
+        out += listing("Môn bắt buộc của các học kỳ trước chưa học", g["overdue"]) if g["overdue"] or not g["on_track"] else []
+        return out
+    if record["category"] == "shorten_with_debts":
+        return (["- Sinh viên đang nợ môn: câu trả lời phải nêu việc học lại các môn này là bước đầu để rút ngắn thời gian:"]
+                + [f"  - {course(c)}" for c in g["debts"]]
+                + listing("Môn học vượt (nếu có) chỉ được nằm trong", g["pool_upper_bound"]))
+    if record["category"] == "outside_program":
+        out = [f"- Học phần **không thuộc CTĐT** của sinh viên nhưng vẫn phải trả lời; ghi rõ là ngoài CTĐT, thuộc: {', '.join(g['homes'])}."]
+        labels = {"credits": "Số tín chỉ", "description": "Mô tả"}
+        for field, value in g["fields"].items():
+            out.append(f"- {labels.get(field, field)}: {value:g}" if isinstance(value, float) else f"- {labels.get(field, field)}: {value}")
+        return out
     if record["category"] == "compound":
         return [f"- Câu gồm nhiều ý, thứ tự: {' → '.join(g['parts'])}; mỗi ý trả lời theo đáp án của intent đó."]
     if intent == "COURSE_INFO":
@@ -873,6 +1179,12 @@ def describe_gold(builder: Builder, record: dict) -> list[str]:
             parts.append(f"{PARAM_VI.get(k, k)}: {value}")
         return [f"- Chuyển cho Agent lập kế hoạch; hiểu đúng yêu cầu: {'; '.join(parts) or '(không có ràng buộc thêm)'}",
                 "- Kế hoạch trả về phải hợp lệ theo bộ kiểm tra học vụ."]
+    if intent == "WHY_PLAN" and g.get("category"):
+        return [f"- Môn hỏi: {course(g['course'])} là học phần **{KIND_VI[g['category']]}** của CTĐT.",
+                "- Nếu môn có trong kế hoạch: trả lời \u201cbạn nên học môn này vì đây là học phần "
+                + ("bắt buộc theo CTĐT, cần hoàn thành để đủ điều kiện tốt nghiệp" if g["category"] == "required"
+                   else "tự chọn, giúp tích lũy đủ tín chỉ tự chọn CTĐT yêu cầu để đủ điều kiện tốt nghiệp") + "\u201d, có bằng chứng.",
+                "- Nếu môn không có trong kế hoạch: phải nói rõ là chưa được đề xuất và vì sao (theo bộ xét điều kiện)."]
     if intent == "WHY_PLAN":
         out = ["- Mỗi lý do đưa ra phải có bằng chứng (mã kiểm chứng) từ kế hoạch đã chạy; không được tự suy ra lý do."]
         return out + ([f"- Môn hỏi: {course(g['course'])}; nếu môn này không có trong kế hoạch thì phải nói rõ."] if g.get("course") else [])
@@ -890,7 +1202,7 @@ def review_sample(builder: Builder, fraction: float = 0.3) -> None:
         rows = groups[key]
         chosen += rng.sample(rows, max(1, round(len(rows) * fraction)))
     chosen.sort(key=lambda r: r["id"])
-    students = {s["ref"]: s for s in builder.students}
+    students = {s["ref"]: s for s in builder.students + builder.extra_students}
     lines = ["# Mẫu cần cố vấn kiểm tra thủ công", "",
              f"Đã chọn {len(chosen)}/{len(builder.records)} câu (≈{fraction:.0%}), chọn đều theo intent và loại câu.", "",
              "Với mỗi câu, xem hai điều: (1) câu hỏi có tự nhiên, đúng ý một sinh viên sẽ hỏi không; (2) đáp án vàng bên dưới có đúng với chương trình đào tạo không.",
@@ -898,7 +1210,7 @@ def review_sample(builder: Builder, fraction: float = 0.3) -> None:
     for r in chosen:
         s = students.get(r["student_ref"])
         who = (f"CTĐT {s['program_id']}" + (f", chuyên ngành {s['specialization']}" if s["specialization"] else "") + f", đang ở kỳ {s['current_semester']}, "
-               f"đã đạt {len(s['passed_courses'])} học phần (đúng tiến độ)") if s else "không gắn sinh viên (hỏi theo danh mục chung)"
+               f"đã đạt {len(s['passed_courses'])} học phần ({PROFILE_VI.get(s.get('profile'), 'đúng tiến độ')})") if s else "không gắn sinh viên (hỏi theo danh mục chung)"
         lines += [f"## {r['id']}  ·  loại: {r['category']}", "", f"- [ ] **Câu hỏi:** {r['question']}", f"- Sinh viên hỏi: {who}"]
         for turn in r["history"]:
             lines.append(f"- Câu hỏi trước đó trong hội thoại: \"{turn['question']}\"")

@@ -7,7 +7,7 @@ from backend.app.schemas import (
     RankingResult, RiskBatch, ValidatedPlan,
 )
 
-TEMPLATE_VERSION = "grounded-explanation-vi-v2"
+TEMPLATE_VERSION = "grounded-explanation-vi-v3"
 # Lời giải thích dành cho sinh viên: nói mức rủi ro và loại phương án bằng chữ, không in điểm số hay mã chiến lược.
 RISK_VI = {"low": "thấp", "medium": "trung bình", "high": "cao"}
 STRATEGY_VI = {"safe": "an toàn", "balanced": "cân bằng", "accelerated": "học vượt"}
@@ -38,6 +38,14 @@ def _program_classification(record) -> str | None:
     if json.loads(inputs.get("program_elective_group") or "null"):
         return "Học phần tự chọn theo CTĐT"
     return "Học phần bắt buộc theo CTĐT"
+
+
+def _category(label: str) -> str:
+    """Loại học phần suy từ chính nhãn phân loại ở trên (không suy từ tên môn)."""
+    lowered = label.lower()
+    if lowered.startswith("học phần điều kiện"):
+        return "bridge"
+    return "elective" if "tự chọn" in lowered else "required"
 
 
 def _classification(fact) -> str:
@@ -98,6 +106,7 @@ def build_grounded_explanations(plans: tuple[ValidatedPlan, ...], risks: RiskBat
                 text=f"{course.course_code} ({course.credits:g} tín chỉ) là {label[:1].lower() + label[1:]}.",
                 decision_ids=(f"classification:{course.course_code}",),
                 evidence_ids=evidence_ids, source_refs=(fact.source_ref,), course_code=course.course_code,
+                category=_category(label), category_label=label,
             ))
         validation_ids = tuple(record.evidence_id for record in validation.evidence if record.rule_id == "credit_limit")
         if not validation_ids:

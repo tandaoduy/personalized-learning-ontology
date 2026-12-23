@@ -136,7 +136,7 @@ def test_advisor_wording_refers_to_the_student(engine, service, failed_prereq_st
 # ----------------------------------------------------------------------------- lời giải thích kế hoạch
 def test_plan_claims_have_no_raw_scores_or_codes():
     from backend.app.services import grounded_explanation_service as g
-    assert g.TEMPLATE_VERSION == "grounded-explanation-vi-v2"
+    assert g.TEMPLATE_VERSION == "grounded-explanation-vi-v3"
     assert set(RISK_VI) == {"low", "medium", "high"} and set(STRATEGY_VI) == {"safe", "balanced", "accelerated"}
     source = open(g.__file__, encoding="utf-8").read()
     assert ":.4f" not in source and "chiến lược {strategy}" not in source

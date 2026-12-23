@@ -7,6 +7,19 @@ from types import SimpleNamespace
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Set
 import unicodedata
 
+_ROMAN = {"I": 1, "V": 5, "X": 10}
+
+
+def block_order(block: str) -> tuple[int, int]:
+    """Thứ tự khối kiến thức theo đánh số của CTĐT: "I.1" < "I.3" < "II.1" < "II.10" < "III.1".
+    Khối không đúng dạng <số La Mã>.<số> xếp cuối."""
+    head, _, tail = str(block or "").partition(".")
+    if not head or not tail.isdigit() or any(ch not in _ROMAN for ch in head):
+        return (99, 99)
+    values = [_ROMAN[ch] for ch in head]
+    roman = sum(-v if i + 1 < len(values) and v < values[i + 1] else v for i, v in enumerate(values))
+    return (roman, int(tail))
+
 
 class ProgressRiskAnalyzer:
     """Đánh giá tiến độ mà không dùng mốc tín chỉ hay số kỳ học cố định."""
@@ -334,7 +347,7 @@ class ProgressRiskAnalyzer:
             return self._progress_from_program(student_obj, engine, program, passed, failed_all, name, credit, current_semester, pending_limit)
         return self._progress_from_catalog(student, engine, passed, failed_all, name, credit, current_semester, pending_limit)
 
-    def _finish_progress(self, groups, electives, debts, blocking, overdue, name, required_codes_remaining=None):
+    def _finish_progress(self, groups, electives, debts, blocking, overdue, name, required_codes_remaining=None, overdue_courses=()):
         steps = []
         for debt in debts:
             hit = next((b for b in blocking if b["code"] == debt["code"]), None)
@@ -350,7 +363,9 @@ class ProgressRiskAnalyzer:
         return {"available": True, "groups": groups, "electives": electives,
                 "total": {"earned_credits": earned_all, "required_credits": total_all,
                           "percent": round(100 * earned_all / total_all) if total_all else 0},
-                "debts": debts, "blocking": blocking, "overdue_count": len(overdue), "next_steps": steps}
+                "debts": debts, "blocking": blocking, "overdue_count": len(overdue),
+                # môn bắt buộc của các kỳ trước chưa học (không tính môn đã rớt): mã, tên, tín chỉ, kỳ xếp trong khung
+                "overdue_courses": list(overdue_courses), "next_steps": steps}
 
     def _progress_from_program(self, student, engine, program, passed, failed_all, name, credit, current_semester, pending_limit=12):
         from backend.app.services.recommendation.constants import english_credited_levels, english_waived_levels
@@ -367,7 +382,8 @@ class ProgressRiskAnalyzer:
                 sec = sections.setdefault(e["section"], {"block": e["block"], "spec": e.get("specialization_name"), "codes": []})
                 sec["codes"].append(code)
         groups = []
-        for sid, sec in sorted(sections.items(), key=lambda kv: kv[0]):
+        # Theo đánh số CTĐT (I.1 → I.3 → II.1 …), mục chung trước mục của chuyên ngành; sắp chuỗi sẽ để "II_1" lên trước "I_1".
+        for sid, sec in sorted(sections.items(), key=lambda kv: (block_order(kv[1]["block"]), kv[1]["spec"] or "", kv[0])):
             codes = sec["codes"]
             total = sum(credit(c) for c in codes); earned = sum(credit(c) for c in codes if c in passed)
             pending = sorted((c for c in codes if c not in passed and c not in waived), key=lambda c: (entries[c]["semester"], c))
@@ -401,7 +417,9 @@ class ProgressRiskAnalyzer:
                 blocking.append({"code": debt["code"], "name": debt["name"], "blocks": [{"code": b, "name": name(b)} for b in blocked]})
         overdue = sorted((c for c in remaining if c not in failed_all and entries[c]["semester"] < current_semester),
                          key=lambda c: (entries[c]["semester"], c))
-        return {**self._finish_progress(groups, electives, debts, blocking, overdue, name), "source": "program"}
+        overdue_courses = [{"code": c, "name": name(c), "credits": credit(c), "semester": int(entries[c]["semester"])} for c in overdue]
+        return {**self._finish_progress(groups, electives, debts, blocking, overdue, name, overdue_courses=overdue_courses),
+                "source": "program"}
 
     def _progress_from_catalog(self, student, engine, passed, failed_all, name, credit, current_semester, pending_limit=12):
         """CTĐT cũ chưa có khung riêng: suy từ cờ loại học phần trong danh mục chung."""
@@ -442,4 +460,7 @@ class ProgressRiskAnalyzer:
                 blocking.append({"code": debt["code"], "name": debt["name"], "blocks": [{"code": b, "name": name(b)} for b in blocked]})
         overdue = sorted((c for c in remaining if c not in failed_all and 0 < int(courses[c].get("recommended_sem") or 0) < current_semester),
                          key=lambda c: (courses[c].get("recommended_sem"), c))
-        return {**self._finish_progress(groups, electives, debts, blocking, overdue, name), "source": "catalog"}
+        overdue_courses = [{"code": c, "name": name(c), "credits": credit(c), "semester": int(courses[c].get("recommended_sem"))}
+                           for c in overdue]
+        return {**self._finish_progress(groups, electives, debts, blocking, overdue, name, overdue_courses=overdue_courses),
+                "source": "catalog"}

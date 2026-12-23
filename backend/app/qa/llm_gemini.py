@@ -14,7 +14,7 @@ import json
 import logging
 from typing import Any, Iterable
 
-from .understanding import (ACCELERATE, COURSE_INFO, FAILED_COURSES, GRAD_GAP, IMPACT, INFO_FIELDS, LLM_PROMPT, PLAN_REQUEST, SUBSTITUTE,
+from .understanding import (ACCELERATE, COURSE_INFO, FAILED_COURSES, GRAD_GAP, GRADE, IMPACT, INFO_FIELDS, LLM_PROMPT, PLAN_REQUEST, PROGRAM_INFO, SUBSTITUTE,
                             WHY_PLAN, LLMCall)
 
 log = logging.getLogger(__name__)
@@ -55,12 +55,17 @@ def tool_declarations() -> list[dict]:
               {"course_mentions": _MENTIONS}, ["course_mentions"]),
         _decl(GRAD_GAP, "Sinh viên còn thiếu gì, còn bao nhiêu tín chỉ để tốt nghiệp."),
         _decl(FAILED_COURSES, "Liệt kê các học phần sinh viên đã rớt / đang nợ (không nêu học phần cụ thể)."),
+        _decl(GRADE, "Hỏi điểm số của sinh viên: điểm một hoặc nhiều học phần, điểm trung bình tích lũy (GPA), bảng điểm. "
+                     "KHÔNG dùng cho điểm rèn luyện, điểm chuẩn, xin sửa điểm.", {"course_mentions": _MENTIONS}),
         _decl(ACCELERATE, "Có thể học vượt, học trước, ra trường sớm với những học phần nào.",
               {"target_credits": _TARGET}),
         _decl(PLAN_REQUEST, "Xin gợi ý / lập kế hoạch học tập cho học kỳ tới.",
               {"course_mentions": _MENTIONS, "target_credits": _TARGET}),
         _decl(WHY_PLAN, "Hỏi vì sao hệ thống đề xuất kế hoạch này, hoặc vì sao có một học phần trong kế hoạch.",
               {"course_mentions": _MENTIONS}),
+        _decl(PROGRAM_INFO, "Hỏi về chương trình đào tạo (CTĐT): gồm những môn gì, có bao nhiêu môn/tín chỉ, khối kiến thức "
+                            "(đại cương, cơ sở ngành, ngành, tốt nghiệp, thể chất, ngoại ngữ), môn bắt buộc/tự chọn, học kỳ N có môn gì, "
+                            "CTĐT của ngành khác, trường có những CTĐT nào, học mấy năm."),
         _decl(UNSUPPORTED_TOOL, "Câu hỏi ngoài phạm vi học vụ hoặc không khớp hàm nào ở trên."),
     ]
 

@@ -13,13 +13,15 @@ from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Callable
 
+from backend.app.services.recommendation.constants import EQUIVALENT_COURSES
+
 COURSE_INFO, IMPACT, GRAD_GAP, SUBSTITUTE = "COURSE_INFO", "IMPACT", "GRAD_GAP", "SUBSTITUTE"
 ACCELERATE, WHY_PLAN, PLAN_REQUEST, UNKNOWN = "ACCELERATE", "WHY_PLAN", "PLAN_REQUEST", "UNKNOWN"
-FAILED_COURSES = "FAILED_COURSES"
-INTENTS = (COURSE_INFO, IMPACT, GRAD_GAP, SUBSTITUTE, ACCELERATE, WHY_PLAN, PLAN_REQUEST, FAILED_COURSES)
-NEEDS_COURSE = frozenset({COURSE_INFO, IMPACT, SUBSTITUTE})
+FAILED_COURSES, PROGRAM_INFO, GRADE = "FAILED_COURSES", "PROGRAM_INFO", "GRADE"
+INTENTS = (COURSE_INFO, IMPACT, GRAD_GAP, SUBSTITUTE, ACCELERATE, WHY_PLAN, PLAN_REQUEST, FAILED_COURSES, PROGRAM_INFO, GRADE)
+NEEDS_COURSE = frozenset({COURSE_INFO, IMPACT, SUBSTITUTE, GRADE})      # GRADE: trừ khi hỏi GPA / cả bảng điểm (`missing_course`)
 # Ý định trả lời theo hồ sơ của một sinh viên (cố vấn phải nêu sinh viên nào); COURSE_INFO không cần.
-NEEDS_STUDENT = frozenset({IMPACT, GRAD_GAP, SUBSTITUTE, ACCELERATE, WHY_PLAN, PLAN_REQUEST, FAILED_COURSES})
+NEEDS_STUDENT = frozenset({IMPACT, GRAD_GAP, SUBSTITUTE, ACCELERATE, WHY_PLAN, PLAN_REQUEST, FAILED_COURSES, GRADE})
 INFO_FIELDS = ("name", "credits", "prerequisites", "corequisites", "description", "outcomes")
 
 
@@ -74,9 +76,11 @@ class ParsedQuestion:
 
 @dataclass
 class QAContext:
-    """Ngữ cảnh hội thoại để hiểu "môn đó", "kế hoạch vừa rồi"."""
+    """Ngữ cảnh hội thoại để hiểu "môn đó", "kế hoạch vừa rồi" và câu hỏi tiếp lược bỏ tên môn hoặc ý hỏi."""
     last_codes: tuple[str, ...] = ()
     last_run_id: str | None = None
+    last_intent: str | None = None         # ý định cần học phần của lượt trước ("Còn môn X thì sao?" hỏi lại ý này)
+    last_fields: tuple[str, ...] = ()
 
 
 DEFAULT_ALIASES_PATH = Path(__file__).resolve().parents[3] / "knowledge" / "aliases" / "course_aliases.json"
@@ -167,6 +171,10 @@ class EntityLinker:
                 else:
                     put(normalize(alias), code, "alias")
         self._names_by_length = sorted(self.by_name, key=len, reverse=True)
+        # Tên (thật) của mọi học phần trong danh mục, để hiểu tên gọi thiếu ("môn an toàn"). Sinh viên được tìm hiểu cả
+        # học phần ngoài CTĐT; môn thuộc CTĐT của sinh viên được xếp trước khi hỏi lại.
+        self._catalog_names: list[tuple[str, frozenset]] = [
+            (f" {key} ", frozenset(self.by_name[key])) for key, method in self.method.items() if method == "name"]
         self._fuzzy_keys: dict[int, list[str]] = {}
         for key, method in self.method.items():
             if method == "name" and len(key) >= self.FUZZY_MIN_LEN and len(key.split()) >= 2:
@@ -188,6 +196,7 @@ class EntityLinker:
 
         for m in self.CODE_RE.finditer(norm):                # mã chữ+số (INS326) hoặc chỉ gồm số (85097)
             code = m.group().upper()
+            code = EQUIVALENT_COURSES.get(code, code)        # mã phụ có trong ontology (SOT348) -> mã chính (INT6900)
             if code in self.codes and free(m.start(), m.end()):
                 taken.append((m.start(), m.end()))
                 found.append((m.start(), LinkedMention(m.group().upper(), code, (code,), "code")))
@@ -218,7 +227,62 @@ class EntityLinker:
             fuzzy = self._fuzzy(norm)
             if fuzzy:
                 found.append(fuzzy)
+        if not found:
+            partial = self._partial(norm)
+            if partial:
+                found.append(partial)
         return tuple(mention for _, mention in sorted(found, key=lambda item: item[0]))
+
+    _PARTIAL_LEAD = re.compile(r"\b(?:mon|hoc phan)\s+")
+    # Từ đứng ngay sau "môn" mà không phải tên môn ("môn này", "môn nào", "môn học", "môn tự chọn", "môn rớt"…).
+    _PARTIAL_STOP = frozenset("nay do nao gi tren ay khac hoc phan vua truoc sau tiep con da bi chua co duoc nhu nhung cac "
+                              "moi la thi va tu bat rot no nen can cua em toi minh ma dang sap de ve".split())
+    # Sau tên gọi thiếu phải là từ hỏi/từ nối hoặc hết câu; còn chữ khác ("kỹ thuật chế tạo tên lửa") nghĩa là người hỏi
+    # gọi một tên dài hơn mà ontology không có -> không đoán.
+    _PARTIAL_END = _PARTIAL_STOP | frozenset("vay khong sao the bao may a nhi ha nhe oi hay o ky ki tin tien song mo noi "
+                                             "chuan ra gom nhieu kho nang ah nha".split())
+    PARTIAL_MAX_WORDS = 6
+    _PARTIAL_VERB_HOC = frozenset("gi ve nhung nhu".split())     # "học gì/về/những gì/như thế nào"
+
+    def _partial(self, norm: str) -> tuple[int, LinkedMention] | None:
+        """Tên gọi thiếu sau chữ "môn"/"học phần" ("môn an toàn"): cụm từ dài nhất là một đoạn liền trong tên học phần của
+        danh mục (một từ: phải là chữ đầu tên). Ứng viên thuộc CTĐT của sinh viên đứng trước. Không bao giờ tự chọn:
+        nhiều môn -> hỏi chọn môn nào; một môn -> hỏi xác nhận. Chỉ chạy khi không tìm thấy học phần bằng mọi cách khác."""
+        for lead in self._PARTIAL_LEAD.finditer(norm):
+            tokens = norm[lead.end():].split()[:self.PARTIAL_MAX_WORDS + 1]
+            # "đó/đồ" cùng bỏ dấu thành "do": "môn đó" là đại từ, nhưng "môn đồ án" là tên gọi thiếu ("Đồ án …")
+            if not tokens or (tokens[0] in self._PARTIAL_STOP and not (
+                    len(tokens) > 1 and any(name.startswith(f" {tokens[0]} {tokens[1]} ") for name, _ in self._catalog_names))):
+                continue
+            best: tuple[str, frozenset] | None = None
+            shorter: tuple[str, frozenset] | None = None
+            for k in range(1, min(len(tokens), self.PARTIAL_MAX_WORDS) + 1):
+                phrase = " ".join(tokens[:k])
+                hits = [(name, cs) for name, cs in self._catalog_names if f" {phrase} " in name]
+                if not hits:
+                    break
+                if k == 1:
+                    # một từ thì phải là chữ đầu của tên môn ("môn toán" -> Toán 1), tránh khớp tên người/từ thường
+                    # vào giữa tên môn ("Dương Văn Nam" không phải "… (Đường lối quốc phòng …)")
+                    hits = [(name, cs) for name, cs in hits if name.startswith(f" {phrase} ")]
+                    if not hits:
+                        continue
+                shorter, best = best, (phrase, frozenset(c for _, cs in hits for c in cs))
+            k_best = len(best[0].split()) if best else 0
+            if best and shorter and len(shorter[0]) >= 4 and k_best < len(tokens):
+                last, nxt = tokens[k_best - 1], tokens[k_best]
+                # Chữ cuối của cụm có thể là của câu hỏi chứ không thuộc tên: "môn kinh tế học gì" ("học gì", không phải
+                # "Kinh tế học"), "môn đồ án có mấy tín chỉ" ("có" bỏ dấu trùng "cơ" của "Đồ án cơ sở") -> dùng cụm ngắn hơn
+                if (last == "hoc" and nxt in self._PARTIAL_VERB_HOC) or (last in self._PARTIAL_END and nxt in self._PARTIAL_END):
+                    best = shorter
+            if best and len(best[0]) >= 4:
+                phrase, codes = best
+                k = len(phrase.split())
+                if k < len(tokens) and tokens[k] not in self._PARTIAL_END:
+                    continue
+                ordered = tuple(sorted(codes, key=lambda c: (c not in self.scope, c)))
+                return lead.end(), LinkedMention(phrase, None, ordered, "partial", 0.5)
+        return None
 
     @staticmethod
     def _one_word_typo(window: list[str], key: list[str]) -> bool:
@@ -228,6 +292,8 @@ class EntityLinker:
         if len(diff) != 1:
             return False
         a, b = diff[0]
+        if a in EntityLinker._PARTIAL_END:
+            return False        # chữ khác là từ của câu hỏi ("xử lý cần học trước…" không phải "Xử lý ảnh")
         return min(len(a), len(b)) >= 2 and SequenceMatcher(None, a, b).ratio() >= 0.6
 
     def _fuzzy(self, norm: str, restrict: frozenset | None = None) -> tuple[int, LinkedMention] | None:
@@ -271,29 +337,113 @@ class EntityLinker:
         return start, LinkedMention(window, code, candidates, "fuzzy", round(best, 3))
 
 
+_PROGRAM_GROUPS = r"(dai cuong|tong quat|chuyen nghiep|co so nganh|chuyen nganh|bat buoc|tu chon|the chat|quoc phong|ngoai ngu|chinh tri)"
+_PROGRAM_PATTERN = (
+    r"\b(chuong trinh|ctdt|khung|nganh)\b.*\b(hoc (nhung )?(mon|hoc phan|gi)|gom|co (nhung|bao nhieu|may|cac)|bao nhieu|"
+    r"may nam|bao lau|tong (so )?tin chi)\b"
+    r"|\b(co |tong )?(bao nhieu|may|tong so) (mon|hoc phan)\b"
+    r"|\b(nhung|cac|danh sach|liet ke) (mon|hoc phan) " + _PROGRAM_GROUPS + r"\b"
+    r"|\b(nhung|cac|danh sach|liet ke) (mon|hoc phan)\b.*\b(trong|cua|thuoc) (chuong trinh|ctdt|khung|nganh)\b"
+    r"|\b(mon|hoc phan) " + _PROGRAM_GROUPS + r"\b.*\b(nao|gi|gom|bao nhieu|may)\b"
+    r"|\b(khoi|nhom) (kien thuc|nganh|tot nghiep|i|ii|iii|" + _PROGRAM_GROUPS[1:-1] + r")\b"
+    r"|\b(hoc ky|hoc ki|ky|ki) \d{1,2}\b.*\b(co|gom) (nhung |cac |bao nhieu |may )?(mon|hoc phan)\b"
+    r"|\b(nhung|cac|bao nhieu|may) (nganh|chuong trinh)( dao tao)?\b"
+    r"|\bco (mon|hoc phan) (?!nao\b|gi\b).+ (khong|ko)$"
+)
+# Hỏi về tình trạng học của chính mình ("các học phần bắt buộc tôi chưa hoàn thành") không phải hỏi cấu trúc CTĐT.
+_PERSONAL_STATUS = re.compile(r"\b(toi|em|minh) (chua|da|con|bi|dang no|dang thieu)\b|\b(toi|em|minh)\b.*\b(chua hoan thanh|"
+                              r"chua hoc|chua dat|chua qua|con thieu|con no|da hoc|da dat|da qua|da hoan thanh|bi rot|con lai)\b")
+_PROGRAM_WORDS = re.compile(r"\b(chuong trinh|ctdt|khung|nganh|khoi|dai cuong|co so nganh|chuyen nganh|tu chon|bat buoc)\b"
+                            r"|\bco (mon|hoc phan) (?!nao\b|gi\b).+ (khong|ko)$")      # "có môn X không": CTĐT có X?
+
+# Góc hỏi của GRAD_GAP. "Tiến độ tốt nghiệp" (muốn xem còn thiếu gì) KHÔNG phải hỏi trễ tiến độ.
+_PROGRESS_PATTERN = (r"\b(tre tien do|cham tien do|bi tre|bi cham|(kip|dung) tien do (khong|chua)|tien do hoc tap|"
+                     r"tien do (cua (toi|em|minh) )?(the nao|ra sao|sao roi|on khong))\b")
+_PRIORITY_PATTERN = r"\b(hoc gap|can gap|uu tien hoc|nen uu tien|can uu tien|uu tien mon|uu tien nhung mon)\b"
+
+# ---- điểm số trong hồ sơ. "điểm" có nhiều nghĩa khác: điểm rèn luyện, điểm danh, đặc điểm, sửa điểm, "mấy điểm thì qua"…
+_GRADE_WORD = re.compile(r"\b(?:diem|gpa|dtb)\b")
+_NOT_GRADE = re.compile(
+    r"\b(?:dac|uu|nhuoc|quan|thoi|dia|trong|cao|khuyet|luan|yeu|thang) diem\b|\bdiem (?:ren luyen|danh|chuan|den|f\b|yeu|manh|san|dau vao|xet tuyen|thi dua|de\b|moi (?:qua|dat|duoc))|"
+    r"\b(?:sua|doi|thay|nang|cong|phuc khao|cham|xin|them|chinh)\s+(?:\w+\s+)?diem\b|\bdiem (?:\w+ )?thi (?:qua|dat|duoc|rot|truot|khong|moi|tot nghiep|ra truong|hoc bong|loai|xep loai)\b|"
+    r"\b(?:can|phai)\b.*\bdiem\b.*\b(?:de|moi|thi)\b|\b(?:hoc bong|cong thuc|cach tinh)\b")
+_GPA = re.compile(r"\b(?:gpa|dtb|trung binh|tich luy)\b")
+_ALL_GRADES = re.compile(r"\bbang diem\b|\bdiem (?:so )?(?:cua (?:toi|em|minh) )?(?:tat ca |toan bo |ca )?(?:cac|nhung|tat ca|toan bo) (?:mon|hoc phan)\b|\b(?:tat ca|toan bo|cac|nhung) diem\b|"
+                         r"\bdiem (?:cac|nhung|tat ca|toan bo)\b|\b(?:mon|hoc phan) nao\b")
+_GRADE_OF_ME = re.compile(r"\b(?:xem|cho|biet|tra|coi)\b")
+_GRADE_COUNT = re.compile(r"\b(?:bao nhieu|may)\b")
+_COMPONENT = re.compile(r"\b(?:giua ky|giua ki|cuoi ky|cuoi ki|qua trinh|thanh phan|chuyen can|thuc hanh|diem thi)\b")
+
+
+def is_grade_question(norm: str) -> bool:
+    return bool(_GRADE_WORD.search(norm)) and not _NOT_GRADE.search(norm)
+
+
+def grade_params(norm: str, mentions) -> dict:
+    """`kind`: course (điểm một/nhiều học phần) | gpa (điểm trung bình tích lũy) | all (cả bảng điểm)."""
+    for m in mentions:                       # "điểm Thị giác máy tính" bỏ dấu trông như "điểm thi"
+        norm = norm.replace(normalize(m.text), " ", 1)
+    if mentions:
+        kind = "course"
+    elif _GPA.search(norm):
+        kind = "gpa"
+    elif _ALL_GRADES.search(norm) or (_GRADE_OF_ME.search(norm) and not _GRADE_COUNT.search(norm) and not _leftover(norm)):
+        kind = "all"
+    else:
+        kind = "course"
+    return {"kind": kind, **({"component": True} if _COMPONENT.search(norm) else {})}
+
+
+def missing_course(item) -> bool:
+    """Ý định cần học phần mà câu chưa nêu (hỏi GPA / bảng điểm thì không cần)."""
+    return item.intent in NEEDS_COURSE and not item.mentions and item.params.get("kind") not in ("gpa", "all")
+
+
 # ---- luật ý định (đã chuẩn hoá, không dấu). Thứ tự = độ ưu tiên trong một mệnh đề. ----
 _RULES: tuple[tuple[str, re.Pattern], ...] = (
     # "vì sao …", và câu hỏi "vì sao không" viết tắt: "sao (em) không có môn X", "môn X sao chưa được đề xuất"
     # (không tính "làm sao …": đó là hỏi cách làm).
-    (WHY_PLAN, re.compile(r"\b(vi sao|tai sao|ly do|sao lai|giai thich)\b|(?<!lam )\bsao\b(?=.*\b(khong|chua)\b)")),
+    # "sao em phải học môn X" = vì sao phải học.
+    (WHY_PLAN, re.compile(r"\b(vi sao|tai sao|ly do|sao lai|giai thich)\b|(?<!lam )\bsao\b(?=.*\b(khong|chua)\b)|"
+                          r"(?<!lam )\bsao (?:(?:toi|em|minh) )?phai hoc\b")),
     (SUBSTITUTE, re.compile(r"\b(thay the|thay bang|thay mon|thay cho|doi sang|doi mon|mon khac|khong thich hoc|"
                             r"khong muon hoc|khong hoc duoc|tranh mon)\b")),
-    (ACCELERATE, re.compile(r"\b(hoc vuot|hoc truoc|hoc som|rut ngan|ra truong som|tot nghiep som|hoc nhanh|"
+    # "X cần học trước môn nào" là hỏi tiên quyết (COURSE_INFO), không phải học vượt.
+    (ACCELERATE, re.compile(r"\b(hoc vuot|hoc truoc(?! (?:mon|hoc phan) nao\b)|hoc som|rut ngan|ra truong som|tot nghiep som|hoc nhanh|"
                             r"dang ky them|them mon)\b")),
+    # "có bị trễ tiến độ không", "cần học gấp/ưu tiên môn nào": GRAD_GAP, trình bày theo góc hỏi (params["focus"]).
+    (GRAD_GAP, re.compile(_PROGRESS_PATTERN + "|" + _PRIORITY_PATTERN)),
     # "rớt những môn nào", "các môn đã rớt", "nợ môn": liệt kê môn rớt. Nếu mệnh đề nêu một học phần cụ thể thì là IMPACT.
     (FAILED_COURSES, re.compile(r"\b(rot|truot|bi f|khong dat|fail|diem f)\b.*\b(nhung mon|mon nao|cac mon|bao nhieu mon|"
                                 r"hoc phan nao|nhung hoc phan|cac hoc phan|danh sach)\b|"
                                 r"\b(nhung mon|cac mon|danh sach mon|liet ke mon|liet ke cac mon|cac hoc phan|nhung hoc phan|"
                                 r"mon nao|hoc phan nao)\b.*\b(rot|truot|bi f|khong dat|fail)\b|"
-                                r"\b(no mon|mon no|dang no|mon da rot|mon bi rot|mon rot|hoc phan rot)\b")),
+                                r"\b(no mon|mon no|dang no|mon da rot|mon bi rot|mon rot|hoc phan rot)\b|"
+                                r"\b(?:mon|hoc phan)(?: nao)? (?:ma )?(?:toi |em |minh |sinh vien )?(?:con |dang )?chua dat\b")),
     (IMPACT, re.compile(r"\b(rot|truot|bi f|khong dat|khong qua|hoc lai|fail)\b")),
-    (GRAD_GAP, re.compile(r"\b(tot nghiep|con thieu|thieu nhung|chua hoc|chua dat|con lai|con no|du dieu kien)\b")),
+    # "khối tốt nghiệp" là một khối của CTĐT (PROGRAM_INFO), không phải hỏi còn thiếu gì để tốt nghiệp.
+    (GRAD_GAP, re.compile(r"\b((?<!khoi )tot nghiep|con thieu|thieu nhung|chua hoc|chua dat|con lai|con no|du dieu kien)\b")),
+    # Hỏi về cấu trúc CTĐT: gồm môn gì, bao nhiêu môn/tín chỉ, khối đại cương/cơ sở ngành…, môn bắt buộc/tự chọn,
+    # học kỳ N có môn gì, CTĐT của ngành khác, trường có những CTĐT nào.
+    (PROGRAM_INFO, re.compile(_PROGRAM_PATTERN)),
     (PLAN_REQUEST, re.compile(r"\b(ke hoach|ki sau|ky sau|ki toi|ky toi|hoc ki|hoc ky|nen hoc|dang ky hoc|"
                               r"hoc nhung mon nao|goi y)\b")),
     (COURSE_INFO, re.compile(r"\b(thong tin|tin chi|tien quyet|song hanh|mo ta|noi dung|chuan dau ra|clo|"
-                             r"hoan thanh mon nao|hoc truoc mon nao|dieu kien|la mon gi|ten hoc phan|hoc phan nao)\b")),
+                             r"hoan thanh mon nao|hoc truoc mon nao|dieu kien|la mon gi|ten hoc phan|hoc phan nao|"
+                             r"hoc gi|hoc ve gi|hoc nhung gi|day gi|day nhung gi)\b")),
 )
-_RULES_BY_INTENT = dict(_RULES)
+_RULES_BY_INTENT = dict(_RULES)          # trùng ý định thì giữ luật đứng sau (luật chung của ý định đó)
+_PRIORITY_HINT = re.compile(_PRIORITY_PATTERN)
+_PROGRESS_HINT = re.compile(_PROGRESS_PATTERN)
+
+
+def grad_gap_focus(norm: str) -> str | None:
+    """Góc hỏi của GRAD_GAP: "priority" (cần học gấp/ưu tiên môn nào), "progress" (có trễ tiến độ không), None (còn thiếu gì)."""
+    if _PRIORITY_HINT.search(norm):
+        return "priority"
+    if _PROGRESS_HINT.search(norm):
+        return "progress"
+    return None
 _FIELD_RULES = (
     ("name", re.compile(r"\b(ten|la mon gi|thong tin)\b")),
     ("credits", re.compile(r"\b(tin chi|\d+ tc|so tc)\b")),
@@ -305,7 +455,144 @@ _FIELD_RULES = (
 # Dấu hiệu câu hỏi "nếu rớt X thì ảnh hưởng gì" (kể cả khi X không tìm thấy trong ontology, ví dụ mã sai)
 _IMPACT_HINT = re.compile(r"\b(neu|thi|anh huong|bi chan|ket|lien quan)\b|\b[a-z]{2,4}\d{3,4}\b")
 _PRONOUN = re.compile(r"\b(mon do|mon nay|mon tren|mon vua roi|hoc phan do|hoc phan nay|mon ay)\b")
-_PUNCT_SPLIT = re.compile(r"[?.!;\n]+")
+# ---- câu hỏi tiếp lược bỏ tên môn ("cho tôi chuẩn đầu ra"): chỉ dùng học phần của lượt trước khi câu KHÔNG nhắc tới
+# thứ gì khác. Còn từ lạ (có thể là tên môn không có trong ontology) thì hỏi lại, không trả lời nhầm bằng môn trước.
+_FOLLOW_UP_PHRASES = re.compile(
+    r"\b(thong tin|tin chi|so tc|tc|tien quyet|song hanh|mo ta|noi dung|chuan dau ra|dau ra|clos?|muc tieu|hoan thanh|"
+    r"dieu kien|hoc phan|mon hoc|mon|anh huong|bi chan|lien quan|thay the|thay bang|thay cho|doi sang|khong dat|bi f|"
+    r"diem so|diem tong ket|diem|hien tai|giua ky|cuoi ky|giua ki|cuoi ki|qua trinh|thanh phan|sinh vien|bao nhieu|chi tiet|day du|cu the|the nao|nhu the nao|ra sao)\b")
+_FOLLOW_UP_WORDS = frozenset(
+    "a ah ak ay ban bi biet boi bang cac cai can chi cho co con cua cung duoc dc di do em fail gi giup hay ho hoc hoi "
+    "j k ket khac khong ko la lai liet ke luon may minh muon nao nay neu ngoai nhe nhi nhieu nhung no noi nua o oi phai "
+    "qua ra rot roi sao so tat ca ten the them thi thich thay toi tra loi tren truoc truot tu u va vay ve voi vs xem "
+    "xin yeu cau z day dang".split())
+_GENERAL_COURSES = re.compile(r"^(?:(?:co|liet ke|cho|toi|em|minh|biet|xem|cac|nhung|tat ca)\s+)*(?:mon|hoc phan)\s+nao\b|"
+                              r"\b(?:cac|nhung|tat ca|bao nhieu|may)\s+(?:cac\s+)?(?:mon|hoc phan)\b")
+_OWN_CREDITS = re.compile(r"\b(?:toi|em|minh|sinh vien)\s+(?:(?:da|dang|con|se|phai|can)\s+)*(?:hoc|co|dat|duoc|dang ky)\b")
+_NAMED_AFTER = re.compile(r"\b(?:mon|hoc phan|cua|ve)\s+(\w+)")
+_BARE_FOLLOW_UP = frozenset("a ah con hoc hoi la minh mon muon nhe nhi nua oi phan sao the thi va vay voi y".split())
+
+
+# "X là gì", "giới thiệu môn X": hỏi chung về học phần. Luôn trả đủ mọi mục (INFO_FIELDS), không để LLM tự chọn mục:
+# cùng một kiểu hỏi mà môn có, môn không có chuẩn đầu ra.
+_OVERVIEW = re.compile(
+    r"^(?:(?:cho|toi|em|minh|ban|hoi|xin|biet|vay|the|con|va|mon|hoc|phan|do|nay|ay|tren)\s+)*"
+    r"(?:la\s+(?:(?:mon|hoc phan|mon hoc|cai)\s+)?(?:gi|nhu the nao|the nao)|(?:gioi thieu|noi|tong quan)(?:\s+(?:ve|cho|toi|em|minh|mon|hoc phan))*)"
+    r"(?:\s+(?:vay|the|a|ha|nhi|nhe|voi|ban|do))*$")
+
+
+def _asks_overview(norm: str, names) -> bool:
+    for name in names:
+        norm = norm.replace(normalize(name), " ", 1)
+    return bool(_OVERVIEW.match(" ".join(norm.split())))
+
+
+# "mã học phần triết học", "môn X mã gì", "tôi chỉ hỏi cái mã": chỉ hỏi mã. Không tính "mã ngành", "mã sinh viên", "mã nguồn mở"…
+CODE_ONLY = ("name",)
+# Bỏ dấu thì "mà" cũng thành "ma" ("rớt X mà…"), nên chỉ nhận khi từ đứng sau hợp với "mã".
+_CODE_WORD = re.compile(r"\bma\b(?: so\b)?(?=\s*$|\s+(?:hoc phan|mon|hp|gi|la|cua|va|nao|bao nhieu|thoi|vay|voi|a|nhe|di|do|nay|em|ban)\b)"
+                        r"(?! cua (?:nganh|lop|sinh vien)\b)")
+_CODE_LEAD = frozenset("ma so hoc phan mon hp cho toi em minh biet xem hoi ve cua thong tin xin".split())
+
+
+def _asks_code(norm: str, mentions: tuple[LinkedMention, ...]) -> bool:
+    """Hỏi mã của một học phần gọi bằng tên. Đã ghi sẵn mã ("thông tin mã INS330") thì là hỏi thông tin môn đó."""
+    for m in mentions:
+        if m.method == "code":
+            return False
+        norm = norm.replace(normalize(m.text), " ", 1)
+    return bool(_CODE_WORD.search(norm))
+
+
+def _only_gives_code(norm: str, mentions: tuple[LinkedMention, ...]) -> bool:
+    """"mã học phần INS330": chỉ nêu mã, không nói hỏi gì -> thông tin học phần đó."""
+    if not mentions or any(m.method != "code" for m in mentions):
+        return False
+    rest = norm
+    for m in mentions:
+        rest = rest.replace(normalize(m.text), " ", 1)
+    return bool(_CODE_WORD.search(rest)) and set(rest.split()) <= _CODE_LEAD | _BARE_FOLLOW_UP
+
+
+def _leftover(norm: str) -> list[str]:
+    """Các từ không thuộc cách hỏi thông thường: có thể là tên một học phần chưa nhận ra."""
+    words = _FOLLOW_UP_PHRASES.sub(" ", norm).split()
+    # "tooi" (gõ telex sót) -> "toi"
+    return [w for w in words if w not in _FOLLOW_UP_WORDS and re.sub(r"(.)\1+", r"\1", w) not in _FOLLOW_UP_WORDS]
+
+
+def mentions_unlinked_course(norm: str) -> bool:
+    """Câu có nêu một học phần cụ thể ("môn XYZ999") mà không nhận ra được."""
+    left = set(_leftover(norm))
+    return any(m.group(1) in left for m in _NAMED_AFTER.finditer(norm))
+
+
+_CODE_LIKE = re.compile(r"\b(?!sv\d)[a-z]{2,}\d{2,}\b")          # SV0001 là mã sinh viên, không phải học phần
+_NAME_LEAD = re.compile(r"\b(?:ma (?:hoc phan|mon hoc|mon|hp|so)|mon hoc|mon|hoc phan|ma(?= \w+$)|cua|ve|rot|truot|fail)\s+(?=\w)")
+_COURSE_WORD = re.compile(r"\b(?:mon|hoc phan|ma)\b")
+_NAME_END = re.compile(r"\b(?:la|co|thi|duoc|nao|gi|khong|ko|bao nhieu|may tin chi|hoc xong|hoc ve|vay|a|nhe|nhi|voi|gom|can|anh huong|may diem|diem|"
+                       r"tien quyet|song hanh|mo ta|chuan dau ra|dau ra|tin chi)\b")
+
+
+def unknown_course_phrase(clause: str, intent: str) -> str | None:
+    """Cụm từ (đã chuẩn hoá) mà người hỏi dùng để gọi một học phần nhưng không khớp học phần nào; None nếu câu không nêu
+    môn nào hoặc không chắc đó là tên môn (khi ấy chỉ hỏi lại, không khẳng định "không có")."""
+    norm = normalize(clause)
+    left = _leftover(norm)
+    code = _CODE_LIKE.search(norm)
+    if code and code.group() in left and (intent in NEEDS_COURSE or _COURSE_WORD.search(norm) or _asks_overview(norm, [code.group()])):
+        return code.group()
+    if not left or _PERSONAL_STATUS.search(norm) or _PROGRAM_WORDS.search(norm):
+        return None                                      # "các học phần bắt buộc tôi chưa hoàn thành": không gọi tên môn nào
+    if intent == COURSE_INFO and (_GENERAL_COURSES.search(norm) or _OWN_CREDITS.search(norm)):
+        return None
+
+    def phrase_from(start: int) -> str | None:
+        tail = norm[start:]
+        if not tail or tail.split()[0] not in left:
+            return None
+        end = _NAME_END.search(tail)
+        words = (tail[:end.start()] if end else tail).split()
+        while words and words[-1] not in left:
+            words.pop()                                  # "ipzz á" -> "ipzz"
+        phrase = " ".join(words)
+        return phrase if re.search(r"[a-z]{2}", phrase) and not re.match(r"sv\d", phrase) else None
+
+    for lead in _NAME_LEAD.finditer(norm):
+        phrase = phrase_from(lead.end())
+        if phrase and (intent in NEEDS_COURSE or _COURSE_WORD.match(lead.group()) and set(left) <= {*phrase.split(), "ma"}):
+            return phrase
+    phrase = phrase_from(norm.index(left[0])) if norm.split()[0] == left[0] else None      # "Phép thuật có mấy tín chỉ?", "blockchain là gì"
+    if phrase and set(left) <= set(phrase.split()) and (
+            intent in NEEDS_COURSE or " cua " not in phrase and _asks_overview(norm, [phrase])):
+        return phrase
+    return None
+
+
+def original_text(question: str, phrase: str) -> str:
+    """Đoạn có dấu trong câu gốc ứng với cụm từ đã chuẩn hoá (để nhắc lại đúng chữ người hỏi gõ)."""
+    words, target = list(re.finditer(r"\w+", question)), phrase.split()
+    keys = [normalize(w.group()) for w in words]
+    for i in range(len(words) - len(target) + 1):
+        if keys[i:i + len(target)] == target:
+            return question[words[i].start():words[i + len(target) - 1].end()]
+    return phrase
+
+
+def _from_history(intent: str, norm: str, context: QAContext, *, trusted: bool = False) -> tuple[LinkedMention, ...]:
+    """Học phần của lượt trước cho câu hỏi tiếp không nêu môn; () nếu không chắc câu này nói tiếp về môn đó.
+
+    `trusted`: LLM đã khẳng định câu không nhắc học phần nào, nên chỉ chặn khi có từ lạ ngay sau "môn/học phần/của/về"."""
+    if intent not in NEEDS_COURSE or not context.last_codes:
+        return ()
+    if intent == COURSE_INFO and (_GENERAL_COURSES.search(norm) or _OWN_CREDITS.search(norm)):
+        return ()                                # "Môn nào có 3 tín chỉ?", "Em học được bao nhiêu tín chỉ?": không hỏi về một môn
+    if mentions_unlinked_course(norm) if trusted else _leftover(norm):
+        return ()
+    return tuple(LinkedMention("(ngữ cảnh)", c, (c,), "context") for c in context.last_codes)
+
+
+_PUNCT_SPLIT = re.compile(r"(?:[?!;\n]|\.(?!\d))+")          # không cắt "Tiếng Anh B1.2"
 _WHY_SPLIT = re.compile(r"\s+(?=(?:vi sao|tai sao|ly do)\b)")
 _CREDITS = re.compile(r"(\d{1,2})\s*(?:tin chi|tc)\b")
 
@@ -321,7 +608,11 @@ _SUBSTITUTE_STRONG = re.compile(r"\b(thay the|thay bang|thay mon|thay cho|doi sa
 
 
 def _classify(norm_clause: str) -> str | None:
+    if is_grade_question(norm_clause) and not _RULES_BY_INTENT[WHY_PLAN].search(norm_clause):
+        return GRADE
     for intent, pattern in _RULES:
+        if intent == PROGRAM_INFO and _PERSONAL_STATUS.search(norm_clause):
+            continue
         if pattern.search(norm_clause):
             # "không muốn học X" trong yêu cầu lập kế hoạch là ràng buộc (tránh X), không phải xin môn thay thế.
             if intent == SUBSTITUTE and not _SUBSTITUTE_STRONG.search(norm_clause) and _RULES_BY_INTENT[PLAN_REQUEST].search(norm_clause):
@@ -335,6 +626,10 @@ def _params(intent: str, norm: str, mentions: tuple[LinkedMention, ...]) -> dict
     credits = _CREDITS.search(norm)
     if credits and intent in (ACCELERATE, PLAN_REQUEST):
         out["target_credits"] = float(credits.group(1))
+    if intent == GRADE:
+        out.update(grade_params(norm, mentions))
+    if intent == GRAD_GAP and grad_gap_focus(norm):
+        out["focus"] = grad_gap_focus(norm)
     if intent == PLAN_REQUEST:
         if re.search(r"\b(hoc vuot|nhanh|som)\b", norm):
             out["goal"] = "accelerated"
@@ -363,28 +658,58 @@ class RuleBasedParser:
             mentions = self.linker.link(clause)
             if not mentions and _PRONOUN.search(norm) and context.last_codes:
                 mentions = tuple(LinkedMention("(ngữ cảnh)", c, (c,), "context") for c in context.last_codes)
+            if intent is None and mentions and _asks_overview(norm, (m.text for m in mentions)):
+                intent = COURSE_INFO             # "Kỹ thuật lập trình là gì"
+            asks_code = intent in (None, COURSE_INFO) and _asks_code(norm, mentions)
+            if intent is None and (asks_code and (mentions or not _leftover(_CODE_WORD.sub(" ", norm)))
+                                   or _only_gives_code(norm, mentions)):
+                intent = COURSE_INFO             # "mã môn triết học", "tôi chỉ hỏi cái mã" (môn của lượt trước)
             if intent is None:
                 if mentions:
                     carried = mentions               # mệnh đề chỉ nêu học phần: dùng cho mệnh đề sau
                 continue
-            if intent == FAILED_COURSES and (mentions and not _PRONOUN.search(norm) or _IMPACT_HINT.search(norm)):
+            named = [m for m in mentions if m.method != "partial"]        # tên gọi thiếu không đổi ý định câu hỏi
+            without_names = norm
+            for m in named:
+                without_names = without_names.replace(normalize(m.text), " ")
+            if intent == PROGRAM_INFO and named and not _PROGRAM_WORDS.search(without_names):
+                intent = COURSE_INFO             # "Toán rời rạc có bao nhiêu tín chỉ": hỏi một học phần, không phải CTĐT
+            if intent == FAILED_COURSES and (named and not _PRONOUN.search(norm) or _IMPACT_HINT.search(norm)):
                 intent = IMPACT                  # "rớt CSDL thì kẹt những môn nào", "nếu rớt QQQ1234 thì…": hỏi về một học phần
             if intent in NEEDS_COURSE and not mentions:
-                mentions = carried               # "Tiên quyết của X là gì? Có mấy tín chỉ?": vế sau nói tiếp về X
+                # "Tiên quyết của X là gì? Có mấy tín chỉ?": vế sau nói tiếp về X; không có thì xét lượt hỏi trước
+                if intent == GRADE and grade_params(norm, ())["kind"] != "course":
+                    pass                             # "GPA của tôi", "xem bảng điểm": không gắn với môn của lượt trước
+                else:
+                    mentions = carried or _from_history(intent, _CODE_WORD.sub("cai", norm) if asks_code else norm, context)
             if mentions:
                 carried = mentions
             fields: tuple[str, ...] = ()
             if intent == COURSE_INFO:
                 fields = tuple(f for f, p in _FIELD_RULES if p.search(norm))
-                if not fields or fields == ("name",):
+                if asks_code:
+                    fields = CODE_ONLY + tuple(f for f in fields if f not in CODE_ONLY)
+                elif not fields or fields == ("name",):
                     fields = INFO_FIELDS
             intents.append(ParsedIntent(intent, mentions, fields, _params(intent, norm, mentions), clause.strip()))
             if intent == FAILED_COURSES and _RULES_BY_INTENT[GRAD_GAP].search(norm):
                 intents.append(ParsedIntent(GRAD_GAP, (), (), {}, clause.strip()))   # "rớt môn nào và còn thiếu gì để tốt nghiệp"
         if not intents:
-            intents = [ParsedIntent(UNKNOWN, self.linker.link(question), clause=question.strip())]
+            mentions = self.linker.link(question)
+            if mentions and context.last_intent in NEEDS_COURSE and self._only_names_course(question, mentions):
+                # "Còn Mạng máy tính thì sao?", hoặc trả lời "Bạn hỏi môn nào?" bằng tên môn: hỏi lại ý của lượt trước
+                intents = [ParsedIntent(context.last_intent, mentions, context.last_fields, {}, question.strip())]
+            else:
+                intents = [ParsedIntent(UNKNOWN, mentions, clause=question.strip())]
         # "Kỳ sau học môn nào? Vì sao?": WHY_PLAN đứng sau PLAN_REQUEST thì giữ nguyên thứ tự hỏi.
         return ParsedQuestion(question, tuple(intents), self.name)
+
+    @staticmethod
+    def _only_names_course(question: str, mentions: tuple[LinkedMention, ...]) -> bool:
+        rest = normalize(question)
+        for mention in mentions:
+            rest = rest.replace(normalize(mention.text), " ", 1)
+        return set(rest.split()) <= _BARE_FOLLOW_UP
 
 
 LLMCall = Callable[[str], str]
@@ -414,23 +739,34 @@ class LLMParser:
         except (ValueError, KeyError, TypeError) as exc:
             raise ValueError("LLM_PARSE_INVALID_JSON") from exc
         norm_question = normalize(question)
+        context = context or QAContext()
         intents = []
         for item in items if isinstance(items, list) else []:
             intent = item.get("intent") if isinstance(item, dict) else None
             if intent not in INTENTS:
                 raise ValueError("LLM_PARSE_INVALID_INTENT")
+            if intent == GRADE and not is_grade_question(norm_question):
+                raise ValueError("LLM_PARSE_NOT_A_GRADE_QUESTION")      # điểm rèn luyện, xin sửa điểm…: không phải tra điểm
             mentions: list[LinkedMention] = []
             for phrase in item.get("course_mentions") or []:
                 if not isinstance(phrase, str) or normalize(phrase) not in norm_question:
                     raise ValueError("LLM_PARSE_MENTION_NOT_IN_QUESTION")   # chống bịa thực thể
-                mentions.extend(self.linker.link(phrase))
+                # LLM trả cụm tên gọi thiếu ("an toàn") không kèm chữ "môn": thử lại như "môn an toàn" (chỉ trong CTĐT)
+                mentions.extend(self.linker.link(phrase) or self.linker.link("môn " + phrase))
+            if not item.get("course_mentions"):          # LLM không thấy tên môn nào: xét học phần của lượt hỏi trước
+                if intent != GRADE or grade_params(norm_question, ())["kind"] == "course":
+                    mentions.extend(_from_history(intent, norm_question, context, trusted=True))
             fields = tuple(f for f in item.get("fields") or [] if f in INFO_FIELDS)
-            if intent == COURSE_INFO and not fields:
+            if intent == COURSE_INFO and (not fields or _asks_overview(norm_question, item.get("course_mentions") or [])):
                 fields = INFO_FIELDS
-            params = {}
+            if intent == COURSE_INFO and _asks_code(norm_question, tuple(mentions)):       # chỉ hỏi mã: không nhờ LLM chọn mục
+                fields = CODE_ONLY + tuple(f for f, p in _FIELD_RULES if f not in CODE_ONLY and p.search(norm_question))
+            params = grade_params(norm_question, mentions) if intent == GRADE else {}
             tc = (item.get("params") or {}).get("target_credits")
             if isinstance(tc, (int, float)) and 0 < tc <= 40:
                 params["target_credits"] = float(tc)
+            if intent == GRAD_GAP and grad_gap_focus(norm_question):
+                params["focus"] = grad_gap_focus(norm_question)      # góc hỏi lấy từ câu gốc, không nhờ LLM
             intents.append(ParsedIntent(intent, tuple(mentions), fields, params, question.strip()))
         if not intents:
             raise ValueError("LLM_PARSE_EMPTY")
@@ -446,7 +782,7 @@ class HybridParser:
 
     def parse(self, question: str, context: QAContext | None = None) -> ParsedQuestion:
         parsed = self.rules.parse(question, context)
-        weak = any(i.intent == UNKNOWN or (i.intent in NEEDS_COURSE and not i.mentions) for i in parsed.intents)
+        weak = any(i.intent == UNKNOWN or missing_course(i) for i in parsed.intents)
         if not weak or self.llm is None:
             return parsed
         try:

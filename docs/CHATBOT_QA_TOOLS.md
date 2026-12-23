@@ -62,6 +62,7 @@ Mỗi công cụ là hàm thuần (đồng bộ, không ghi dữ liệu), nhận
 | `SUBSTITUTE` | "Tôi không thích môn A, thay bằng môn nào?" | [substitute.py](../backend/app/qa/substitute.py) | `find_substitutes(engine, service, student, code, version)` |
 | `ACCELERATE` | "Tôi có thể học vượt những môn nào?" | [accelerate.py](../backend/app/qa/accelerate.py) | `find_acceleration(engine, service, student, version, target_credits=None)` |
 | `WHY_PLAN` | "Vì sao Agent đề xuất kế hoạch này / môn X?" | [why_plan.py](../backend/app/qa/why_plan.py) | `explain_plan(run_result, version, plan_id=None, course_code=None)` |
+| `PROGRAM_INFO` | "Có bao nhiêu môn toán?", "Học phần đại cương gồm những môn nào?", "Chương trình KHMT học gì?" | [program_info.py](../backend/app/qa/program_info.py) | `get_program_info(engine, service, student, clause, version, original=None)` |
 
 Câu hỏi lập kế hoạch kỳ sau (`PLAN_REQUEST`) và xác nhận kế hoạch dùng thẳng pipeline Agent có sẵn, xem mục 6; router chỉ chuyển tham số đã hiểu sang pipeline.
 
@@ -117,12 +118,36 @@ Câu hỏi lập kế hoạch kỳ sau (`PLAN_REQUEST`) và xác nhận kế ho�
 - Câu trả lời dùng chung bộ câu với trang Kế hoạch học tập: [plain_reasons.py](../backend/app/services/recommendation/plain_reasons.py), ví dụ "NEC326 – An toàn và bảo mật thông tin chưa được đề xuất cho học kỳ 7 vì bạn chưa đạt học phần tiên quyết SOT320 – Kỹ thuật lập trình, cần học lại cho đạt trước." Không in mã luật (`prerequisite`, `ENGINE_FILTERED`, …) hay điểm số nội bộ.
 - Trang Kế hoạch học tập: `EligibilityDecision` có thêm `reason_text` (câu lý do) và `blocking_courses`; `reason_code` là luật cụ thể (vd. `PREREQUISITE`, `OPEN_SEMESTER`) thay cho `ENGINE_FILTERED`. Mục "Vì sao một số học phần chưa được đề xuất?" hiển thị ở cả chế độ Agent. Lời giải thích kế hoạch (`grounded-explanation-vi-v2`) nói mức rủi ro và loại phương án bằng chữ, không in điểm 4 chữ số hay mã chiến lược.
 
+### 3.8 PROGRAM_INFO: hỏi về cấu trúc chương trình đào tạo
+
+Đọc khung CTĐT trong ontology (`hasCurriculumSection` → mục có `knowledgeBlock`, `hasRequiredCourse`, `hasElectiveCourse`,
+`electiveRequirement`; thông tin CTĐT `programName`, `trainingDuration`, `totalCredits`, …). Câu hỏi chỉ dùng để chọn bộ lọc:
+khối (đại cương = phần I, chuyên nghiệp = II, cơ sở ngành II.1, ngành/chuyên ngành II.2, tốt nghiệp II.3, thể chất/quốc phòng I.4,
+ngoại ngữ I.3, hoặc ghi thẳng "II.1"), bắt buộc/tự chọn, học kỳ N, cụm tên môn sau "môn/học phần" ("môn toán" → tên bắt đầu bằng
+"Toán"), và CTĐT được nêu tên (mặc định là CTĐT của sinh viên, lọc theo chuyên ngành). Không có bộ lọc thì trả tổng quan (số năm,
+số học phần, tổng/bắt buộc/tự chọn tín chỉ, bằng cấp, các khối). Có bộ lọc thì "Kết luận: … có N học phần …" rồi danh sách theo
+khối I → II, mỗi môn một dòng "mã – tên – N tín chỉ"; nhóm tự chọn ghi "chọn đủ N tín chỉ" (không cộng tín chỉ của mọi môn tự
+chọn; CTĐT nhiều chuyên ngành thì không cộng dồn nhóm của các chuyên ngành). Tín chỉ dùng cùng quy tắc với `COURSE_INFO`.
+
+**Học phần ngoài CTĐT.** Sinh viên được tìm hiểu mọi học phần của trường. Tìm theo tên mà CTĐT của sinh viên không có môn nào
+→ liệt kê các môn cùng tên trong danh mục (trùng tên đứng đầu), mỗi môn ghi CTĐT có môn đó (`course_homes`: triple CTĐT → mục →
+học phần), kèm gợi ý hỏi "X học gì?". "Học …" sau từ ghép ("khoa học", "tin học"…) không tính là khớp ("học máy" ≠ "Khoa học máy
+tính"). `COURSE_INFO` của môn ngoài CTĐT vẫn trả lời đủ, tiêu đề ghi "(ngoài CTĐT … của bạn; thuộc CTĐT …)" thay vì "theo CTĐT".
+
+### 3.9 GRAD_GAP theo góc hỏi: trễ tiến độ, cần học gấp
+
+`params["focus"]` (chỉ đổi cách trình bày): `progress` ("có bị trễ tiến độ không", "đúng tiến độ không") → "Kết luận: có/không"
+theo môn đã rớt chưa học lại và môn bắt buộc của các kỳ trước chưa học (`ProgressRiskAnalyzer`, `overdue_courses`);
+`priority` ("cần học gấp", "nên ưu tiên") → môn rớt đang chặn môn sau (chặn nhiều trước), môn rớt khác, môn trễ.
+"Tiến độ tốt nghiệp" vẫn là câu hỏi còn thiếu gì. Danh sách môn còn thiếu xếp theo khối I → II → III (`block_order`).
+
 ## 3A. Lớp hiểu câu hỏi
 
 File [understanding.py](../backend/app/qa/understanding.py) (hiểu) và [router.py](../backend/app/qa/router.py) (điều phối). Lớp này chỉ hiểu câu hỏi, không trả lời nội dung học vụ.
 
 | Thành phần | Vai trò |
 |---|---|
+| Tên gọi thiếu | "môn an toàn": khi không khớp được gì, cụm sau "môn/học phần" được dò trong tên **mọi học phần của danh mục**; môn thuộc CTĐT của sinh viên đứng trước, môn khác ghi "(ngoài CTĐT của bạn)" (nhiều hơn 3 môn thì chia hai nhóm Trong/Ngoài CTĐT). Một từ: phải là chữ đầu tên; sau cụm phải là từ hỏi/từ nối hoặc hết câu; "kinh tế học gì" coi "học" là động từ nên hỏi cả "Kinh tế chính trị…" lẫn "Nhập môn Kinh tế học". Nhiều môn → hỏi "Bạn muốn hỏi A hay B?"; một môn → hỏi xác nhận. Không bao giờ tự chọn |
 | `normalize(text)` | chữ thường, bỏ dấu (đ→d), bỏ dấu câu; mọi so khớp đều trên văn bản này nên gõ không dấu vẫn hiểu |
 | `EntityLinker(course_data, scope, aliases=None)` | cụm từ → mã học phần, theo thứ tự: (1) mã (`INS326`, cả mã chỉ gồm số); (2) tên đầy đủ, hoặc tên bỏ phần ngoặc ("Thị giác máy tính" cho "... (LT+TH)"; tên đầy đủ của môn khác thắng); (3) tên gọi tắt trong [knowledge/aliases/course_aliases.json](../knowledge/aliases/course_aliases.json) (cố vấn duyệt; trỏ tới **tên** học phần, `case_sensitive` cho viết tắt trùng từ thường như "AI"/"ai") và viết tắt chữ cái đầu sinh từ tên trong ontology (`initials`: CSDL, MMT…; bỏ viết tắt có nguyên âm trùng một từ trong tên môn); (4) chỉ khi chưa tìm thấy gì: so khớp gần đúng (`_fuzzy`) — chỉ chấp nhận đúng **một từ** sai, các từ khác khớp đúng vị trí; điểm ≥ 0,90 thì nhận, 0,80–0,90 thì `code=None` + 1 ứng viên (`uncertain`, router hỏi lại `course_uncertain`). Không phân biệt dấu, tên dài thắng tên ngắn. Trùng nhiều mã thì ưu tiên học phần thuộc CTĐT của sinh viên; vẫn mơ hồ thì `code=None` và `candidates` để hỏi lại. Tên khớp nhiều môn ("Giáo dục thể chất") thì thử tên đầy đủ gần đúng của riêng các môn đó |
 | `RuleBasedParser` | tách câu thành mệnh đề (theo `? . ! ;` và tại "vì sao/tại sao/lý do"), mỗi mệnh đề gán một ý định theo luật từ khóa có thứ tự ưu tiên, trích `fields` (COURSE_INFO), `params` (`target_credits`, `goal`, `avoided_courses`/`preferred_courses`) |
@@ -141,6 +166,7 @@ File [understanding.py](../backend/app/qa/understanding.py) (hiểu) và [router
 | `ACCELERATE` | học vượt/học trước/học sớm/ra trường sớm | `find_acceleration` |
 | `IMPACT` | rớt/trượt/không đạt/học lại | `find_impacted_courses` |
 | `GRAD_GAP` | tốt nghiệp, còn thiếu, chưa học | `find_graduation_gap` |
+| `PROGRAM_INFO` | chương trình/CTĐT/ngành + học gì/gồm/bao nhiêu; bao nhiêu/mấy môn; các môn đại cương/tự chọn/…; khối …; học kỳ N có những môn nào; có môn X không. Không nhận khi hỏi tình trạng của mình ("tôi chưa/đã/còn…") hay hỏi một môn cụ thể | `get_program_info` |
 | `PLAN_REQUEST` | kế hoạch, kỳ sau/kỳ tới, nên học, gợi ý | không chạy: trả `route_to_pipeline` + `planning_hints` cho Agent pipeline |
 | `COURSE_INFO` | tín chỉ, tiên quyết, song hành, mô tả, chuẩn đầu ra, thông tin | `get_course_info` |
 
@@ -154,7 +180,7 @@ File [understanding.py](../backend/app/qa/understanding.py) (hiểu) và [router
 | `verify_text(text, facts, known_codes)` | mọi mã học phần (`INS326`; mã chỉ gồm số khi là mã có thật) và mọi "N tín chỉ" trong câu trả lời phải khớp một `Fact` có bằng chứng. Có vi phạm → **cả câu** thay bằng câu từ chối chuẩn (`refused=True`, `verified=False`) |
 | Lỗi tool | `error_code` đổi thành câu tiếng Việt rõ ràng (vd. `WHY_PLAN_COURSE_NOT_IN_PLAN` → "Học phần bạn hỏi không có trong kế hoạch đề xuất…", `WHY_PLAN_STALE_ONTOLOGY_VERSION` → yêu cầu lập lại kế hoạch); mã chưa có câu riêng → câu từ chối chuẩn |
 | `POST /api/qa/ask` ([qa_routes.py](../backend/app/routes/qa_routes.py)) | `{question}` (sinh viên) hoặc `{question, student_id}` (cố vấn, trong phạm vi lớp phụ trách). Câu ≤ 500 ký tự. Trả `answer`, `parts`, `facts`, `evidence`, `verified`, `refused`, `ontology_version`, `run_id`, `latency_ms`. Câu lập kế hoạch (`route_to_pipeline`) chạy luôn `AgentPipeline` (mục tiêu lấy từ câu hỏi hoặc hồ sơ), lưu run vào `AgentRunStore`, nên "Vì sao?" ngay sau đó giải thích đúng run này. Ngữ cảnh hội thoại (`QAContext`) giữ trong session theo sinh viên; `POST /api/qa/reset` xóa. Mỗi lượt ghi `artifacts/qa_logs/qa_turns.jsonl` với mã sinh viên đã băm |
-| Khung chat ([_qa_chat.html](../backend/app/templates/student/_qa_chat.html), [qa-chat.js](../backend/app/static/js/qa-chat.js), [qa-chat.css](../backend/app/static/css/qa-chat.css)) | nút nổi trên mọi trang sinh viên; nhãn "Đã kiểm chứng" / "Từ chối / ngoài phạm vi"; nút **Xem bằng chứng** hiện dữ kiện → mã bằng chứng, triple, truy vấn, quy tắc và phiên bản ontology. Mọi chuỗi đều được escape |
+| Khung chat ([_qa_chat.html](../backend/app/templates/student/_qa_chat.html), [qa-chat.js](../backend/app/static/js/qa-chat.js), [qa-chat.css](../backend/app/static/css/qa-chat.css)) | nút nổi (logo trợ lý) trên trang sinh viên và cố vấn; câu trả lời hiển thị kèm giờ gửi. Bằng chứng vẫn được API trả về và ghi nhật ký nhưng không hiện trên giao diện. Mọi chuỗi đều được escape trước khi định dạng (danh sách lồng 3 cấp, mã học phần, "Kết luận:/Lưu ý:/Gợi ý:") |
 
 Đo trên dữ liệu thật (SV001): thông tin môn ~60 ms, ảnh hưởng khi rớt ~550 ms, lập kế hoạch qua Agent ~450 ms (sau khi engine đã nạp).
 
@@ -166,6 +192,7 @@ Cùng endpoint `/api/qa/ask`, cùng bộ soạn và bộ kiểm tra; khác ở c
 |---|---|
 | `StudentLinker(scope_students, roster_ids)` ([students.py](../backend/app/qa/students.py)) | tìm sinh viên trong câu hỏi: mã (`SV001`, `sv 1`, `mssv 68130001`, số trong danh sách "SV001, 002 và 4"), họ tên (có hoặc không dấu), tên gọi sau "em/bạn/sinh viên" ("em Bình"), lớp ("lớp 65.CNTT-1"), "cả lớp". **Chỉ tìm trong lớp cố vấn được phân công** (`advisor_scope.filter_students`): tên sinh viên lớp khác không bao giờ được so khớp. Mã ngoài phạm vi, mã không tồn tại, và "em <Tên viết hoa>" không khớp ai đều trả cùng một câu từ chối (không cho biết sinh viên có tồn tại hay không). Tên gọi trùng nhiều em → hỏi lại kèm mã; cố vấn nhiều lớp mà hỏi "cả lớp" → hỏi lớp nào. `masked_question` thay phần nêu sinh viên bằng "sinh viên": chỉ bản này được đưa cho bộ hiểu câu hỏi, cho LLM (nếu bật) và vào nhật ký |
 | `FAILED_COURSES` ([failed_courses.py](../backend/app/qa/failed_courses.py)) | ý định mới: "rớt những môn nào", "đang nợ môn gì", "các môn đã rớt". Nêu một học phần cụ thể hoặc có "nếu/thì/ảnh hưởng" thì vẫn là `IMPACT`. `find_failed_courses` trả môn **đang nợ** (`failed_courses`, kèm điểm từng lần chưa đạt và học phần bị chặn trực tiếp qua `find_impacted_courses`) và môn **đã học lại đạt**; bằng chứng là băm các lần học trong hồ sơ. Sinh viên cũng hỏi được ("Em đã rớt những môn nào?") |
+| `GRADE` ([course_grades.py](../backend/app/qa/course_grades.py)) | "môn SOT332 tôi bao nhiêu điểm", "GPA của tôi", "xem bảng điểm"; cố vấn: "điểm môn SOT332 của SV009 / của SV001, SV002 / của cả lớp". `find_grades` đọc điểm, trạng thái, các lần học trong hồ sơ (không tự tính); điểm không được nhập trả "miễn / không ghi điểm", không trả 0. Sinh viên nêu sinh viên khác thì từ chối (`QA_OTHER_STUDENT_GRADES`). Điểm rèn luyện, xin sửa điểm, "mấy điểm thì qua" không thuộc ý định này |
 | Router | `parse(student, question)` và `run(student, parsed, …, detail=True)` tách nhau: câu về nhiều sinh viên chỉ được hiểu (và gọi LLM) **một lần**, rồi chạy tool cho từng em. `student=None`: ý định cần sinh viên trả `needs_clarification` (`student_missing`); hỏi thông tin học phần thì vẫn trả lời |
 | `compose_sections` | một em: tiêu đề "Sinh viên 004 – … (lớp …)" + câu trả lời đầy đủ, gọi là "sinh viên" thay vì "bạn". Nhiều em: môn nợ, tiến độ tốt nghiệp, kế hoạch thành **một dòng mỗi em** (môn nợ chỉ liệt kê em có nợ, kèm "N/M sinh viên"); ý định khác trả đầy đủ dưới tên từng em. Mã sinh viên được ghi thành `Fact(kind="student")` để bộ kiểm tra không nhầm với mã học phần |
 | Endpoint | không nêu sinh viên thì dùng `student_id` trong body, nếu không thì **sinh viên đang hỏi** của câu trước (chỉ nhớ khi câu trước nói về đúng một em; nhóm/lớp phải nêu lại). Giới hạn mỗi câu: lập kế hoạch 30 em (~0,5 s/em), môn nợ/tiến độ 100 em, ý định trả đầy đủ 10 em; vượt thì hỏi lại. Lập kế hoạch nhiều em: chạy `AgentPipeline` cho từng em, lưu từng run (hỏi tiếp "Vì sao…" với từng em); kế hoạch chỉ là đề xuất, chốt vẫn theo luồng xác nhận từng em. `data.students` cho khung chat hiện "Đang hỏi về: …". Nhật ký: câu hỏi đã che tên/mã, mã sinh viên băm |

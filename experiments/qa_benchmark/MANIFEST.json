@@ -8,18 +8,21 @@
     "HTTTQL_2021",
     "KHMT_2026"
   ],
-  "count": 346,
+  "count": 491,
   "by_intent": {
-    "COURSE_INFO": 92,
+    "COURSE_INFO": 129,
     "IMPACT": 36,
-    "GRAD_GAP": 37,
+    "GRAD_GAP": 61,
     "SUBSTITUTE": 31,
-    "ACCELERATE": 28,
-    "WHY_PLAN": 28,
+    "ACCELERATE": 32,
+    "WHY_PLAN": 37,
     "PLAN_REQUEST": 36,
     "OUT_OF_SCOPE": 30,
-    "FAILED_COURSES": 28
+    "FAILED_COURSES": 32,
+    "PROGRAM_INFO": 44,
+    "POLITENESS": 2,
+    "GRADE": 21
   },
-  "questions_sha256": "b0955c7c5866ae695ec713c485d97b0d5d1861dc6aec7aa87e389e180be441eb",
-  "students_sha256": "75153dddf9f3faba7906f49a8e42898f2931a13ed74094078d04efb886110f28"
+  "questions_sha256": "1cc4fa129cfeaeebe516d648113f0a798a2a63931a6595e1456b8d53da0c2f53",
+  "students_sha256": "24dfff78cdf3096108673bfbc5b1734694842c160eba50ed64ab4ddbaeb59c9b"
 }

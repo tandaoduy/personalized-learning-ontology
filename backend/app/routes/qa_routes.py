@@ -16,6 +16,7 @@ import json
 from datetime import datetime, timezone
 from hashlib import sha256
 from pathlib import Path
+from random import randrange
 from time import perf_counter
 from uuid import uuid4
 
@@ -25,6 +26,7 @@ from pydantic import ValidationError
 from backend.app.config import Config
 from backend.app.qa import QAContext, QAToolRouter, explain_plan
 from backend.app.qa.answer import BRIEF as BRIEF_COMPOSERS, Section, compose, compose_sections, compose_student_problem
+from backend.app.qa import politeness
 from backend.app.qa.students import StudentLinker, StudentRef
 from backend.app.qa.llm_gemini import build_llm_call
 from backend.app.qa.router import QAOutcome, QAResponse
@@ -64,12 +66,14 @@ def _student_id(payload: dict) -> str | None:
 
 def _context(student_id: str) -> QAContext:
     raw = (session.get("qa_context") or {}).get(student_id) or {}
-    return QAContext(last_codes=tuple(raw.get("last_codes") or ()), last_run_id=raw.get("last_run_id"))
+    return QAContext(last_codes=tuple(raw.get("last_codes") or ()), last_run_id=raw.get("last_run_id"),
+                     last_intent=raw.get("last_intent"), last_fields=tuple(raw.get("last_fields") or ()))
 
 
 def _save_context(student_id: str, context: QAContext) -> None:
     store = dict(session.get("qa_context") or {})
-    store[student_id] = {"last_codes": list(context.last_codes), "last_run_id": context.last_run_id}
+    store[student_id] = {"last_codes": list(context.last_codes), "last_run_id": context.last_run_id,
+                         "last_intent": context.last_intent, "last_fields": list(context.last_fields)}
     session["qa_context"] = store
 
 
@@ -207,6 +211,43 @@ def ask():
         return jsonify(success=False, error="QA_QUESTION_EMPTY"), 400
     if len(question) > MAX_QUESTION_LENGTH:
         return jsonify(success=False, error="QA_QUESTION_TOO_LONG"), 400
+    manners = politeness.check(question)
+    if not manners.rude:
+        return _ask(question, payload)
+    # Có từ khiếm nhã: nhắc nhẹ; trong câu vẫn có câu hỏi thì vẫn trả lời. Từ khiếm nhã không vào nhật ký, không gửi LLM.
+    if not manners.has_question:
+        return _remind_only()
+    result = _ask(manners.clean, payload)
+    if isinstance(result, tuple):                # lỗi (403, 404, 503…): giữ nguyên
+        return result
+    body = result.get_json()
+    data = body["data"]
+    unsupported = all(part["status"] == "unsupported" for part in data["parts"])
+    data["answer"] = _reminder(politeness.REMINDERS_ONLY) if unsupported else f"{_reminder(politeness.REMINDERS)}\n\n{data['answer']}"
+    data["reminder"] = True
+    return jsonify(body)
+
+
+def _reminder(templates: tuple[str, ...]) -> str:
+    turn = session.get("qa_reminders")
+    if turn is None:
+        turn = randrange(len(templates))         # mỗi phiên bắt đầu ở một mẫu khác nhau
+    session["qa_reminders"] = turn + 1
+    return politeness.pick(templates, turn)
+
+
+def _remind_only():
+    if session.get("role") not in ("student", "advisor"):
+        return jsonify(success=False, error="QA_STUDENT_REQUIRED"), 403
+    service, text = current_app.ontology_evidence_service, _reminder(politeness.REMINDERS_ONLY)
+    data = {"question": "", "answer": text, "verified": True, "refused": False, "violations": [], "parser": "rules",
+            "parts": [{"intent": "POLITENESS", "status": "reminder", "text": text}], "facts": [], "evidence": [],
+            "latency_ms": 0, "ontology_version": service.ontology_version if service else None, "run_id": None, "reminder": True}
+    _log_turn(str(session.get("username")), "(chỉ có từ ngữ khiếm nhã)", data)
+    return jsonify(success=True, data=data)
+
+
+def _ask(question: str, payload: dict):
     if session.get("role") == "advisor":
         if current_app.recommendation_engine is None or current_app.ontology_evidence_service is None:
             return jsonify(success=False, error="QA_UNAVAILABLE"), 503

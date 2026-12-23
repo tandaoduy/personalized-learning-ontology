@@ -18,6 +18,7 @@ from backend.app.schemas import OntologyFactEvidence, RDFTriple
 from backend.app.services.recommendation.plain_reasons import RULE_LABELS, exclusion_clause
 
 from .accelerate import AccelerationResult
+from .course_grades import CourseGrade, GradeReport
 from .course_info import CourseInfo
 from .course_status import CourseStatus
 from .failed_courses import FailedCoursesResult
@@ -25,16 +26,18 @@ from .graduation_gap import GraduationGap
 from .impact import ImpactResult
 from .router import QAOutcome, QAResponse
 from .substitute import SubstituteResult
-from .understanding import (ACCELERATE, COURSE_INFO, FAILED_COURSES, GRAD_GAP, IMPACT, INFO_FIELDS, NEEDS_STUDENT, PLAN_REQUEST,
+from .understanding import (ACCELERATE, COURSE_INFO, FAILED_COURSES, GRAD_GAP, GRADE, IMPACT, INFO_FIELDS, NEEDS_STUDENT, PLAN_REQUEST,
                             SUBSTITUTE, WHY_PLAN)
+from .program_info import ProgramInfo
 from .why_plan import PlanExplanation
 
 COMPOSER_VERSION = "qa-composer-v1"
 REFUSAL_TEXT = ("Xin lỗi, mình không thể đưa ra câu trả lời có căn cứ cho câu hỏi này. "
                 "Bạn có thể hỏi lại cụ thể hơn hoặc liên hệ cố vấn học tập.")
 SCOPE_TEXT = ("Câu hỏi này nằm ngoài phạm vi mình hỗ trợ, nên mình không trả lời để tránh đưa thông tin không có căn cứ. "
-              "Mình có thể giúp: thông tin học phần (tín chỉ, tiên quyết, song hành, mô tả, chuẩn đầu ra), rớt môn thì ảnh hưởng gì, "
-              "còn thiếu gì để tốt nghiệp, thay môn tự chọn, học vượt, gợi ý kế hoạch học kỳ sau và lý do đề xuất.")
+              "Mình có thể giúp: thông tin học phần (tín chỉ, tiên quyết, song hành, mô tả, chuẩn đầu ra), điểm học phần và GPA, rớt môn thì ảnh hưởng gì, "
+              "chương trình đào tạo (gồm môn gì, bao nhiêu môn/tín chỉ, khối đại cương, cơ sở ngành, môn tự chọn…), "
+              "còn thiếu gì để tốt nghiệp, có trễ tiến độ không, thay môn tự chọn, học vượt, gợi ý kế hoạch học kỳ sau và lý do đề xuất.")
 ERROR_TEXT = {
     "STUDENT_PROGRAM_FRAMEWORK_MISSING": "Hệ thống chưa có khung chương trình đào tạo cho lớp/ngành của bạn, nên chưa trả lời được câu hỏi này.",
     "PROGRESS_UNAVAILABLE": "Chưa đọc được tiến độ học tập của bạn, nên chưa trả lời được câu hỏi này.",
@@ -219,7 +222,15 @@ class _Writer:
 def _course_info(w: _Writer, info: CourseInfo, fields: tuple[str, ...]) -> str:
     name_triples = [t for t in info.evidence["name"].triples if t.predicate.endswith(("#courseName", "#courseCode"))]
     head = w.course(info.code, w.triples(name_triples, f"Tên học phần {info.code}") or w.catalog(info.code), info.name)
-    lines = [f"Học phần {head}" + (f" (theo CTĐT {info.program_id})" if info.program_id else "") + ":"]
+    if tuple(fields) == ("name",):                       # chỉ hỏi mã
+        return f"Mã học phần: {head}."
+    if info.in_program is False:
+        # Học phần ngoài CTĐT của sinh viên: vẫn trả lời, ghi rõ ngoài CTĐT và CTĐT nào có học phần này
+        ev = w.triples(info.home_triples, f"Các CTĐT có học phần {info.code}") or w.catalog(info.code)
+        where = (f"; {_homes_text(w, info.homes, ev)}" if info.homes else "; không thuộc CTĐT nào trong hệ thống")
+        lines = [f"Học phần {head} (ngoài CTĐT {info.program_id} của {w.who}{where}):"]
+    else:
+        lines = [f"Học phần {head}" + (f" (theo CTĐT {info.program_id})" if info.program_id else "") + ":"]
     for f in [f for f in INFO_FIELDS if f in (fields or INFO_FIELDS) and f != "name"]:
         if f == "credits":
             if info.credits is None:
@@ -258,16 +269,16 @@ def _impact(w: _Writer, r: ImpactResult) -> str:
     if not r.failed_in_program:
         return f"Học phần {failed} không thuộc chương trình đào tạo {r.program_id} của {w.who}."
     if not r.direct and not r.indirect:
-        return f"Nếu rớt {failed}, theo CTĐT {r.program_id} không có học phần nào khác của {w.who} bị chặn."
+        return f"Theo CTĐT {r.program_id}, rớt {failed} không ảnh hưởng tới việc học các học phần khác của {w.who}."
     lines = [f"Nếu rớt {failed}, theo CTĐT {r.program_id}, các học phần sau sẽ chưa học được cho đến khi {w.who} đạt lại môn này:"]
     if r.direct:
-        lines.append(f"- Bị chặn trực tiếp ({len(r.direct)}):")
+        lines.append(f"- Ảnh hưởng trực tiếp ({len(r.direct)}):")
         for c in r.direct:
             eids = w.triples(c.triples, f"Quan hệ {r.failed_course} → {c.code}")
             kind = "tiên quyết" if c.relation == "prerequisite" else "song hành"
             lines.append(f"  - {w.course(c.code, eids, c.name)} ({r.failed_course} là học phần {kind})")
     if r.indirect:
-        lines.append(f"- Bị chặn gián tiếp ({len(r.indirect)}):")
+        lines.append(f"- Ảnh hưởng gián tiếp ({len(r.indirect)}):")
         for c in r.indirect:
             eids = w.triples(c.triples, f"Chuỗi tiên quyết {' → '.join(c.path)}")
             via = " → ".join(w.course(p, eids).split(" – ")[0] for p in c.path)
@@ -277,7 +288,183 @@ def _impact(w: _Writer, r: ImpactResult) -> str:
     return "\n".join(lines)
 
 
+def _behind_rows(w: _Writer, g: GraduationGap, ev: tuple[str, ...], debts) -> list[str]:
+    """Dòng "mã – tên – N tín chỉ" của môn đã rớt (kèm số học phần khác cần môn này làm điều kiện)."""
+    rows = []
+    for d in debts:
+        blocked = len(g.blocking.get(d.code, ()))
+        rows.append(f"{w.course(d.code, ev, d.name)} – {w.credits(d.credits, ev)}"
+                    + (f" ({blocked} học phần khác cần môn này làm điều kiện)" if blocked else ""))
+    return rows
+
+
+def _overdue_rows(w: _Writer, g: GraduationGap, ev: tuple[str, ...]) -> list[str]:
+    return [f"{w.course(c.code, ev, c.name)} – {w.credits(c.credits, ev)} (khung CTĐT xếp học kỳ {c.semester})" for c in g.overdue]
+
+
+def _sublist(lines: list[str], title: str, rows: list[str]) -> None:
+    if rows:
+        lines.append(f"- {title} ({len(rows)}):")
+        lines.extend(f"  - {row}" for row in rows)
+
+
+def _progress(w: _Writer, g: GraduationGap) -> str:
+    """"Tôi có bị trễ tiến độ không?": kết luận có/không theo khung CTĐT — trễ = còn môn đã rớt chưa học lại đạt, hoặc
+    môn bắt buộc của các học kỳ trước chưa học (ProgressRiskAnalyzer). Không tự đặt ngưỡng nào khác."""
+    ev = w.onto(g.evidence, f"Khung CTĐT {g.program_id} và hồ sơ học tập")
+    acc = w.record("credits_accumulated", "Tín chỉ tích lũy trong hồ sơ sinh viên", f"{_num(g.credits_accumulated)}")
+    lines = []
+    if g.debts or g.overdue:
+        parts = ([f"{len(g.debts)} học phần đã rớt chưa học lại"] if g.debts else []) + \
+                ([f"{len(g.overdue)} học phần bắt buộc của các học kỳ trước chưa học"] if g.overdue else [])
+        lines.append(f"Kết luận: có, {w.who} đang chậm tiến độ so với khung CTĐT {g.program_id}: còn " + " và ".join(parts) + ".")
+        _sublist(lines, "Học phần đã rớt cần học lại", _behind_rows(w, g, ev, g.debts))
+        _sublist(lines, "Học phần bắt buộc của các học kỳ trước chưa học", _overdue_rows(w, g, ev))
+    else:
+        lines.append(f"Kết luận: không, {w.who} đang đúng tiến độ: không nợ môn nào và đã học các học phần bắt buộc "
+                     f"của những học kỳ trước theo khung CTĐT {g.program_id}.")
+    if g.program_total_credits is not None and g.credits_remaining is not None:
+        rem = w.rule("CREDITS_REMAINING", "còn lại = tổng tín chỉ CTĐT − tín chỉ tích lũy")
+        lines.append(f"Hiện {w.who} đã tích lũy {w.credits(g.credits_accumulated, acc)} trên tổng {w.credits(g.program_total_credits, ev)}, "
+                     f"còn {w.credits(g.credits_remaining, ev + acc + rem)} để tốt nghiệp.")
+    if g.debts or g.overdue:
+        lines.append("Gợi ý: nên ưu tiên học lại các môn đã rớt (nhất là môn mà các học phần khác cần làm điều kiện) và học bù các môn còn trễ. "
+                     "Hãy hỏi \u201cKỳ sau nên học những môn nào?\u201d để mình lập kế hoạch đã kiểm tra đủ điều kiện đăng ký.")
+    return "\n".join(lines)
+
+
+def _priority(w: _Writer, g: GraduationGap) -> str:
+    """"Cần học gấp/ưu tiên môn nào?": thứ tự ưu tiên lấy từ dữ kiện tiến độ — môn rớt đang chặn môn khác (chặn nhiều
+    trước), môn rớt khác, rồi môn bắt buộc của kỳ trước chưa học (kỳ sớm trước)."""
+    ev = w.onto(g.evidence, f"Khung CTĐT {g.program_id} và hồ sơ học tập")
+    blocking = sorted((d for d in g.debts if g.blocking.get(d.code)), key=lambda d: (-len(g.blocking[d.code]), d.code))
+    other = [d for d in g.debts if not g.blocking.get(d.code)]
+    total = len(g.debts) + len(g.overdue)
+    if not total:
+        return (f"Kết luận: hiện {w.who} không nợ môn và không trễ học phần bắt buộc nào, nên không có môn nào cần học gấp; "
+                f"{w.who} cứ học theo kế hoạch đúng tiến độ.\n"
+                "Gợi ý: hỏi \u201cKỳ sau nên học những môn nào?\u201d để mình lập kế hoạch cho học kỳ tới.")
+    lines = [f"Kết luận: {w.who} nên ưu tiên {total} học phần sau, theo thứ tự:"]
+    _sublist(lines, "Học lại môn đã rớt mà học phần khác cần làm điều kiện", _behind_rows(w, g, ev, blocking))
+    _sublist(lines, "Học lại môn đã rớt khác", _behind_rows(w, g, ev, other))
+    _sublist(lines, "Học bù môn bắt buộc của các học kỳ trước", _overdue_rows(w, g, ev))
+    lines.append("Gợi ý: không phải môn nào cũng mở lớp ở học kỳ tới. Hãy hỏi \u201cKỳ sau nên học những môn nào?\u201d "
+                 "để mình lập kế hoạch đã kiểm tra môn mở lớp, tiên quyết và giới hạn tín chỉ.")
+    return "\n".join(lines)
+
+
+def _homes_text(w: _Writer, homes, ev: tuple[str, ...]) -> str:
+    """"thuộc CTĐT KHMT_2026 (tự chọn), CNTT_2023 – CN Hệ thống thông tin (bắt buộc)"."""
+    parts = [f"{h.program_id}" + (f" – CN {w.text(h.specialization_name, ev)}" if h.specialization_name else "")
+             + f" ({KIND_VI.get(h.kind, h.kind)})" for h in homes]
+    return "thuộc CTĐT " + ", ".join(parts)
+
+
+KIND_VI = {"required": "bắt buộc", "elective": "tự chọn"}
+PROGRAM_LIST_MAX = 60
+
+
+def _program_info(w: _Writer, p: ProgramInfo) -> str:
+    """Câu hỏi về cấu trúc CTĐT: kết luận (số môn, tổng tín chỉ) rồi danh sách theo khối kiến thức I → II, mỗi môn một
+    dòng "mã – tên – N tín chỉ"; không có bộ lọc thì tổng quan CTĐT. Mọi dữ kiện từ khung CTĐT trong ontology."""
+    ev = w.triples(p.triples, "Khung chương trình đào tạo trong ontology")
+    if p.programs and (p.choose_program or not p.program_id):
+        names = "\n".join(f"- {w.text(s.name, ev)} ({s.program_id})" for s in p.programs)
+        lead = ("Bạn muốn hỏi chương trình đào tạo nào? " if p.choose_program else "") + \
+            f"Hệ thống hiện có {len(p.programs)} chương trình đào tạo:"
+        short = re.sub(r"\s*\(.*?\)", "", p.programs[-1].name).strip()
+        return f"{lead}\n{names}\nHãy hỏi, ví dụ: \u201cChương trình {w.text(short, ev)} học những môn gì?\u201d"
+    whose = f"CTĐT của {w.who} ({p.program_id})" if p.own else f"CTĐT {w.text(p.program_name, ev)} ({p.program_id})"
+    m = p.meta
+    if not p.filtered:
+        lines = [f"{whose}"
+                 + (f": đào tạo {m['trainingDuration']} năm" if m.get("trainingDuration") else ": ")
+                 + f", gồm {len(p.courses)} học phần" + ("" if p.own or not p.specializations else " (tính mọi chuyên ngành)")
+                 + (f", tổng {w.credits(float(m['totalCredits']), ev)}" if m.get("totalCredits") else "")
+                 + (f" (bắt buộc {w.credits(float(m['requiredCredits']), ev)}, tự chọn {w.credits(float(m['electiveCredits']), ev)})"
+                    if m.get("requiredCredits") and m.get("electiveCredits") else "")
+                 + (f", cấp bằng {w.text(m['degreeName'], ev)}" if m.get("degreeName") else "") + "."]
+        if p.own and p.specialization:
+            lines.append(f"Chuyên ngành của {w.who}: {w.text(p.specialization, ev)}.")
+        elif p.specializations:
+            lines.append("Các chuyên ngành: " + ", ".join(w.text(x, ev) for x in p.specializations) + ".")
+        lines.append("Các khối kiến thức:")
+        by_section: dict[str, list] = {}
+        for c in p.courses:
+            by_section.setdefault(c.section_label, []).append(c)
+        for label, items in by_section.items():
+            req = [c for c in items if c.kind == "required"]
+            ele = [c for c in items if c.kind == "elective"]
+            parts = ([f"{len(req)} học phần bắt buộc"] if req else []) + ([f"{len(ele)} học phần tự chọn"] if ele else [])
+            lines.append(f"- {w.text(label, ev)}: " + ", ".join(parts))
+        lines.append("Gợi ý: hỏi \u201cKhối cơ sở ngành có những môn nào?\u201d, \u201cCó bao nhiêu môn tự chọn?\u201d hoặc "
+                     "\u201cHọc kỳ 3 có những môn nào?\u201d để xem danh sách từng môn.")
+        return "\n".join(lines)
+
+    f = p.filters
+    desc = []
+    if f.get("kind"):
+        desc.append(KIND_VI[f["kind"]])
+    if f.get("block_labels"):
+        desc.append("thuộc " + " và ".join(f["block_labels"]))
+    if f.get("keyword"):
+        desc.append(f"có tên \u201c{p.keyword_display}\u201d" if p.keyword_display else "có tên như bạn hỏi")
+    if f.get("semester"):
+        desc.append(f"xếp ở học kỳ {f['semester']}")
+    what = "học phần" + (" " + ", ".join(desc) if desc else "")
+    if not p.courses:
+        if not p.outside:
+            return f"Kết luận: {whose} không có {what}."
+        # Sinh viên vẫn tìm hiểu được học phần ngoài CTĐT: nêu các môn đó trong danh mục và CTĐT nào có chúng.
+        lines = [f"Kết luận: {whose} không có {what}. Trong danh mục học phần của trường có {len(p.outside)} học phần "
+                 f"như vậy (không thuộc CTĐT này, nhưng {w.who} vẫn có thể tìm hiểu):"]
+        for c, homes in p.outside:
+            credits = f" – {w.credits(c.credits, ev)}" if c.credits is not None else ""
+            lines.append(f"- {w.course(c.code, ev, c.name)}{credits}" + (f" ({_homes_text(w, homes, ev)})" if homes else ""))
+        lines.append(f"Gợi ý: hỏi \u201c{p.outside[0][0].name} học gì?\u201d để xem mô tả, tín chỉ và học phần tiên quyết.")
+        return "\n".join(lines)
+    required = [c for c in p.courses if c.kind == "required"]
+    req_credits = sum(c.credits or 0 for c in required)
+    groups = [p.electives[g] for g in sorted({c.group for c in p.courses if c.kind == "elective" and c.group in p.electives})]
+    head = f"Kết luận: {whose} có {len(p.courses)} {what}"
+    if not groups:
+        head += f", tổng {w.credits(req_credits, ev)}."
+    elif len({g.specialization_name for g in groups if g.specialization_name}) > 1:
+        # CTĐT của ngành khác có nhiều chuyên ngành: mỗi chuyên ngành có nhóm tự chọn riêng, không cộng dồn
+        head += "; số tín chỉ tự chọn phải chọn ghi theo từng nhóm bên dưới (mỗi chuyên ngành có nhóm tự chọn riêng)."
+    elif all(g.unit_label == "tín chỉ" for g in groups):
+        need = sum(g.required for g in groups)
+        if required:
+            head += (f"; cần tích lũy {w.credits(req_credits + need, ev)} (bắt buộc {w.credits(req_credits, ev)}, "
+                     f"tự chọn {w.credits(need, ev)} chọn trong các môn tự chọn bên dưới).")
+        else:
+            head += f"; {w.who} chỉ cần chọn đủ {w.credits(need, ev)} trong số này."
+    else:
+        head += "."
+    lines = [head]
+    by_section = {}
+    for c in p.courses[:PROGRAM_LIST_MAX]:
+        by_section.setdefault(c.section_label, []).append(c)
+    for label, items in by_section.items():
+        groups = {c.group for c in items if c.kind == "elective" and c.group in p.electives}
+        rule = "; ".join("tự chọn: chọn đủ " + (w.credits(p.electives[g].required, ev) if p.electives[g].unit_label == "tín chỉ"
+                                                else f"{_num(p.electives[g].required)} {p.electives[g].unit_label}")
+                         for g in sorted(groups))
+        lines.append(f"- {w.text(label, ev)} ({len(items)} học phần" + (f"; {rule}" if rule else "") + "):")
+        for c in items:
+            extra = ([KIND_VI[c.kind]] if not f.get("kind") else []) + ([f"học kỳ {c.semester}"] if c.semester and not f.get("semester") else [])
+            credits = f" – {w.credits(c.credits, ev)}" if c.credits is not None else ""
+            lines.append(f"  - {w.course(c.code, ev, c.name)}{credits}" + (f" ({', '.join(extra)})" if extra else ""))
+    if len(p.courses) > PROGRAM_LIST_MAX:
+        lines.append(f"- … và {len(p.courses) - PROGRAM_LIST_MAX} học phần khác; hãy hỏi theo từng khối để xem đủ.")
+    return "\n".join(lines)
+
+
 def _grad_gap(w: _Writer, g: GraduationGap) -> str:
+    if g.focus == "progress":
+        return _progress(w, g)
+    if g.focus == "priority":
+        return _priority(w, g)
     ev = w.onto(g.evidence, f"Yêu cầu của CTĐT {g.program_id}")
     acc = w.record("credits_accumulated", "Tín chỉ tích lũy trong hồ sơ sinh viên", f"{_num(g.credits_accumulated)}")
     lines = [f"Theo CTĐT {g.program_id}:"]
@@ -289,9 +476,16 @@ def _grad_gap(w: _Writer, g: GraduationGap) -> str:
     if pending:
         lines.append(f"- Học phần bắt buộc chưa hoàn thành ({len(pending)}):")
         for grp in g.groups:
-            if grp.pending:
-                lines.append(f"  - {w.text(grp.label, ev)}: " + "; ".join(
-                    f"{w.course(c.code, ev, c.name)} ({w.credits(c.credits, ev)}{', đã rớt' if c.failed else ''})" for c in grp.pending))
+            if not grp.pending:
+                continue
+            # Mỗi học phần một dòng "mã – tên – số tín chỉ"; nhóm chỉ còn một môn thì ghi luôn trên dòng của nhóm.
+            rows = [f"{w.course(c.code, ev, c.name)} – {w.credits(c.credits, ev)}{' (đã rớt)' if c.failed else ''}" for c in grp.pending]
+            label = w.text(grp.label, ev)
+            if len(rows) == 1:
+                lines.append(f"  - {label}: {rows[0]}")
+            else:
+                lines.append(f"  - {label} ({len(rows)} học phần):")
+                lines.extend(f"    - {row}" for row in rows)
     else:
         lines.append(f"- {w.Who} đã hoàn thành mọi học phần bắt buộc.")
     for e in g.electives:
@@ -299,7 +493,12 @@ def _grad_gap(w: _Writer, g: GraduationGap) -> str:
             amount = w.credits(e.missing, ev) if e.unit_label == "tín chỉ" else f"{_num(e.missing)} {e.unit_label}"
             lines.append(f"- Nhóm tự chọn \u201c{w.text(e.label, ev)}\u201d: còn thiếu {amount}.")
     if g.debts:
-        lines.append("- Học phần đã rớt cần học lại: " + w.course_list((d.code for d in g.debts), lambda c: ev) + ".")
+        rows = [f"{w.course(d.code, ev, d.name)} – {w.credits(d.credits, ev)}" for d in g.debts]
+        if len(rows) == 1:
+            lines.append(f"- Học phần đã rớt cần học lại: {rows[0]}.")
+        else:
+            lines.append(f"- Học phần đã rớt cần học lại ({len(rows)}):")
+            lines.extend(f"  - {row}" for row in rows)
     if g.curriculum_complete:
         lines.append(f"- Về khung chương trình, {w.who} không còn học phần bắt buộc, nhóm tự chọn hay môn nợ nào.")
     if g.not_covered:
@@ -363,9 +562,18 @@ def _accelerate(w: _Writer, r: AccelerationResult) -> str:
                 + ("; chỉ thêm môn học vượt nếu chắc chắn theo kịp khối lượng." if can_add else "."))
 
     if not r.candidates:
-        return "\n".join(filter(None, [
-            f"Kết luận: học kỳ {r.next_semester} {w.who} chưa học vượt được, vì chưa có học phần nào của các kỳ sau "
-            f"đủ điều kiện. {w.Who} nên học theo kế hoạch đúng tiến độ.", owed_note(False)]))
+        head = (f"Kết luận: học kỳ {r.next_semester} {w.who} chưa học vượt được, vì chưa có học phần nào của các kỳ sau "
+                "đủ điều kiện.")
+        if not r.retakes:
+            return f"{head} {w.Who} nên học theo kế hoạch đúng tiến độ."
+        # Đang nợ môn: cách rút ngắn thời gian học là trả nợ trước (môn rớt kéo dài thời gian học), nêu cụ thể từng môn.
+        rec = w.record("RETAKES", "Học phần đang nợ trong hồ sơ sinh viên", ", ".join(r.retakes))
+        lines = [f"{head} Cách rút ngắn thời gian học lúc này là học lại cho đạt {len(r.retakes)} học phần "
+                 f"{w.who} đang nợ, để không phải kéo dài thêm học kỳ:"]
+        lines += [f"- {w.course(c, rec)}" for c in r.retakes]
+        lines.append("Gợi ý: hỏi \u201cCần học gấp những môn gì?\u201d để xem nên ưu tiên học lại môn nào trước, hoặc "
+                     "\u201cKỳ sau nên học những môn nào?\u201d để mình lập kế hoạch.")
+        return "\n".join(lines)
     fitting = [c for c in r.candidates if c.fits_with_baseline]
     can_add = bool(fitting) and r.credit_headroom > 0
     if can_add:
@@ -418,6 +626,10 @@ def _plan(w: _Writer, p: PlanExplanation, proposal: bool) -> str:
             lines.append(f"- {w.text(claim.text, eids)}")
             w.shown_claims.add((p.plan_hash, claim.claim_id))
         return "\n".join(lines)
+    if p.focus_course and not proposal:
+        focused = _focus_course(w, p, plan_ev)
+        if focused:
+            return focused
     if proposal or not p.focus_course:
         strategy = STRATEGY_VI.get(p.strategy or "", p.strategy or "")
         total = sum(c for _, c in p.courses)
@@ -426,7 +638,7 @@ def _plan(w: _Writer, p: PlanExplanation, proposal: bool) -> str:
         lines += [f"- {w.course(code, plan_ev)} ({w.credits(credits, plan_ev)})" for code, credits in p.courses]
     claims = p.claims if not proposal else p.claims[:6]
     if claims:
-        lines.append("Lý do (mỗi ý có bằng chứng từ lần chạy Agent):" if not proposal else "Một số lý do chính:")
+        lines.append("Lý do:" if not proposal else "Một số lý do chính:")
         for claim in claims:
             eids = tuple(e for e in claim.evidence_ids for e in w.agent(e, f"Bằng chứng cho lý do {claim.claim_id}", claim.text))
             lines.append(f"- {w.text(claim.text, eids)}")
@@ -434,6 +646,28 @@ def _plan(w: _Writer, p: PlanExplanation, proposal: bool) -> str:
     if proposal:
         lines.append("Bạn có thể hỏi tiếp \u201cVì sao?\u201d hoặc \u201cVì sao có môn X?\u201d.")
     return "\n".join(lines)
+
+
+def _focus_course(w: _Writer, p: PlanExplanation, plan_ev: tuple[str, ...]) -> str | None:
+    """"Vì sao tôi phải học môn X?" (X có trong kế hoạch): nói thẳng vì sao nên học, theo loại học phần Agent đã ghi.
+    Kết quả lưu từ bản cũ (claim chưa có `category`) trả None để dùng cách liệt kê lý do như trước."""
+    claim = next((c for c in p.claims if c.kind == "course_classification" and c.course_code == p.focus_course), None)
+    if claim is None or not claim.category or not claim.category_label:
+        return None
+    eids = tuple(e for e in claim.evidence_ids for e in w.agent(e, f"Bằng chứng cho lý do {claim.claim_id}", claim.text))
+    course = w.course(p.focus_course, eids)
+    credits = dict(p.courses).get(p.focus_course)
+    head = f"{w.Who} nên học {course}" + (f" ({w.credits(credits, plan_ev)})" if credits is not None else "")
+    label = w.text(claim.category_label[:1].lower() + claim.category_label[1:], eids)
+    if claim.category == "required":
+        why = f"vì đây là {label}, {w.who} cần hoàn thành môn này để đủ điều kiện tốt nghiệp."
+    elif claim.category == "elective":
+        why = f"vì đây là {label}, giúp {w.who} tích lũy đủ tín chỉ tự chọn mà CTĐT yêu cầu để đủ điều kiện tốt nghiệp."
+    else:
+        why = f"vì đây là {label}."
+    w.shown_claims.add((p.plan_hash, claim.claim_id))
+    return (f"{head} {why}\n"
+            "Môn này đã đủ điều kiện đăng ký ở học kỳ tới (đủ môn tiên quyết, có mở lớp) nên được xếp vào kế hoạch đề xuất.")
 
 
 def _course_status(w: _Writer, r: CourseStatus) -> str:
@@ -490,16 +724,16 @@ def _failed(w: _Writer, r: FailedCoursesResult) -> str:
         for c in r.owed:
             grades = ", ".join(_grade_text(a.grade) for a in c.attempts) or "chưa có điểm chi tiết"
             line = f"- {w.course(c.code, rec, c.name)}: điểm {grades}" + (f" ({len(c.attempts)} lần chưa đạt)" if len(c.attempts) > 1 else "")
-            if c.blocks:
+            if c.blocks and w.who != "bạn":          # sinh viên hỏi rớt môn nào thì chỉ liệt kê môn rớt; cố vấn xem thêm ảnh hưởng
                 impact = c.blocks_evidence[0]
                 eids = tuple(e for d in impact.direct for e in w.triples(d.triples, f"Quan hệ {c.code} → {d.code}"))
-                line += "; đang chặn " + w.course_list(c.blocks, lambda x: eids)
+                line += "\n  - Học phần khác cần môn này làm điều kiện: " + w.course_list(c.blocks, lambda x: eids)
             lines.append(line)
     if r.recovered:
         lines.append(f"Đã từng rớt nhưng đã học lại đạt – {len(r.recovered)}: " + "; ".join(
             f"{w.course(c.code, rec, c.name)} (lần đạt: {_grade_text(c.passed_grade)})" for c in r.recovered) + ".")
     if r.owed:
-        lines.append("Có thể hỏi tiếp \u201cRớt <tên môn> thì ảnh hưởng gì?\u201d để xem cả các học phần bị chặn gián tiếp.")
+        lines.append("Muốn biết một môn ảnh hưởng tới những học phần nào, hãy hỏi \u201cRớt <tên môn> thì ảnh hưởng gì?\u201d.")
     return "\n".join(lines)
 
 
@@ -507,15 +741,57 @@ def _grade_text(grade: float | None) -> str:
     return "không ghi điểm" if grade is None else f"{grade:g}"
 
 
-# ----- dạng ngắn: một dòng cho mỗi sinh viên khi cố vấn hỏi nhiều sinh viên cùng lúc
+STATUS_VI = {"Đạt": "đạt", "Chưa đạt": "chưa đạt", "Miễn": "được miễn", "Không tính điểm": "không tính điểm"}
+
+
+def _grade_status(grade: float | None, status: str) -> str:
+    label = STATUS_VI.get(status, status.lower())
+    if grade is None:
+        return label if status in ("Miễn", "Không tính điểm") else f"{label or 'đã học'}, hồ sơ không ghi điểm"
+    return f"{grade:g}" + (f" ({label})" if label else "")
+
+
+def _grade_record(w: _Writer, r: GradeReport) -> tuple[str, ...]:
+    return w.record("GRADES_" + r.record_hash[7:23], "Bảng điểm trong hồ sơ sinh viên", f"bản băm {r.record_hash[:23]}…")
+
+
+def _one_grade(w: _Writer, c: CourseGrade, rec: tuple[str, ...]) -> str:
+    return f"{w.course(c.code, rec, c.name)}: " + (_grade_status(c.grade, c.status) if c.taken else "chưa có điểm (hồ sơ chưa ghi nhận lần học nào)")
+
+
+def _gpa_text(w: _Writer, r: GradeReport, rec: tuple[str, ...]) -> str:
+    return f"{r.gpa:g} (hệ 10), đã tích lũy {w.credits(r.credits, rec)}"
+
+
+def _grades(w: _Writer, r: GradeReport) -> str:
+    rec = _grade_record(w, r)
+    if r.kind == "gpa":
+        return f"Điểm trung bình tích lũy (GPA) của {w.who}: {_gpa_text(w, r, rec)}."
+    if r.kind == "all":
+        if not r.courses:
+            return f"Hồ sơ của {w.who} chưa có điểm học phần nào."
+        return "\n".join([f"Bảng điểm của {w.who} – {len(r.courses)} học phần, GPA {_gpa_text(w, r, rec)}:"]
+                         + [f"- {_one_grade(w, c, rec)}" for c in r.courses])
+    lines = [f"Điểm học phần của {w.who}:"]
+    for c in r.courses:
+        lines.append(f"- {_one_grade(w, c, rec)}")
+        if len(c.attempts) > 1:
+            lines += [f"  - Lần {a.number}" + (f" (năm học {a.academic_year})" if a.academic_year else "") + f": {_grade_status(a.grade, a.status)}"
+                      for a in c.attempts]
+    if r.component_asked:
+        lines.append("Lưu ý: hồ sơ chỉ lưu điểm học phần, không có điểm thành phần (giữa kỳ, cuối kỳ, quá trình…).")
+    return "\n".join(lines)
+
+
+# ----- dạng ngắn: một dòng cho mỗi sinh viên, học phần (mã – tên) ở các dòng con, khi cố vấn hỏi nhiều sinh viên cùng lúc
 def _failed_brief(w: _Writer, r: FailedCoursesResult) -> str | None:
     if not r.owed:
         return None
     rec = w.record("FAILED_" + r.record_hash[7:23], "Lịch sử học tập trong hồ sơ sinh viên (các lần chưa đạt)",
                    f"bản băm {r.record_hash[:23]}…")
-    items = "; ".join(f"{w.course(c.code, rec).split(' – ')[0]} ({', '.join(_grade_text(a.grade) for a in c.attempts) or '?'})"
-                      for c in r.owed)
-    return f"nợ {len(r.owed)} học phần: {items}"
+    # mỗi học phần một dòng con, đủ mã – tên (điểm các lần chưa đạt)
+    items = "".join(f"\n  - {w.course(c.code, rec, c.name)} ({', '.join(_grade_text(a.grade) for a in c.attempts) or '?'})" for c in r.owed)
+    return f"nợ {len(r.owed)} học phần:{items}"
 
 
 def _grad_gap_brief(w: _Writer, g: GraduationGap) -> str:
@@ -530,9 +806,11 @@ def _grad_gap_brief(w: _Writer, g: GraduationGap) -> str:
     missing = [e for e in g.electives if e.missing > 0]
     if missing:
         parts.append(f"{len(missing)} nhóm tự chọn còn thiếu")
+    debts = ""
     if g.debts:
-        parts.append("nợ " + ", ".join(w.course(d.code, ev).split(" – ")[0] for d in g.debts))
-    return f"CTĐT {g.program_id}: " + "; ".join(parts)
+        parts.append(f"nợ {len(g.debts)} học phần:")
+        debts = "".join(f"\n  - {w.course(d.code, ev)}" for d in g.debts)
+    return f"CTĐT {g.program_id}: " + "; ".join(parts) + debts
 
 
 def _plan_brief(w: _Writer, p: PlanExplanation) -> str:
@@ -540,30 +818,101 @@ def _plan_brief(w: _Writer, p: PlanExplanation) -> str:
                       f"run {p.run_id}, plan {p.plan_id}, validation {p.validation_hash[:16]}")
     strategy = STRATEGY_VI.get(p.strategy or "", p.strategy or "")
     total = sum(c for _, c in p.courses)
-    codes = ", ".join(w.course(code, plan_ev).split(" – ")[0] for code, _ in p.courses)
-    return f"{w.credits(total, plan_ev)}" + (f" (phương án {strategy})" if strategy else "") + f": {codes}"
+    courses = "".join(f"\n  - {w.course(code, plan_ev)}" for code, _ in p.courses)
+    return f"{w.credits(total, plan_ev)}" + (f" (phương án {strategy})" if strategy else "") + f":{courses}"
 
 
-BRIEF = {FAILED_COURSES: _failed_brief, GRAD_GAP: _grad_gap_brief, PLAN_REQUEST: _plan_brief}
-BRIEF_TITLE = {FAILED_COURSES: "Học phần đang nợ", GRAD_GAP: "Tiến độ tốt nghiệp", PLAN_REQUEST: "Kế hoạch đề xuất cho học kỳ tới"}
-BRIEF_TYPES = {FAILED_COURSES: FailedCoursesResult, GRAD_GAP: GraduationGap, PLAN_REQUEST: PlanExplanation}
+def _grades_brief(w: _Writer, r: GradeReport) -> str:
+    rec = _grade_record(w, r)
+    if r.kind != "course":
+        text = f"GPA {_gpa_text(w, r, rec)}"
+        if r.kind == "all":
+            failed = sum(c.status == "Chưa đạt" for c in r.courses)
+            text += f"; {len(r.courses)} học phần đã học" + (f", {failed} học phần chưa đạt" if failed else "")
+        return text
+    if len(r.courses) == 1:                      # tên học phần đã nêu ở tiêu đề
+        w.course(r.courses[0].code, rec, r.courses[0].name)
+        return _grade_status(r.courses[0].grade, r.courses[0].status) if r.courses[0].taken else "chưa có điểm"
+    return "".join(f"\n  - {_one_grade(w, c, rec)}" for c in r.courses)
+
+
+def _grades_title(w: _Writer, outcomes, count: int) -> str:
+    report = next((o.result for _, o in outcomes if isinstance(o.result, GradeReport)), None)
+    if report is not None and report.kind == "gpa":
+        return f"Điểm trung bình tích lũy – GPA ({count} sinh viên):"
+    if report is not None and report.kind == "course" and len(report.courses) == 1:
+        c = report.courses[0]
+        graded = sum(o.result.courses[0].taken for _, o in outcomes if isinstance(o.result, GradeReport))
+        return f"Điểm học phần {w.course(c.code, _grade_record(w, report), c.name)} – {graded}/{count} sinh viên đã học:"
+    return f"Điểm học phần ({count} sinh viên):"
+
+
+BRIEF = {GRADE: _grades_brief, FAILED_COURSES: _failed_brief, GRAD_GAP: _grad_gap_brief, PLAN_REQUEST: _plan_brief}
+BRIEF_TITLE = {GRADE: "Điểm học phần", FAILED_COURSES: "Học phần đang nợ", GRAD_GAP: "Tiến độ tốt nghiệp", PLAN_REQUEST: "Kế hoạch đề xuất cho học kỳ tới"}
+BRIEF_TYPES = {GRADE: GradeReport, FAILED_COURSES: FailedCoursesResult, GRAD_GAP: GraduationGap, PLAN_REQUEST: PlanExplanation}
+
+
+CLARIFY_MAX = 8
+
+
+def _course_not_found(w: _Writer, c: Mapping) -> str:
+    """Đã tìm trên toàn bộ ontology mà không có: nói thẳng là không có. Mã lạ được ghi Fact `absent` (không phải `course`)
+    để bộ kiểm tra biết câu trả lời nhắc lại mã này chỉ để nói nó không tồn tại."""
+    mention, total = str(c.get("mention") or "")[:80], c.get("searched") or 0
+    eid = "LOOKUP_" + sha256(f"{c.get('ontology_version')}|{mention}".encode()).hexdigest()[:24]
+    w.evidence.setdefault(eid, EvidenceItem(eid, "Tra cứu mã và tên học phần trong ontology", "ontology", None, (),
+                                            f"\u201c{mention}\u201d không khớp mã hay tên nào trong {total} học phần"))
+    for code in CODE_TOKEN.findall(mention.upper()):
+        w.facts.setdefault(("absent", code), set()).add(eid)
+    return (f"Không có học phần \u201c{mention}\u201d trong ontology. Tôi đã tìm theo cả mã và tên trong toàn bộ {total} học phần. "
+            "Bạn hãy kiểm tra lại mã hoặc tên học phần.")
 
 
 def _clarify(w: _Writer, o: QAOutcome) -> str:
     c = o.clarification or {}
     if c.get("reason") == "course_missing":
         return "Bạn đang hỏi về học phần nào? Hãy ghi tên hoặc mã học phần (ví dụ: Cấu trúc dữ liệu và giải thuật)."
+    if c.get("reason") == "course_not_found":
+        return _course_not_found(w, c)
     if c.get("reason") == "student_missing":
         return ("Bạn đang hỏi về sinh viên nào? Hãy nêu mã sinh viên, họ tên, tên lớp, "
                 "hoặc \u201ccả lớp\u201d.")
-    names = w.course_list(c.get("candidates") or (), w.catalog)
+    candidates = list(c.get("candidates") or ())
+    in_program = c.get("in_program")
+    def label(code: str) -> str:
+        name = w.course(code, w.catalog(code))
+        return name + (" (ngoài CTĐT của bạn)" if in_program is not None and code not in in_program else "")
     if c.get("reason") == "course_uncertain":
-        return f"Có phải bạn muốn hỏi học phần {names} không? Nếu đúng, hãy gõ lại tên hoặc mã học phần."
-    return f"Tên bạn nhắc tới ứng với nhiều học phần: {names}. Bạn muốn hỏi học phần nào? Hãy gõ mã học phần."
+        return f"Có phải bạn muốn hỏi học phần {label(candidates[0])} không? Nếu đúng, hãy gõ lại tên đầy đủ hoặc mã học phần."
+    partial = c.get("method") == "partial"
+    lead = "Có nhiều học phần gần với tên bạn gọi. " if partial else "Tên bạn nhắc tới ứng với nhiều học phần. "
+    if len(candidates) <= 3:
+        shown = [label(code) for code in candidates]
+        return lead + "Bạn muốn hỏi " + ", ".join(shown[:-1]) + f" hay {shown[-1]}? Hãy gõ tên đầy đủ hoặc mã học phần."
+    # Nhiều ứng viên: tách môn trong CTĐT của sinh viên (đứng trước) và môn ngoài CTĐT (sinh viên vẫn tìm hiểu được).
+    inside = [x for x in candidates if in_program is None or x in in_program]
+    outside = [x for x in candidates if in_program is not None and x not in in_program]
+    lines = [lead + "Bạn muốn hỏi môn nào?"]
+    room = CLARIFY_MAX
+    for title, codes in (("Trong CTĐT của bạn", inside if in_program is not None else []),
+                         ("Ngoài CTĐT của bạn", outside), ("", inside if in_program is None else [])):
+        if not codes or room <= 0:
+            continue
+        shown = codes[:room]
+        room -= len(shown)
+        rows = [f"  - {w.course(x, w.catalog(x))}" for x in shown] if title else [f"- {w.course(x, w.catalog(x))}" for x in shown]
+        lines += ([f"- {title} ({len(codes)}):"] if title else []) + rows
+    if len(candidates) > CLARIFY_MAX:
+        lines.append(f"- … và {len(candidates) - CLARIFY_MAX} học phần khác")
+    lines.append("Hãy gõ tên đầy đủ hoặc mã học phần.")
+    return "\n".join(lines)
 
 
 def _part(w: _Writer, o: QAOutcome, fields: tuple[str, ...]) -> str:
     if o.status == "unsupported":
+        if o.error_code == "QA_OTHER_STUDENT_GRADES":
+            return ("Điểm là thông tin riêng của từng sinh viên, nên mình chỉ cho bạn xem điểm của chính bạn." if w.who == "bạn" else
+                    "Mình chưa xác định được sinh viên bạn nêu trong các lớp bạn phụ trách. Hãy ghi mã sinh viên, họ tên đầy đủ hoặc tên lớp.")
         return SCOPE_TEXT
     if o.status == "needs_clarification":
         return _clarify(w, o)
@@ -593,8 +942,12 @@ def _part(w: _Writer, o: QAOutcome, fields: tuple[str, ...]) -> str:
             out.append(_plan(w, r, proposal=o.intent == PLAN_REQUEST))
         elif isinstance(r, CourseStatus):
             out.append(_course_status(w, r))
+        elif isinstance(r, GradeReport):
+            out.append(_grades(w, r))
         elif isinstance(r, FailedCoursesResult):
             out.append(_failed(w, r))
+        elif isinstance(r, ProgramInfo):
+            out.append(_program_info(w, r))
         else:
             out.append(REFUSAL_TEXT)
     return "\n\n".join(out)
@@ -610,6 +963,7 @@ def verify_text(text: str, facts: Iterable[Fact], known_codes: Iterable[str] = (
     credits = {f.value for f in facts if f.kind == "credits" and f.evidence_ids}
     courses |= {f.value for f in facts if f.kind == "student" and f.evidence_ids}
     known = {c.upper() for c in known_codes}
+    courses |= {f.value for f in facts if f.kind == "absent" and f.evidence_ids and f.value not in known}   # "không có học phần ZZZ999"
     violations = []
     for code in dict.fromkeys(CODE_TOKEN.findall(text)):
         if code not in courses and (not code.isdigit() or code in known):
@@ -662,6 +1016,9 @@ def compose_sections(question: str, sections: list[Section], names: Mapping[str,
         if intent not in NEEDS_STUDENT:
             parts.append(AnswerPart(intent, outcomes[0][1].status, _part(w, outcomes[0][1], item.fields)))
             continue
+        if intent == GRADE and all(o.status == "needs_clarification" for _, o in outcomes):
+            parts.append(AnswerPart(intent, "needs_clarification", _part(w, outcomes[0][1], item.fields)))
+            continue                             # chưa rõ học phần nào: hỏi lại một lần, không lặp theo từng sinh viên
         if intent in BRIEF:
             lines, quiet = [], 0
             for ref, o in outcomes:
@@ -672,8 +1029,10 @@ def compose_sections(question: str, sections: list[Section], names: Mapping[str,
                         continue
                 else:
                     text = _part(w, o, item.fields).replace("\n", " ")
-                lines.append(f"- {w.student(ref)}: {text}")
+                lines.append(f"- {w.student(ref)}:{'' if text.startswith(chr(10)) else ' '}{text}")
             title = f"{BRIEF_TITLE[intent]} ({len(sections)} sinh viên):"
+            if intent == GRADE:
+                title = _grades_title(w, outcomes, len(sections))
             if intent == FAILED_COURSES:
                 title = f"{BRIEF_TITLE[intent]} – {len(lines)}/{len(sections)} sinh viên có học phần chưa đạt:"
                 if quiet:

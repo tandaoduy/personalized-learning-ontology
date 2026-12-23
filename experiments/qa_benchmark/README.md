@@ -6,7 +6,7 @@ Giai đoạn 0 của [kế hoạch chatbot](../../docs/KE_HOACH_CHATBOT_ONTOLOGY
 
 | File | Nội dung |
 |---|---|
-| `questions.jsonl` | 346 câu (307 câu của sinh viên + 39 câu của cố vấn), mỗi dòng một câu (schema bên dưới) |
+| `questions.jsonl` | 448 câu (307 câu của sinh viên + 39 câu của cố vấn + 102 câu bổ sung), mỗi dòng một câu (schema bên dưới) |
 | `students.jsonl` | sinh viên **tổng hợp** (không dùng dữ liệu sinh viên thật) dựng từ khung từng CTĐT, cộng danh sách lớp tổng hợp cho câu của cố vấn (`roster: advisor`: họ tên, mã số, lịch sử rớt môn đều giả lập) |
 | `coverage.md` | bảng phân bố theo intent, loại câu, CTĐT, dev/test |
 | `review_sample.md` | mẫu ≈30% (chọn đều theo intent và loại câu) để cố vấn/giảng viên tích [x] đúng/sai |
@@ -38,6 +38,46 @@ Loại câu: `advisor_id` (mã SV…), `advisor_name` (họ tên), `advisor_plai
 
 Gold `type: failed`: với từng sinh viên, `owed` (đang nợ), `recovered` (đã học lại đạt), `blocks` (học phần bị chặn trực tiếp, tính bằng `reference.impact`; `null` nếu phụ thuộc luật đặc biệt chưa mô hình hóa); câu cả lớp có thêm `owing_count`/`class_size`. `type: plan_batch`: danh sách sinh viên, mỗi em phải có kế hoạch qua `StandardValidator` (chấm khi chạy end-to-end).
 
+## Câu bổ sung (102 câu, 2026-12)
+
+Các trường hợp sinh viên hỏi thật lúc thử chatbot. Sinh từ bộ sinh ngẫu nhiên riêng (`SEED + 2`) sau mọi câu khác, nên 346 câu cũ
+không đổi (id mới nối tiếp: `Q-PROGRAM_INFO-001…044`, `Q-COURSE_INFO-093…113`, `Q-GRAD_GAP-038…061`…). Đáp án vàng do
+`reference.py` tính (bộ lọc khối/loại/học kỳ/tên trên khung CTĐT, `homes`, `progress`, `partial_candidates`).
+
+| Loại câu | Nội dung | Đáp án vàng |
+|---|---|---|
+| `program_own`, `program_no_diacritics` | CTĐT của mình: khối đại cương / cơ sở ngành / tốt nghiệp / ngoại ngữ / thể chất, bắt buộc/tự chọn, học kỳ N, tên ("môn toán") | `type: program_courses`: danh sách môn, tín chỉ bắt buộc, yêu cầu từng nhóm tự chọn |
+| `program_overview`, `program_other`, `program_list` | tổng quan CTĐT của mình / CTĐT khác (tính mọi chuyên ngành), danh sách CTĐT | số năm, tổng/bắt buộc/tự chọn tín chỉ, số học phần; danh sách CTĐT |
+| `outside_program` | tìm môn mà CTĐT của mình không có ("có môn học máy không"); hỏi thông tin môn ngoài CTĐT | vẫn phải trả lời: các môn cùng tên trong danh mục và CTĐT có môn đó (`homes`); `in_program: false` |
+| `progress`, `priority` | "có bị trễ tiến độ không", "cần học gấp môn nào" (hồ sơ chậm tiến độ / đang nợ môn / đúng tiến độ) | `on_track`, `debts`, `overdue` (môn bắt buộc kỳ trước chưa học), `blocking` |
+| `shorten_with_debts` | muốn rút ngắn thời gian học khi đang nợ môn | như `ACCELERATE`, thêm `debts` phải được nhắc |
+| `why_must` | "vì sao tôi phải học môn X" | `category`: bắt buộc / tự chọn theo CTĐT |
+| `partial_name` | gọi tên môn không đầy đủ ("môn an toàn", "môn đồ án") | `type: clarify`, `reason: course_partial`: mọi môn có cụm từ đó, môn trong CTĐT của sinh viên (`in_program`) nêu trước |
+
+Hồ sơ tổng hợp thêm: mỗi CTĐT hai sinh viên đã học xong kỳ 5, `profile: late` (bỏ hai môn bắt buộc kỳ 1–3, ghi ở `not_taken`) và
+`profile: debt` (rớt hai môn kỳ 1–4, có môn đang chặn môn kỳ sau; bỏ một môn bắt buộc kỳ trước).
+
+Đối chiếu tool lần đầu phát hiện bốn lỗi thật của hệ thống, đã sửa trong code (không sửa gold): (1) đếm CTĐT bỏ sót học phần có mã
+phụ trong `EQUIVALENT_COURSES` (SOT348 = INT6900); (2) "môn đồ án" bị coi là "môn đó" (bỏ dấu trùng "do"); (3) "xử lý cần học
+trước" bị coi là gõ sai "Xử lý ảnh"; (4) "đồ án có mấy" bị đọc thành "Đồ án cơ…". Chạy qua bộ hiểu câu (chỉ luật) thì ba mẫu câu
+của tập dev bị hiểu sai ý và đã sửa luật theo tập dev: "khối tốt nghiệp" (không phải hỏi còn thiếu gì để tốt nghiệp), "sao em phải
+học môn X", "X cần học trước môn nào" (tiên quyết, không phải học vượt).
+
+## Câu bổ sung lần 2 (43 câu, 2026-12)
+
+Các tình huống phải sửa lúc thử khung chat Sao Mai ([chat_cases.py](chat_cases.py), bộ sinh riêng `SEED + 3`, nối sau 448 câu cũ).
+
+| Loại câu | Nội dung | Đáp án vàng |
+|---|---|---|
+| `follow_up`, `follow_up_unknown` | "còn X thì sao", "tiên quyết là gì" sau một câu trước; môn hỏi tiếp không tồn tại | trường được hỏi, lấy phần thiếu từ `history`; môn không có thì nói không có, không trả lời môn cũ |
+| `course_overview`, `code_only` | "X là gì"; "mã môn X" | đủ mọi trường kể cả chuẩn đầu ra; chỉ mã (`type: code_only`) |
+| `rude_only`, `rude_with_question` | có từ ngữ khiếm nhã | `type: remind`; hoặc `remind: true` kèm đáp án của câu hỏi |
+| `own_failed` | sinh viên hỏi môn mình rớt | `type: own_failed`: môn và điểm từng lần |
+| `grade_*` | sinh viên hỏi điểm môn, GPA, bảng điểm; hỏi điểm người khác thì từ chối | `type: grades` lấy từ hồ sơ tổng hợp (điểm giả lập) |
+| `advisor_grade*` | cố vấn hỏi điểm một / nhiều sinh viên / cả lớp; lớp khác thì từ chối | như trên, theo từng sinh viên |
+
+Hồ sơ tổng hợp thêm: mỗi CTĐT một sinh viên có đủ điểm (`…-graded`), trong đó một môn đã học lại.
+
 ## Đáp án vàng (gold)
 
 | Intent | gold gồm | Cách chấm |
@@ -55,7 +95,7 @@ Gold `type: failed`: với từng sinh viên, `owed` (đang nợ), `recovered` (
 ## Độ tin cậy của đáp án vàng
 
 1. `reference.py` tính gold từ đồ thị RDF bằng một cài đặt riêng, không dùng code của các tool.
-2. `verify_gold.py` đối chiếu với các tool trên mọi câu máy tính được: **215/215 khớp**, cộng **39/39** câu của cố vấn (bộ nhận diện sinh viên ra đúng sinh viên / đúng lý do từ chối, hỏi lại; môn rớt, môn bị chặn và tiến độ tốt nghiệp khớp đáp án). Lần đối chiếu đầu của câu cố vấn phát hiện một lỗi thật của hệ thống: `ProgressRiskAnalyzer` bỏ mất chữ "đ" khi bỏ dấu nên lần học "Chưa đạt" có điểm ≥ 4 bị tính là đạt (188 sinh viên thật bị ảnh hưởng); đã sửa trong code, không sửa gold. Bốn môn ontology ghi 0 tín chỉ (SOT301, QPAD011, QPAD02, QPAD033) dùng giá trị trong code theo quyết định đã chốt: SOT301 = 1 (`NON_GPA_ONE_CREDIT_COURSES`), QPAD011/QPAD02/QPAD033 = 3/2/1 (`PROGRAM_DISPLAY_CREDITS`); gold ghi chú rõ giá trị ontology và quy tắc áp dụng. Trước đó, hai lần lệch đầu đều do bộ đọc tham chiếu thiếu luật hợp lệ chứ không phải tool sai: khối I.4 (chứng chỉ, `countsTowardTotal=false`) không tính vào điều kiện tốt nghiệp; môn thay thế còn phải qua luật mở lớp nên tool được phép trả "không có môn thay" nếu mọi môn trong nhóm bị loại kèm lý do. Gold đã được sửa theo dữ liệu ontology, không sửa theo đầu ra của tool.
+2. `verify_gold.py` đối chiếu với các tool trên mọi câu máy tính được: **350/350 khớp**, cộng **45/45** câu của cố vấn (bộ nhận diện sinh viên ra đúng sinh viên / đúng lý do từ chối, hỏi lại; môn rớt, môn bị chặn và tiến độ tốt nghiệp khớp đáp án). Lần đối chiếu đầu của câu cố vấn phát hiện một lỗi thật của hệ thống: `ProgressRiskAnalyzer` bỏ mất chữ "đ" khi bỏ dấu nên lần học "Chưa đạt" có điểm ≥ 4 bị tính là đạt (188 sinh viên thật bị ảnh hưởng); đã sửa trong code, không sửa gold. Bốn môn ontology ghi 0 tín chỉ (SOT301, QPAD011, QPAD02, QPAD033) dùng giá trị trong code theo quyết định đã chốt: SOT301 = 1 (`NON_GPA_ONE_CREDIT_COURSES`), QPAD011/QPAD02/QPAD033 = 3/2/1 (`PROGRAM_DISPLAY_CREDITS`); gold ghi chú rõ giá trị ontology và quy tắc áp dụng. Trước đó, hai lần lệch đầu đều do bộ đọc tham chiếu thiếu luật hợp lệ chứ không phải tool sai: khối I.4 (chứng chỉ, `countsTowardTotal=false`) không tính vào điều kiện tốt nghiệp; môn thay thế còn phải qua luật mở lớp nên tool được phép trả "không có môn thay" nếu mọi môn trong nhóm bị loại kèm lý do. Gold đã được sửa theo dữ liệu ontology, không sửa theo đầu ra của tool.
 3. `verify_gold.py` còn kiểm **độc lập** mọi đề xuất của tool thỏa: tiên quyết, song hành, kỳ mở, kỳ khuyến nghị (trừ học vượt) và tổng tín chỉ ≤ 27; `--exhaustive` thử mọi môn tự chọn của mọi sinh viên tổng hợp (kể cả sinh viên đang nợ môn) và nhiều mức tín chỉ mục tiêu. Môn học lại theo luật mở lớp riêng (`reference.offered_retake`: khung CTĐT của sinh viên, `openSemesterType`, `recommendedInSemester` hoặc vị trí trong khung CTĐT khác), cài lại độc lập theo quy tắc của hệ thống.
 4. Cố vấn kiểm tra thủ công phiếu `review/phieu_duyet_bo_cau_hoi.pdf` (chưa làm; cần trước khi đóng băng).
 

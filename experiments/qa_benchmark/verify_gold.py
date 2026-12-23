@@ -71,7 +71,20 @@ def profile(s: dict) -> StudentProfile:
     return StudentProfile(student_id=s["student_id"], name=s.get("name") or "benchmark", year_admitted=s["year_admitted"], major=s["major"],
                           specialization=s["specialization"] or "", current_semester=s["current_semester"], academic_class=s["academic_class"],
                           passed_courses=list(s["passed_courses"]), failed_courses=list(s.get("failed_courses") or ()),
-                          course_grades=dict(s.get("course_grades") or {}), course_attempts=attempts)
+                          course_grades=dict(s.get("course_grades") or {}), course_attempts=attempts,
+                          gpa_accumulated=s.get("gpa") or 0.0, total_credits_accumulated=s.get("credits_accumulated") or 0)
+
+
+def grade_problems(engine, student, want: dict, codes) -> list[str]:
+    from backend.app.qa.course_grades import find_grades
+    problems = []
+    for c in find_grades(engine, student, tuple(codes), "course").courses:
+        w = want[c.code]
+        got = {"taken": c.taken} if not c.taken else {"taken": True, "grade": c.grade, "status": c.status,
+                                                      "attempts": [[a.number, a.grade, a.status] for a in c.attempts]}
+        if got != w:
+            problems.append(f"điểm {c.code}: tool={got} gold={w}")
+    return problems
 
 
 def check_advisor(record, students, engine, service, version) -> list[str]:
@@ -101,6 +114,9 @@ def check_advisor(record, students, engine, service, version) -> list[str]:
     got = [s.student_id for s in link.students]
     if link.problem or sorted(got) != sorted(want):
         problems.append(f"linker: tool={got} problem={link.problem} gold={want}")
+    if gold.get("type") == "grades":
+        for ref, courses in gold["students"].items():
+            problems += [f"{ref} {p}" for p in grade_problems(engine, profile(by_ref[ref]), courses, record["entities"])]
     if gold.get("type") == "failed":
         for ref, f in gold["students"].items():
             r = find_failed_courses(engine, service, profile(by_ref[ref]), version)
@@ -118,8 +134,117 @@ def check_advisor(record, students, engine, service, version) -> list[str]:
     return problems
 
 
+def check_session_case(record, student, engine, service, version) -> list[str] | None:
+    """Nhóm câu bổ sung (CTĐT, trễ tiến độ / học gấp, tên gọi thiếu, học phần ngoài CTĐT, vì sao phải học).
+    Trả None nếu câu không thuộc nhóm này."""
+    from backend.app.qa.program_info import course_homes, get_program_info
+    from backend.app.qa.understanding import EntityLinker
+    gold, problems = record["gold"], []
+    kind = gold.get("type")
+    if kind == "grades":
+        if gold["kind"] == "course":
+            return grade_problems(engine, profile(student), gold["courses"], record["entities"])
+        from backend.app.qa.course_grades import find_grades
+        r = find_grades(engine, profile(student), (), gold["kind"])
+        got = (r.gpa, r.credits) + ((len(r.courses),) if gold["kind"] == "all" else ())
+        want = (gold["gpa"], gold["credits"]) + ((gold["course_count"],) if gold["kind"] == "all" else ())
+        return [] if got == want else [f"GPA/tín chỉ/số môn: tool={got} gold={want}"]
+    if kind == "own_failed":
+        r = find_failed_courses(engine, service, profile(student), version)
+        got = sorted(c.code for c in r.owed)
+        return [] if got == sorted(gold["owed"]) else [f"môn nợ: tool={got} gold={sorted(gold['owed'])}"]
+    if kind == "code_only":
+        return [] if gold["code"] in EntityLinker(engine.course_data, resolve_student_program(engine, profile(student)).scope).link(
+            record["question"])[0].candidates + (gold["code"],) else ["mã sai"]
+    if kind in ("program_courses", "program_overview", "program_list"):
+        r = get_program_info(engine, service, profile(student), record["question"], version, original=record["question"])
+        if kind == "program_list":
+            got = sorted(x.program_id for x in r.programs)
+            return [] if got == gold["programs"] else [f"programs: tool={got} gold={gold['programs']}"]
+        if r.program_id != gold["program_id"]:
+            return [f"program: tool={r.program_id} gold={gold['program_id']}"]
+        codes = {c.code for c in r.courses}
+        if kind == "program_overview":
+            if len(codes) != gold["course_count"]:
+                problems.append(f"số học phần: tool={len(codes)} gold={gold['course_count']}")
+            for f, v in gold["meta"].items():
+                if f != "programName" and str(r.meta.get(f)) != v:
+                    problems.append(f"{f}: tool={r.meta.get(f)} gold={v}")
+            return problems
+        if codes != set(gold["courses"]):
+            problems.append(f"courses: tool-only={sorted(codes - set(gold['courses']))} gold-only={sorted(set(gold['courses']) - codes)}")
+        req = sum(c.credits or 0 for c in r.courses if c.kind == "required")
+        if abs(req - gold["required_credits"]) > 1e-6:
+            problems.append(f"tín chỉ bắt buộc: tool={req:g} gold={gold['required_credits']:g}")
+        got_groups = sorted(g.required for g in r.electives.values())
+        want_groups = sorted(g["required"] for g in gold["elective_groups"].values())
+        if got_groups != want_groups:
+            problems.append(f"yêu cầu nhóm tự chọn: tool={got_groups} gold={want_groups}")
+        if "outside" in gold:
+            got_out = {c.code: sorted(h.program_id for h in homes) for c, homes in r.outside}
+            want_out = {o["code"]: o["programs"] for o in gold["outside"]}
+            if got_out != want_out:
+                problems.append(f"ngoài CTĐT: tool={got_out} gold={want_out}")
+        return problems
+    if kind in ("progress", "priority"):
+        gap = find_graduation_gap(engine, service, profile(student), version)
+        debts, overdue = sorted(d.code for d in gap.debts), sorted(o.code for o in gap.overdue)
+        if debts != gold["debts"]:
+            problems.append(f"môn nợ: tool={debts} gold={gold['debts']}")
+        if overdue != gold["overdue"]:
+            problems.append(f"môn trễ: tool={overdue} gold={gold['overdue']}")
+        if sorted(c for c, v in gap.blocking.items() if v) != sorted(gold["blocking"]):
+            problems.append(f"môn nợ đang chặn: tool={sorted(gap.blocking)} gold={sorted(gold['blocking'])}")
+        return problems
+    if gold.get("reason") == "course_partial":
+        scope = resolve_student_program(engine, profile(student)).scope
+        partial = [m for m in EntityLinker(engine.course_data, scope).link(record["question"]) if m.method == "partial"]
+        if not partial:
+            return ["không nhận ra tên gọi thiếu (phải hỏi lại)"]
+        got = list(partial[0].candidates)
+        if sorted(got) != gold["candidates"]:
+            problems.append(f"ứng viên: tool-only={sorted(set(got) - set(gold['candidates']))} gold-only={sorted(set(gold['candidates']) - set(got))}")
+        if set(got[:len(gold["in_program"])]) != set(gold["in_program"]):
+            problems.append(f"môn trong CTĐT phải đứng trước: tool={got} trong CTĐT={gold['in_program']}")
+        return problems
+    if record["category"] == "outside_program" and record["primary_intent"] == "COURSE_INFO":
+        code = record["entities"][0]
+        program = resolve_student_program(engine, profile(student)).program
+        if code in program["courses"]:
+            problems.append(f"{code} thuộc CTĐT của sinh viên theo tool")
+        homes, _ = course_homes(engine, service, code)
+        if sorted(h.program_id for h in homes) != gold["homes"]:
+            problems.append(f"CTĐT có môn: tool={sorted(h.program_id for h in homes)} gold={gold['homes']}")
+        info = get_course_info(service, code, version, program_id=None)
+        got = {"credits": info.credits, "description": info.description}
+        problems += [f"{f}: tool={got[f]!r} gold={v!r}" for f, v in gold["fields"].items() if got[f] != v]
+        return problems
+    if record["category"] == "why_must":
+        program = resolve_student_program(engine, profile(student)).program
+        entry = program["courses"].get(gold["course"])
+        if entry is None or entry["kind"] != gold["category"]:
+            problems.append(f"loại học phần: tool={entry and entry['kind']} gold={gold['category']}")
+        return problems
+    if record["category"] == "shorten_with_debts":
+        gap = find_graduation_gap(engine, service, profile(student), version)
+        if sorted(d.code for d in gap.debts) != gold["debts"]:
+            problems.append(f"môn nợ: tool={sorted(d.code for d in gap.debts)} gold={gold['debts']}")
+        return None if not problems else problems
+    return None
+
+
 def check(record, student, engine, service, version) -> list[str]:
     gold, intent, problems = record["gold"], record["primary_intent"], []
+    if record["category"] in ("rude_only", "rude_with_question"):
+        from backend.app.qa import politeness
+        manners = politeness.check(record["question"])
+        if (manners.rude, manners.has_question) != (True, record["category"] == "rude_with_question"):
+            problems.append(f"nhận diện từ khiếm nhã: tool={manners}")
+        if intent == "POLITENESS":
+            return problems
+    session = check_session_case(record, student, engine, service, version) if student else None
+    if session is not None:
+        return session
     if record["category"] in ("compound",) or gold.get("type") in ("refuse", "clarify") or record["should_refuse"] or record["requires_run"]:
         return problems
     if intent == "COURSE_INFO":
@@ -238,7 +363,9 @@ def main() -> int:
             problems = check(record, student, engine, service, version)
         except Exception as exc:                      # noqa: BLE001 - mọi lỗi tool đều phải được ghi nhận, không nuốt
             problems = [f"tool error: {type(exc).__name__}: {exc}"]
-        if record["category"] in ("compound",) or record["gold"].get("type") in ("refuse", "clarify") or record["should_refuse"] or record["requires_run"]:
+        session = record["gold"].get("reason") == "course_partial" or record["category"] == "why_must"
+        if not session and (record["category"] in ("compound",) or record["gold"].get("type") in ("refuse", "clarify")
+                            or record["should_refuse"] or record["requires_run"]):
             continue
         checked += 1
         if problems:

@@ -71,6 +71,17 @@ def test_multi_turn_context_and_reset(make_client):
     assert after["parts"][0]["status"] == "needs_clarification"
 
 
+def test_follow_up_without_course_name_uses_history(make_client):
+    client = make_client()
+    ask(client, "môn kỹ thuật lập trình có mấy tín chỉ")
+    follow = ask(client, "cho tooi chuẩn đầu ra").get_json()["data"]
+    assert follow["parts"][0]["status"] == "ok" and "SOT320" in follow["answer"], follow["answer"]
+    other = ask(client, "còn Cơ sở dữ liệu thì sao?").get_json()["data"]      # ý hỏi cũng được nhớ qua session
+    assert other["parts"][0]["intent"] == "COURSE_INFO" and other["parts"][0]["status"] == "ok" and "SOT320" not in other["answer"]
+    client.post("/api/qa/reset", json={})
+    assert ask(client, "cho tôi chuẩn đầu ra").get_json()["data"]["parts"][0]["status"] == "needs_clarification"
+
+
 def test_plan_request_runs_agent_and_why_uses_that_run(make_client):
     client = make_client()
     plan = ask(client, "Kỳ sau tôi nên học những môn nào?").get_json()["data"]
@@ -79,6 +90,16 @@ def test_plan_request_runs_agent_and_why_uses_that_run(make_client):
     why = ask(client, "Vì sao hệ thống đề xuất kế hoạch này?").get_json()["data"]
     assert why["parts"][0]["intent"] == "WHY_PLAN" and why["parts"][0]["status"] == "ok" and why["verified"]
     assert any(e["source"] == "agent_run" for e in why["evidence"])
+    assert "mỗi ý có bằng chứng" not in why["answer"]
+    # môn có trong kế hoạch: "Bạn nên học X – Tên (N tín chỉ) vì đây là học phần bắt buộc/tự chọn theo CTĐT …"
+    run = app.agent_run_store.load_result(plan["run_id"])
+    recommended = run["ranking"]["recommended_plan_id"]
+    in_plan = next(c for c in run["candidates"] if c["plan_id"] == recommended)["courses"][0]["course_code"]
+    must = ask(client, f"Vì sao tôi phải học {in_plan}?").get_json()["data"]
+    assert must["parts"][0]["intent"] == "WHY_PLAN" and must["verified"], must["answer"]
+    assert must["answer"].startswith(f"Bạn nên học {in_plan} – ") and " vì đây là học phần " in must["answer"]
+    if "học phần điều kiện" not in must["answer"]:          # môn bắt buộc/tự chọn của CTĐT: nói rõ là để tốt nghiệp
+        assert "để đủ điều kiện tốt nghiệp" in must["answer"]
     # INS339 SV001 đã học xong nên không có trong kế hoạch: nói rõ lý do bằng lời dễ hiểu, không báo lỗi chung chung
     other = ask(client, "Vì sao có môn INS339?").get_json()["data"]
     assert other["parts"][0]["status"] == "ok" and other["verified"]
@@ -121,7 +142,7 @@ def test_advisor_failed_courses_then_follow_up_uses_same_student(advisor):
     assert [s["student_id"] for s in data["students"]] == ["004"]
     student = app.student_data_service.get_student("SV004")
     assert all(code in data["answer"] for code in student.failed_courses)          # mọi môn đang nợ đều được liệt kê
-    assert "đang chặn" in data["answer"]                                           # môn nợ chặn học phần sau
+    assert "cần môn này làm điều kiện" in data["answer"]                           # cố vấn: kèm học phần bị ảnh hưởng
     assert any(e["source"] == "student_record" for e in data["evidence"])
     follow = ask(advisor, "Sinh viên đó còn thiếu gì để tốt nghiệp?").get_json()["data"]
     assert follow["parts"][0]["intent"] == "GRAD_GAP" and follow["parts"][0]["status"] == "ok"
@@ -146,12 +167,29 @@ def test_advisor_cannot_ask_about_student_outside_assigned_classes(advisor, tmp_
     assert outside.name not in log and outside.student_id not in log                  # nhật ký không lưu tên/mã
 
 
+def test_student_failed_courses_lists_only_failed_courses(make_client):
+    student = next(s for s in app.student_data_service.get_all_students() if len(s.failed_courses or ()) >= 3)
+    data = ask(make_client(username=student.student_id), "tôi bị rớt những môn nào").get_json()["data"]
+    items = [line for line in data["answer"].splitlines() if line.lstrip().startswith("- ")]
+    assert data["verified"] and len(items) == len(set(student.failed_courses)) and "điểm" in items[0]
+    assert "chặn" not in data["answer"] and "điều kiện" not in data["answer"]      # không hỏi thì không kể môn bị ảnh hưởng
+
+
+def _assert_courses_are_named(answer):
+    """Trả lời cho nhiều sinh viên: mỗi học phần một dòng con "mã – tên", không chỉ ghi mã."""
+    courses = [line for line in answer.splitlines() if line.startswith("  - ")]
+    names = {code: data["name"] for code, data in app.recommendation_engine.course_data.items()}
+    assert courses and all(names[line[4:].split(" – ")[0]] in line for line in courses)
+
+
 def test_advisor_batch_plan_for_several_students(advisor):
     data = ask(advisor, "Lập kế hoạch kỳ sau cho SV001, SV003 và SV007").get_json()["data"]
     assert [s["student_id"] for s in data["students"]] == ["001", "003", "007"]
     assert data["parts"][0]["intent"] == "PLAN_REQUEST" and data["parts"][0]["status"] == "ok" and data["verified"]
     lines = [l for l in data["answer"].splitlines() if l.startswith("- 0")]
     assert len(lines) == 3 and all("tín chỉ" in l for l in lines)
+    _assert_courses_are_named(data["answer"])
+    _assert_courses_are_named(ask(advisor, "SV003 và SV004 còn thiếu gì để tốt nghiệp?").get_json()["data"]["answer"])
     plans = {e["evidence_id"] for e in data["evidence"] if e["evidence_id"].startswith("PLAN_")}
     assert len(plans) == 3                                                         # mỗi em một kế hoạch đã qua validator
     # nhóm không được nhớ: câu sau không nêu sinh viên thì phải hỏi lại

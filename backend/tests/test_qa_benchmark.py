@@ -43,7 +43,7 @@ def students():
 
 
 def test_size_and_per_intent_minimum(questions):
-    assert 300 <= len(questions) <= 400
+    assert 300 <= len(questions) <= 500
     counts = Counter(q["primary_intent"] for q in questions)
     assert all(counts[i] >= 25 for i in CORE), counts
     assert counts["OUT_OF_SCOPE"] >= 15
@@ -102,8 +102,8 @@ def test_refusal_and_clarification_flags_match_gold(questions):
         kind = q["gold"].get("type")
         assert q["should_refuse"] == (kind == "refuse"), q["id"]
         if kind == "clarify":
-            assert q["gold"]["reason"] in ("course_ambiguous", "course_missing", "student_ambiguous", "student_missing")
-            if q["gold"]["reason"] == "course_ambiguous":
+            assert q["gold"]["reason"] in ("course_ambiguous", "course_missing", "student_ambiguous", "student_missing", "course_partial")
+            if q["gold"]["reason"] in ("course_ambiguous", "course_partial"):
                 assert len(q["gold"]["candidates"]) >= 2
 
 
@@ -151,3 +151,46 @@ def test_generation_is_deterministic_and_matches_committed_files(in_sync, builde
     manifest = json.loads((OUT / "MANIFEST.json").read_text(encoding="utf-8"))
     assert manifest["questions_sha256"] == sha256((OUT / "questions.jsonl").read_bytes()).hexdigest()
     assert manifest["students_sha256"] == sha256((OUT / "students.jsonl").read_bytes()).hexdigest()
+
+
+def test_session_cases_cover_program_progress_partial_names_and_outside_courses(in_sync, builder, students, questions):
+    """Nhóm câu bổ sung từ các lần thử chatbot: hỏi về CTĐT, trễ tiến độ / học gấp, rút ngắn khi đang nợ môn, vì sao phải
+    học môn X, tên gọi thiếu, học phần ngoài CTĐT. 346 câu đầu (bộ cũ) không đổi."""
+    extra = questions[346:]
+    cats = Counter(q["category"] for q in extra)
+    assert {"program_own", "program_overview", "program_other", "program_list", "outside_program", "progress", "priority",
+            "shorten_with_debts", "why_must", "partial_name"} <= set(cats)
+    assert {q["split"] for q in extra if q["primary_intent"] == "PROGRAM_INFO"} == {"dev", "test"}
+    progress = [q["gold"] for q in extra if q["category"] in ("progress", "priority")]
+    assert any(g["on_track"] for g in progress) and any(g["debts"] for g in progress) and any(g["overdue"] for g in progress)
+    assert any(g["blocking"] for g in progress)                                    # có môn nợ đang chặn môn sau
+    for q in extra:
+        g = q["gold"]
+        if q["category"] == "partial_name":
+            assert set(g["in_program"]) <= set(g["candidates"]) and g["in_program"]
+            assert q["mentions"][0] in q["question"] or q["mentions"][0] in q["question"].lower() or q["question"].isascii()
+        if q["category"] == "outside_program" and q["primary_intent"] == "COURSE_INFO":
+            assert g["in_program"] is False and q["program_id"] not in g["homes"] and g["homes"]
+        if g.get("type") == "program_courses" and g["own"]:
+            s = students[q["student_ref"]]
+            assert set(g["courses"]) <= set(builder.ref.programs[s["program_id"]].entries(s["spec_id"]))
+    late = [s for s in students.values() if s.get("profile") in ("late", "debt")]
+    assert late and all(s["student_id"].startswith("BM_") for s in late)
+    assert all(set(s["not_taken"]).isdisjoint(s["passed_courses"]) for s in late)
+
+
+def test_chat_cases_cover_follow_up_codes_rude_words_and_grades(students, questions):
+    """Nhóm bổ sung lần 2 (43 câu) nối sau 448 câu cũ: hỏi tiếp, chỉ hỏi mã, từ khiếm nhã, hỏi điểm."""
+    from experiments.qa_benchmark.chat_cases import CATEGORIES
+    extra = questions[448:]
+    assert {q["category"] for q in extra} == CATEGORIES
+    assert all(q["history"] for q in extra if q["category"].startswith(("follow_up", "grade_follow_up")))
+    for q in extra:
+        gold = q["gold"]
+        if q["category"] == "code_only":
+            assert gold["code"] == q["entities"][0] and gold["code"] not in q["question"]
+        if gold.get("type") == "grades" and gold["kind"] == "course" and q.get("role") != "advisor":
+            grades = students[q["student_ref"]]["course_grades"]
+            assert all(g["taken"] == (c in grades) and g.get("grade") == grades.get(c) for c, g in gold["courses"].items())
+        if q["category"] in ("grade_other_student", "advisor_grade_out_of_scope"):
+            assert q["should_refuse"]

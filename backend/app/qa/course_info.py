@@ -43,6 +43,9 @@ class CourseInfo:
     evidence: dict[str, OntologyFactEvidence]   # khóa: mục -> evidence; name/description/outcomes dùng chung evidence văn bản
     ontology_credit: float | None = None        # giá trị `credit` ghi trong ontology
     credit_rule: str | None = None              # tên hằng số quy tắc tín chỉ trong code khi `credits` khác ontology
+    in_program: bool | None = None              # False: học phần ngoài CTĐT của sinh viên (vẫn tra cứu được); None: không xét
+    homes: tuple = ()                           # CTĐT có học phần này (program_info.CourseHome), khi ngoài CTĐT
+    home_triples: tuple = ()                    # triple chứng minh CTĐT -> mục -> học phần cho `homes`
 
     def evidence_for(self, field: str) -> OntologyFactEvidence:
         return self.evidence[field]

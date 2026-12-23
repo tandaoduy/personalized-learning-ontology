@@ -33,6 +33,14 @@ class PendingCourse:
 
 
 @dataclass(frozen=True)
+class OverdueCourse:
+    code: str
+    name: str
+    credits: int
+    semester: int         # học kỳ khung CTĐT xếp môn này (đã qua mà chưa học)
+
+
+@dataclass(frozen=True)
 class GroupGap:
     key: str
     label: str
@@ -70,6 +78,10 @@ class GraduationGap:
     rule_sources: tuple[str, ...]
     student_inputs_hash: str
     evidence: OntologyFactEvidence
+    overdue: tuple[OverdueCourse, ...] = ()     # môn bắt buộc của các kỳ trước chưa học (không tính môn đã rớt)
+    # Góc hỏi (từ bộ hiểu câu hỏi), chỉ đổi cách trình bày: None = còn thiếu gì để tốt nghiệp;
+    # "progress" = có bị trễ tiến độ không; "priority" = cần ưu tiên/học gấp môn nào.
+    focus: str | None = None
 
     @property
     def missing_required_codes(self) -> tuple[str, ...]:
@@ -110,7 +122,8 @@ def find_graduation_gap(engine, service: OntologyEvidenceService, student, expec
     query = REQUIREMENTS_QUERY.read_text(encoding="utf-8")
     triples = [RDFTriple(subject=str(s), predicate=str(p), object=str(o), object_kind="literal" if not isinstance(o, URIRef) else "iri")
                for s, p, o in service.graph.query(query, initBindings={"program": resolved.node})]
-    for code in sorted({c.code for g in groups for c in g.pending} | {d.code for d in debts}):
+    overdue_codes = {c["code"] for c in progress.get("overdue_courses", ())}
+    for code in sorted({c.code for g in groups for c in g.pending} | {d.code for d in debts} | overdue_codes):
         triples += membership_triples(service, resolved.node, code)
     fingerprint = _fingerprint(student)
     query_version = "sha256:" + sha256(query.encode()).hexdigest()
@@ -126,4 +139,5 @@ def find_graduation_gap(engine, service: OntologyEvidenceService, student, expec
         required_credits_total=int(progress["total"]["required_credits"]),
         earned_required_credits=int(progress["total"]["earned_credits"]), program_total_credits=total,
         credits_accumulated=accumulated, credits_remaining=remaining, curriculum_complete=complete,
-        not_covered=NOT_COVERED, rule_sources=RULE_SOURCES, student_inputs_hash=fingerprint, evidence=evidence)
+        not_covered=NOT_COVERED, rule_sources=RULE_SOURCES, student_inputs_hash=fingerprint, evidence=evidence,
+        overdue=tuple(OverdueCourse(c["code"], c["name"], c["credits"], c["semester"]) for c in progress.get("overdue_courses", ())))

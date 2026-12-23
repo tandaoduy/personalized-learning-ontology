@@ -1,55 +1,71 @@
-/* Widget chatbot hỏi đáp học vụ: gửi câu hỏi tới /api/qa/ask, hiển thị câu trả lời và bằng chứng.
- * Văn bản trả về luôn được escape rồi mới định dạng (danh sách "- "), không chèn HTML từ máy chủ. */
+/* Widget chatbot hỏi đáp học vụ: gửi câu hỏi tới /api/qa/ask và hiển thị câu trả lời.
+ * Văn bản trả về luôn được escape rồi mới định dạng (danh sách "- ", mã học phần, "Kết luận:"…), không chèn HTML từ máy chủ.
+ * Bằng chứng vẫn được API trả về và ghi nhật ký; giao diện chỉ hiển thị câu trả lời và giờ gửi. */
 (function () {
     const root = document.getElementById('qaChat');
     if (!root) return;
     const $ = (id) => document.getElementById(id);
     const panel = $('qaChatPanel'), log = $('qaChatLog'), form = $('qaChatForm'), input = $('qaChatInput'), send = $('qaChatSend');
-    const SOURCE = { ontology: 'Ontology', rule: 'Quy tắc hệ thống', student_record: 'Hồ sơ sinh viên', agent_run: 'Lần chạy Agent' };
-    const MAX_TRIPLES = 8;
+    const avatar = root.dataset.botAvatar || '';
 
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const time = () => new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
 
+    // Đoạn mở đầu có nhãn ("Kết luận:", "Lưu ý:", "Gợi ý:") được tô thành khối nổi bật.
+    const LEADS = [['Kết luận:', 'conclusion'], ['Lưu ý:', 'note'], ['Gợi ý:', 'hint']];
+    const CODE = /\b([A-Z]{2,4}\d{3,4})\b/g;
+
+    function inline(text) {
+        return esc(text).replace(CODE, '<span class="qa-code">$1</span>');
+    }
+
+    function paragraph(line) {
+        const lead = LEADS.find(([label]) => line.startsWith(label));
+        if (!lead) return `<p>${inline(line)}</p>`;
+        const [label, kind] = lead;
+        return `<p class="qa-callout qa-callout--${kind}"><span class="qa-lead qa-lead--${kind}">${esc(label)}</span>${inline(line.slice(label.length))}</p>`;
+    }
+
+    // Danh sách "- " lồng theo thụt lề (2 dấu cách một cấp, tối đa 3 cấp); danh sách con nằm trong <li> của dòng cha.
     function formatAnswer(text) {
         let html = '', depth = 0;
-        const close = (to) => { while (depth > to) { html += '</ul>'; depth -= 1; } };
+        const itemOpen = [];
+        const close = (to) => {
+            while (depth > to) {
+                if (itemOpen[depth]) html += '</li>';
+                html += '</ul>'; depth -= 1;
+            }
+        };
         for (const line of String(text).split('\n')) {
             const m = line.match(/^(\s*)- (.*)$/);
             if (m) {
-                const level = m[1].length >= 2 ? 2 : 1;
-                while (depth < level) { html += '<ul>'; depth += 1; }
-                close(level);
-                html += `<li>${esc(m[2])}</li>`;
+                const level = Math.min(3, Math.floor(m[1].length / 2) + 1);
+                if (level > depth) {
+                    while (depth < level) { html += '<ul>'; depth += 1; itemOpen[depth] = false; }
+                } else {
+                    close(level);
+                    if (itemOpen[level]) html += '</li>';
+                }
+                html += `<li><span class="qa-li">${inline(m[2])}</span>`;
+                itemOpen[level] = true;
             } else {
                 close(0);
-                if (line.trim()) html += `<p>${esc(line)}</p>`;
+                if (line.trim()) html += paragraph(line);
             }
         }
         close(0);
         return html;
     }
 
-    function evidenceHtml(data) {
-        const facts = (data.facts || []).map((f) => `<li>${f.kind === 'course' ? 'Học phần' : 'Số tín chỉ'} <b>${esc(f.value)}</b> ← ${f.evidence_ids.map(esc).join(', ')}</li>`).join('');
-        const items = (data.evidence || []).map((e) => {
-            const rows = (e.triples || []).slice(0, MAX_TRIPLES).map((t) => `<tr><td>${esc(t[0])}</td><td>${esc(t[1])}</td><td>${esc(t[2])}</td></tr>`).join('');
-            const more = (e.triples || []).length > MAX_TRIPLES ? `<div>… và ${(e.triples.length - MAX_TRIPLES)} bộ ba khác</div>` : '';
-            return `<div class="qa-evidence__item"><header><span>${esc(e.label)}</span><span class="qa-evidence__src">${esc(SOURCE[e.source] || e.source)}</span></header>
-                <div class="qa-evidence__id">${esc(e.evidence_id)}${e.query_id ? ' · truy vấn ' + esc(e.query_id) : ''}</div>
-                ${e.detail ? `<div>${esc(e.detail)}</div>` : ''}${rows ? `<table>${rows}</table>` : ''}${more}</div>`;
-        }).join('');
-        const version = data.ontology_version ? `<p class="qa-evidence__id">Phiên bản ontology: ${esc(data.ontology_version)}</p>` : '';
-        return (facts ? `<p><b>Dữ kiện trong câu trả lời và bằng chứng:</b></p><ul class="qa-evidence__facts">${facts}</ul>` : '')
-            + (items || '<p>Câu trả lời không nêu dữ kiện học vụ nào.</p>') + version;
-    }
-
-    function addMessage(kind, html) {
-        const el = document.createElement('div');
-        el.className = `qa-msg qa-msg--${kind}`;
-        el.innerHTML = `<div class="qa-msg__body">${html}</div>`;
-        log.appendChild(el);
+    function addMessage(kind, html, { withTime = true } = {}) {
+        const row = document.createElement('div');
+        row.className = `qa-row qa-row--${kind}`;
+        const face = kind === 'bot' ? `<span class="qa-row__avatar"><img src="${esc(avatar)}" alt=""></span>` : '';
+        row.innerHTML = `${face}<div class="qa-row__main"><div class="qa-msg__body">${html}</div>${
+            withTime ? `<time class="qa-msg__time">${esc(time())}</time>` : ''}</div>`;
+        log.appendChild(row);
         log.scrollTop = log.scrollHeight;
-        return el;
+        return row;
     }
 
     function showSubject(students) {
@@ -62,51 +78,33 @@
             : `Câu vừa rồi gồm <strong>${esc(students.length)} sinh viên</strong>; câu tiếp theo hãy nêu lại sinh viên.`;
     }
 
-    // Ai đã hiểu câu hỏi (dữ kiện luôn lấy từ ontology/bộ máy gợi ý, không từ LLM).
-    function parserLabel(parser) {
-        const p = String(parser || '');
-        if (p.startsWith('llm')) return 'hiểu câu hỏi bằng Gemini';
-        if (p.includes('fallback')) return 'hiểu câu hỏi bằng bộ luật (Gemini lỗi)';
-        return 'hiểu câu hỏi bằng bộ luật';
-    }
-
-    function addAnswer(data) {
-        showSubject(data.students);
-        const badge = data.refused ? '<span class="qa-badge qa-badge--refused">Từ chối / ngoài phạm vi</span>'
-            : '<span class="qa-badge qa-badge--ok">Đã kiểm chứng</span>';
-        const hasEvidence = (data.evidence || []).length > 0;
-        const el = addMessage('bot', `${formatAnswer(data.answer)}
-            <div class="qa-msg__meta">${badge}${hasEvidence ? '<button type="button" class="qa-msg__evidence-toggle">Xem bằng chứng</button>' : ''}
-                <span>${esc(parserLabel(data.parser))} · ${esc((Number(data.latency_ms) / 1000).toFixed(1))} giây</span></div>
-            ${hasEvidence ? `<div class="qa-evidence" hidden>${evidenceHtml(data)}</div>` : ''}`);
-        const toggle = el.querySelector('.qa-msg__evidence-toggle');
-        toggle?.addEventListener('click', () => {
-            const box = el.querySelector('.qa-evidence');
-            box.hidden = !box.hidden;
-            toggle.textContent = box.hidden ? 'Xem bằng chứng' : 'Ẩn bằng chứng';
-        });
-    }
-
     async function ask(question) {
         addMessage('user', esc(question));
-        const typing = addMessage('bot', '<span class="qa-typing">Đang tra cứu chương trình đào tạo…</span>');
+        const typing = addMessage('bot', '<span class="qa-typing" aria-label="Đang trả lời"><i></i><i></i><i></i></span>', { withTime: false });
         send.disabled = true;
         try {
             const response = await fetch('/api/qa/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question }) });
             const body = await response.json().catch(() => ({}));
             typing.remove();
             if (!response.ok || !body.success) {
-                addMessage('bot', `<p>Không gửi được câu hỏi (${esc(body.error || response.status)}). Bạn thử lại sau nhé.</p>`);
+                addMessage('bot', '<p>Mình chưa gửi được câu hỏi này. Bạn thử lại sau ít phút nhé.</p>');
                 return;
             }
-            addAnswer(body.data);
+            showSubject(body.data.students);
+            addMessage('bot', formatAnswer(body.data.answer));
         } catch (error) {
             typing.remove();
-            addMessage('bot', '<p>Không kết nối được máy chủ. Bạn thử lại sau nhé.</p>');
+            addMessage('bot', '<p>Không kết nối được máy chủ. Bạn kiểm tra mạng rồi thử lại nhé.</p>');
         } finally {
             send.disabled = false;
             input.focus();
         }
+    }
+
+    function autoGrow() {
+        input.style.height = 'auto';
+        input.style.height = `${Math.min(input.scrollHeight, 126)}px`;
+        input.style.overflowY = input.scrollHeight > 126 ? 'auto' : 'hidden';
     }
 
     function setOpen(open) {
@@ -118,11 +116,13 @@
 
     $('qaChatToggle').addEventListener('click', () => setOpen(true));
     $('qaChatClose').addEventListener('click', () => setOpen(false));
+    document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && root.dataset.open === 'true') setOpen(false); });
     $('qaChatReset').addEventListener('click', async () => {
         await fetch('/api/qa/reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(() => {});
-        log.querySelectorAll('.qa-msg').forEach((el, i) => { if (i > 0) el.remove(); });
+        log.querySelectorAll('.qa-row').forEach((el) => el.remove());
         const subject = $('qaChatSubject');
         if (subject) { subject.hidden = true; subject.textContent = ''; }
+        input.focus();
     });
     log.addEventListener('click', (event) => {
         const chip = event.target.closest('.qa-chip');
@@ -133,9 +133,12 @@
         const question = input.value.trim();
         if (!question || send.disabled) return;
         input.value = '';
+        autoGrow();
         ask(question);
     });
+    input.addEventListener('input', autoGrow);
+    input.closest('.qa-chat__composer').addEventListener('click', (event) => { if (!event.target.closest('button')) input.focus(); });
     input.addEventListener('keydown', (event) => {
-        if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); form.requestSubmit(); }
+        if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); form.requestSubmit(); }
     });
 })();

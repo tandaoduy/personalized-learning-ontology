@@ -263,3 +263,72 @@ class Reference:
                       if self.recommended(e) > nxt and c not in passed and c not in english and self.prerequisites_met(program, spec_id, c, passed))
         due = sorted(c for c, e in entries.items() if self.recommended(e) <= nxt and c not in passed)
         return {"pool_upper_bound": pool, "due_now_or_earlier": due, "next_semester": nxt}
+
+    # ----- câu hỏi về CTĐT, tiến độ, tên gọi thiếu, học phần ngoài CTĐT (bổ sung 2026-12) -----
+    PROGRAM_FIELDS = ("programName", "trainingDuration", "totalCredits", "requiredCredits", "electiveCredits", "degreeName")
+
+    def program_meta(self, program: Program) -> dict:
+        return {f: str(v) for f in self.PROGRAM_FIELDS if (v := self.graph.value(program.node, BASE[f])) is not None}
+
+    @staticmethod
+    def entries_all(program: Program) -> dict[str, dict]:
+        """Mọi học phần của CTĐT, tính cả mục của mọi chuyên ngành (hỏi về CTĐT không phải của mình)."""
+        out: dict[str, dict] = {}
+        for spec in [None, *program.specs]:
+            for code, entry in program.entries(spec).items():
+                out.setdefault(code, entry)
+        return out
+
+    # "học" đứng sau các từ này là đuôi của từ ghép ("khoa học", "tin học"…): "học máy" không phải "Khoa học máy tính".
+    HOC_COMPOUND = frozenset("khoa tin sinh hoa toan van ngu dia su triet tam y duoc te".split())
+
+    def name_matches(self, code: str, phrase: str) -> bool:
+        """Tên học phần khớp cụm từ người hỏi gõ: một từ thì phải là chữ đầu tên ("toán" -> "Toán rời rạc", không phải
+        "Phương pháp tính toán"); nhiều từ thì là một đoạn trọn từ trong tên, trừ "học …" nằm trong từ ghép."""
+        name, key = f" {fold(self.courses[code]['name'])} ", f" {fold(phrase)} "
+        if len(key.split()) == 1:
+            return name.startswith(key)
+        start = name.find(key)
+        while start >= 0:
+            before = name[:start].split()
+            if not (key.startswith(" hoc ") and before and before[-1] in self.HOC_COMPOUND):
+                return True
+            start = name.find(key, start + 1)
+        return False
+
+    def program_courses(self, program: Program, spec_id, *, own: bool, blocks=(), kind=None, semester=None, keyword=None) -> list[str]:
+        """Học phần của CTĐT thỏa bộ lọc (khối kiến thức theo tiền tố, bắt buộc/tự chọn, học kỳ trong khung, cụm tên)."""
+        entries = program.entries(spec_id) if own else self.entries_all(program)
+        out = []
+        for code, e in entries.items():
+            if code not in self.courses:
+                continue
+            if blocks and not any(e["block"] == b or (b.endswith(".") and e["block"].startswith(b)) for b in blocks):
+                continue
+            if kind and e["kind"] != kind:
+                continue
+            if semester and e["semester"] != semester:
+                continue
+            if keyword and not self.name_matches(code, keyword):
+                continue
+            out.append(code)
+        return sorted(out)
+
+    def homes(self, code: str) -> list[str]:
+        """Các CTĐT có học phần này (ở bất kỳ chuyên ngành nào)."""
+        return sorted(pid for pid, p in self.programs.items() if code in self.entries_all(p))
+
+    def progress(self, program: Program, spec_id, current_semester: int, passed: set[str], failed: set[str]) -> dict:
+        """Trễ tiến độ: còn môn đã rớt chưa học lại (`debts`) hoặc môn bắt buộc (tính tốt nghiệp) xếp ở học kỳ trước
+        `current_semester` mà chưa học (`overdue`, không tính môn đã rớt). Môn nợ "đang chặn" khi là tiên quyết của môn
+        chưa đạt trong CTĐT."""
+        entries = program.entries(spec_id)
+        debts = sorted(c for c in failed if c not in passed)
+        overdue = sorted(c for c, e in entries.items() if e["kind"] == "required" and e["counts"] and e["semester"]
+                         and e["semester"] < current_semester and c not in passed and c not in failed)
+        blocked = {c: sorted(d for d in entries if c in self.courses[d]["prereqs"] and d not in passed) for c in debts}
+        return {"on_track": not debts and not overdue, "debts": debts, "overdue": overdue,
+                "blocking": {c: v for c, v in blocked.items() if v}}
+
+    def partial_candidates(self, phrase: str) -> list[str]:
+        return sorted(c for c, row in self.courses.items() if not row["archived"] and self.name_matches(c, phrase))

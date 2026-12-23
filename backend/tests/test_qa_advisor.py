@@ -144,12 +144,14 @@ def test_failed_answer_single_and_brief_are_verified(engine, service, failing_st
     other = profile("002", "Trần Thị Bình")
     parsed = router.parse(failing_student, "sinh viên rớt những môn nào?")
     one = compose_sections("q", [Section(failing_student, router.run(failing_student, parsed))], {}, engine.course_data)
-    assert one.verified and "Sinh viên 004" in one.text and "INS326" in one.text and "đang chặn" in one.text
+    assert one.verified and "Sinh viên 004" in one.text and "INS326" in one.text and "cần môn này làm điều kiện" in one.text
     assert "bạn" not in one.text.split("\n", 2)[1]                      # cố vấn hỏi: gọi "sinh viên", không gọi "bạn"
     sections = [Section(s, router.run(s, parsed, detail=False)) for s in (failing_student, other)]
     many = compose_sections("q", sections, {}, engine.course_data)
     assert many.verified and "1/2 sinh viên" in many.text and "- 1 sinh viên còn lại không nợ" in many.text
-    assert "004 – Phạm Minh Châu: nợ 2 học phần: INS326 (2.5, 3.7); SSH313 (4.7)" in many.text
+    names = {c: engine.course_data[c]["name"] for c in ("INS326", "SSH313")}
+    assert (f"004 – Phạm Minh Châu: nợ 2 học phần:\n  - INS326 – {names['INS326']} (2.5, 3.7)\n"
+            f"  - SSH313 – {names['SSH313']} (4.7)") in many.text         # ghi rõ tên môn, không chỉ mã
 
 
 def test_router_without_student_asks_for_student_but_answers_course_info(engine, service):

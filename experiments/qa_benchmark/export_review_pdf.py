@@ -21,6 +21,7 @@ from pathlib import Path
 
 from backend.app.config import Config
 
+from . import chat_cases
 from .build_questions import ALIASES_PATH, OUT, Builder, describe_gold
 
 REVIEW_DIR = OUT / "review"
@@ -33,7 +34,10 @@ INTENT_VI = {
     "WHY_PLAN": "Vì sao hệ thống đề xuất kế hoạch",
     "PLAN_REQUEST": "Yêu cầu lập kế hoạch học kỳ sau",
     "OUT_OF_SCOPE": "Ngoài phạm vi (phải từ chối)",
-    "FAILED_COURSES": "Sinh viên đã rớt những môn nào",
+    "FAILED_COURSES": "Đã rớt những môn nào",
+    "PROGRAM_INFO": "Hỏi về chương trình đào tạo (gồm môn gì, bao nhiêu môn, khối kiến thức, môn ngoài CTĐT)",
+    "GRADE": "Hỏi điểm học phần, bảng điểm, điểm trung bình tích lũy",
+    "POLITENESS": "Nhắc nhở khi dùng từ ngữ khiếm nhã",
 }
 ADVISOR_SECTION = "Câu hỏi của cố vấn học tập (về sinh viên lớp mình phụ trách)"
 CATEGORY_VI = {
@@ -43,12 +47,21 @@ CATEGORY_VI = {
     "missing_entity": "Không nêu tên môn", "unknown_course": "Môn không tồn tại", "context_pronoun": "Hỏi tiếp \u201cmôn đó\u201d",
     "entity_typo": "Sai chính tả trong tên môn", "compound": "Câu ghép nhiều ý", "out_of_scope": "Ngoài phạm vi",
     "abbreviation": "Tên viết tắt",
+    "program_own": "CTĐT của mình: lọc theo khối / loại / học kỳ / tên", "program_no_diacritics": "CTĐT của mình, không dấu",
+    "program_overview": "Tổng quan CTĐT", "program_other": "CTĐT khác (không phải của mình)", "program_list": "Danh sách CTĐT",
+    "outside_program": "Học phần ngoài CTĐT của mình", "progress": "Có bị trễ tiến độ không", "priority": "Cần học gấp môn nào",
+    "shorten_with_debts": "Rút ngắn thời gian học khi đang nợ môn", "why_must": "Vì sao phải học môn X",
+    "partial_name": "Gọi tên môn không đầy đủ (\u201cmôn an toàn\u201d)",
     "advisor_id": "Cố vấn: nêu mã sinh viên", "advisor_name": "Cố vấn: nêu họ tên", "advisor_plain": "Cố vấn: họ tên không dấu",
     "advisor_given": "Cố vấn: gọi tên (em …)", "advisor_compound": "Cố vấn: câu ghép", "advisor_context": "Cố vấn: hỏi tiếp \u201csinh viên đó\u201d",
     "advisor_many": "Cố vấn: nhiều sinh viên", "advisor_class": "Cố vấn: cả lớp", "advisor_out_of_scope": "Cố vấn: sinh viên lớp khác",
     "advisor_ambiguous": "Cố vấn: tên trùng nhiều sinh viên", "advisor_missing": "Cố vấn: không nêu sinh viên",
+    **chat_cases.CATEGORY_VI,
 }
 ORDER = list(INTENT_VI)
+# Nhóm câu bổ sung (2026-12) từ các trường hợp sinh viên hỏi thật lúc thử chatbot: in nhãn "MỚI" để thầy/cô duyệt riêng.
+NEW_CATEGORIES = {"program_own", "program_no_diacritics", "program_overview", "program_other", "program_list", "outside_program",
+                  "progress", "priority", "shorten_with_debts", "why_must", "partial_name"} | chat_cases.CATEGORIES
 
 
 def inline(text: str) -> str:
@@ -83,8 +96,15 @@ def who(student: dict | None, record: dict | None = None) -> str:
     if not student:
         return "Không gắn sinh viên (hỏi theo danh mục học phần chung)"
     spec = f", chuyên ngành {student['specialization']}" if student["specialization"] else ""
+    status = "đúng tiến độ"
+    if student.get("course_grades"):
+        status += "; điểm và GPA là giả lập"
+    if student.get("profile"):
+        names = lambda codes: ", ".join(codes) or "không có"
+        status = (f"chậm tiến độ: chưa học {names(student['not_taken'])}"
+                  + (f"; đã rớt {names(student['failed_courses'])}" if student.get("failed_courses") else ""))
     return (f"Sinh viên tổng hợp: CTĐT {student['program_id']}{spec}, lớp {student['academic_class']}, "
-            f"đã học xong kỳ {student['current_semester']} đúng tiến độ ({len(student['passed_courses'])} học phần đã đạt)")
+            f"đã học xong kỳ {student['current_semester']}, {status} ({len(student['passed_courses'])} học phần đã đạt)")
 
 
 CSS = """
@@ -109,7 +129,7 @@ ul.sub li { break-inside: avoid; }
 .comment { border-bottom: 1px dotted #777; height: 6mm; margin-top: 1mm; font-size: 9pt; color: #666; }
 .note { font-size: 9pt; color: #333; font-style: italic; }
 .flag { font-size: 9.5pt; font-weight: bold; color: #a00; border: 1.5px solid #a00; padding: 1mm 2mm; margin-top: 1mm; }
-.lead p { margin: 1.5mm 0; } .sign td { height: 16mm; }
+.lead p { margin: 1.5mm 0; } b.new { color: #fff; background: #1d4ed8; padding: 0 1.5mm; border-radius: 1mm; } .sign td { height: 16mm; }
 """
 
 
@@ -120,6 +140,7 @@ def build_html(builder: Builder, questions: list[dict], students: dict, manifest
     refuse = sum(q["should_refuse"] for q in questions)
     clarify = sum(1 for q in questions if q["gold"].get("type") == "clarify")
     flagged = sum("CẦN CỐ VẤN QUYẾT ĐỊNH" in q["notes"] for q in questions)
+    new = sum(q["category"] in NEW_CATEGORIES for q in questions)
     parts = [f"<!DOCTYPE html><html lang='vi'><head><meta charset='utf-8'><title>Phiếu duyệt bộ câu hỏi chatbot</title><style>{CSS}</style></head><body>"]
     parts.append("<h1>Phiếu duyệt bộ câu hỏi kiểm thử<br>Chatbot hỏi đáp học vụ dựa trên ontology</h1>")
     parts.append("<div class='lead'>"
@@ -133,8 +154,13 @@ def build_html(builder: Builder, questions: list[dict], students: dict, manifest
                  "<li><b>Đáp án đúng:</b> đáp án vàng đúng với CTĐT. Với câu ngoài phạm vi hoặc mơ hồ, đáp án đúng là "
                  "<i>từ chối</i> hoặc <i>hỏi lại</i>, không phải trả lời.</li>"
                  "<li>Nếu sai, đánh dấu <b>Sai</b> và ghi ngắn lý do / đáp án đúng ở dòng nhận xét.</li></ol>"
-                 "<p>Sinh viên trong câu hỏi là <b>hồ sơ tổng hợp</b> (không phải sinh viên thật), học đúng tiến độ theo khung CTĐT. "
+                 "<p>Sinh viên trong câu hỏi là <b>hồ sơ tổng hợp</b> (không phải sinh viên thật), học đúng tiến độ theo khung CTĐT; "
+                 "riêng câu hỏi trễ tiến độ / học gấp có hồ sơ chậm tiến độ (ghi rõ môn chưa học, môn đã rớt). "
                  "Danh sách môn dài được in theo hai cột.</p>"
+                 + (f"<p><b>Câu có nhãn MỚI</b> ({new} câu): nhóm bổ sung từ các lần thử chatbot: hỏi về chương trình đào tạo, "
+                    "có bị trễ tiến độ không, cần học gấp môn nào, rút ngắn thời gian khi đang nợ môn, vì sao phải học môn X, "
+                    "gọi tên môn không đầy đủ, học phần ngoài CTĐT của mình, hỏi tiếp dựa vào câu trước, chỉ hỏi mã học phần, "
+                    "hỏi điểm (sinh viên và cố vấn), từ ngữ khiếm nhã.</p>" if new else "")
                  + (f"<p><b>Câu có khung đỏ</b> ({flagged} câu): dữ liệu ontology và quy tắc trong code của hệ thống khác nhau, "
                     "cần thầy/cô cho biết đáp án đúng.</p>" if flagged else "") + "</div>")
     parts.append("<h2>Phân bố</h2><table><tr><th>Nhóm câu hỏi</th><th class='n'>Số câu</th></tr>"
@@ -158,7 +184,7 @@ def build_html(builder: Builder, questions: list[dict], students: dict, manifest
         parts.append(f"<h2 class='intent'>{html.escape(title)} ({len(rows)} câu)</h2>")
         for q in rows:
             student = students.get(q["student_ref"])
-            extra = " · cần một lần chạy Agent" if q["requires_run"] else ""
+            extra = (" · cần một lần chạy Agent" if q["requires_run"] else "") + (" · <b class='new'>MỚI</b>" if q["category"] in NEW_CATEGORIES else "")
             parts.append("<div class='q'>"
                          f"<div class='head'><span class='id'>{q['id']}</span><span>Loại: {html.escape(CATEGORY_VI.get(q['category'], q['category']))}{extra}</span></div>"
                          f"<div class='text'>{html.escape(q['question'])}</div>"

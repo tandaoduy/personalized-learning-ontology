@@ -1,50 +1,67 @@
-<link rel="stylesheet" href="{{ url_for('static', filename='css/qa-chat.css') }}">
+{#- Chatbot hỏi đáp học vụ. Đổi tên/ảnh đại diện của chatbot ở ba biến dưới đây. -#}
+{% set qa_bot_name = "Sao Mai" %}
+{% set qa_bot_avatar = url_for('static', filename='images/sao-mai-avatar.png') %}
+{% set qa_bot_welcome = url_for('static', filename='images/sao-mai.png') %}
 {% set qa_advisor = session.get("role") == "advisor" %}
-<div class="qa-chat" id="qaChat" data-open="false" data-role="{{ 'advisor' if qa_advisor else 'student' }}">
-    <button class="qa-chat__fab" type="button" id="qaChatToggle" aria-controls="qaChatPanel" aria-expanded="false">
-        <span aria-hidden="true">?</span> Hỏi đáp học vụ
+<link rel="stylesheet" href="{{ url_for('static', filename='css/qa-chat.css', v='qa-6') }}">
+<div class="qa-chat" id="qaChat" data-open="false" data-role="{{ 'advisor' if qa_advisor else 'student' }}"
+     data-bot-name="{{ qa_bot_name }}" data-bot-avatar="{{ qa_bot_avatar }}">
+    <button class="qa-chat__fab" type="button" id="qaChatToggle" aria-controls="qaChatPanel" aria-expanded="false"
+            title="Hỏi {{ qa_bot_name }}" aria-label="Mở chatbot {{ qa_bot_name }}">
+        <img src="{{ qa_bot_avatar }}" alt="">
     </button>
-    <section class="qa-chat__panel" id="qaChatPanel" role="dialog" aria-label="Chatbot hỏi đáp học vụ" hidden>
+    <section class="qa-chat__panel" id="qaChatPanel" role="dialog" aria-label="Chatbot {{ qa_bot_name }}" hidden>
         <header class="qa-chat__head">
-            <div>
-                <strong>Hỏi đáp học vụ</strong>
-                <small>Mọi câu trả lời đều lấy từ chương trình đào tạo và có bằng chứng</small>
+            <span class="qa-chat__head-avatar"><img src="{{ qa_bot_avatar }}" alt=""></span>
+            <div class="qa-chat__head-title">
+                <strong>{{ qa_bot_name }}</strong>
+                <small>Trợ lý học vụ</small>
             </div>
             <div class="qa-chat__head-actions">
-                <button type="button" id="qaChatReset" title="Cuộc trò chuyện mới">Mới</button>
-                <button type="button" id="qaChatClose" aria-label="Đóng">×</button>
+                <button type="button" id="qaChatReset" title="Cuộc trò chuyện mới" aria-label="Cuộc trò chuyện mới">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.66-5.66M20 12a8 8 0 0 1-13.66 5.66"/><path d="M18 3v4h-4M6 21v-4h4"/></svg>
+                </button>
+                <button type="button" id="qaChatClose" title="Thu nhỏ" aria-label="Đóng">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                </button>
             </div>
         </header>
         <div class="qa-chat__subject" id="qaChatSubject" hidden></div>
         <div class="qa-chat__log" id="qaChatLog" aria-live="polite">
-            <div class="qa-msg qa-msg--bot">
-                <div class="qa-msg__body">
-                    {% if qa_advisor %}
-                    <p>Chào thầy/cô! Mình trả lời về sinh viên thuộc các lớp thầy/cô phụ trách: nêu mã sinh viên, họ tên, tên lớp hoặc “cả lớp”. Ví dụ:</p>
-                    <div class="qa-chat__chips">
-                        <button type="button" class="qa-chip">Cả lớp có những sinh viên nào đang nợ môn?</button>
-                        <button type="button" class="qa-chip">SV004 rớt những môn nào?</button>
-                        <button type="button" class="qa-chip">Sinh viên đó còn thiếu gì để tốt nghiệp?</button>
-                        <button type="button" class="qa-chip">Lập kế hoạch kỳ sau cho SV001, SV003 và SV007</button>
-                        <button type="button" class="qa-chip">Cơ sở dữ liệu có bao nhiêu tín chỉ?</button>
-                    </div>
-                    {% else %}
-                    <p>Chào bạn! Mình trả lời các câu hỏi về chương trình đào tạo của bạn. Ví dụ:</p>
-                    <div class="qa-chat__chips">
-                        <button type="button" class="qa-chip">Muốn học Cấu trúc dữ liệu và giải thuật cần hoàn thành môn nào?</button>
-                        <button type="button" class="qa-chip">Em còn thiếu gì để tốt nghiệp?</button>
-                        <button type="button" class="qa-chip">Em đã rớt những môn nào?</button>
-                        <button type="button" class="qa-chip">Nếu rớt Cơ sở dữ liệu thì ảnh hưởng những môn nào?</button>
-                        <button type="button" class="qa-chip">Kỳ sau tôi nên học những môn nào?</button>
-                    </div>
-                    {% endif %}
+            <div class="qa-welcome" id="qaWelcome">
+                <span class="qa-welcome__avatar"><img src="{{ qa_bot_welcome }}" alt=""></span>
+                {% if qa_advisor %}
+                <h3>Chào thầy/cô, mình là {{ qa_bot_name }}</h3>
+                <p>Mình hỗ trợ tra cứu sinh viên thuộc các lớp thầy/cô phụ trách. Hãy nêu mã sinh viên, họ tên, tên lớp hoặc “cả lớp”.</p>
+                <div class="qa-welcome__label">Thầy/cô có thể hỏi</div>
+                <div class="qa-chat__chips">
+                    <button type="button" class="qa-chip">Cả lớp có những sinh viên nào đang nợ môn?</button>
+                    <button type="button" class="qa-chip">SV004 rớt những môn nào?</button>
+                    <button type="button" class="qa-chip">Sinh viên đó còn thiếu gì để tốt nghiệp?</button>
+                    <button type="button" class="qa-chip">Lập kế hoạch kỳ sau cho SV001, SV003 và SV007</button>
                 </div>
+                {% else %}
+                <h3>Xin chào, mình là {{ qa_bot_name }}</h3>
+                <p>Mình giúp bạn tra cứu chương trình đào tạo, tiến độ học tập và gợi ý kế hoạch cho kỳ tới.</p>
+                <div class="qa-welcome__label">Bạn có thể hỏi</div>
+                <div class="qa-chat__chips">
+                    <button type="button" class="qa-chip">Kỳ sau tôi nên học những môn nào?</button>
+                    <button type="button" class="qa-chip">Em còn thiếu gì để tốt nghiệp?</button>
+                    <button type="button" class="qa-chip">Nếu rớt Cơ sở dữ liệu thì ảnh hưởng những môn nào?</button>
+                    <button type="button" class="qa-chip">Học kỳ tới mình có nên học vượt không?</button>
+                </div>
+                {% endif %}
             </div>
         </div>
         <form class="qa-chat__form" id="qaChatForm" autocomplete="off">
-            <textarea id="qaChatInput" rows="2" maxlength="500" placeholder="Nhập câu hỏi (Enter để gửi, Shift+Enter xuống dòng)" required></textarea>
-            <button type="submit" id="qaChatSend">Gửi</button>
+            <div class="qa-chat__composer">
+                <textarea id="qaChatInput" rows="1" maxlength="500" placeholder="Nhập câu hỏi cho {{ qa_bot_name }}…" aria-label="Câu hỏi" required></textarea>
+                <button type="submit" id="qaChatSend" aria-label="Gửi">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+                </button>
+            </div>
+            <p class="qa-chat__note">{{ qa_bot_name }} trả lời dựa trên chương trình đào tạo và hồ sơ học tập.</p>
         </form>
     </section>
 </div>
-<script src="{{ url_for('static', filename='js/qa-chat.js', v='qa-2') }}" defer></script>
+<script src="{{ url_for('static', filename='js/qa-chat.js', v='qa-6') }}" defer></script>

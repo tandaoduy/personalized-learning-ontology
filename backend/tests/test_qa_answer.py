@@ -76,9 +76,12 @@ def test_out_of_scope_is_refused_without_facts(ask):
     assert a.refused and a.verified and not a.facts and a.text == A.SCOPE_TEXT
 
 
-def test_unknown_or_missing_course_asks_back_without_inventing(ask):
+def test_unknown_course_is_reported_absent_and_missing_course_asks_back(ask):
     a = ask("Môn ZZZ9999 có bao nhiêu tín chỉ?")
-    assert not a.facts and "học phần nào" in a.text and "ZZZ9999" not in a.text
+    assert a.verified and "Không có học phần" in a.text and "ZZZ9999" in a.text
+    assert {f.kind for f in a.facts} == {"absent"}                # không kèm học phần hay số tín chỉ nào
+    a = ask("Có bao nhiêu tín chỉ vậy?")
+    assert not a.facts and "học phần nào" in a.text
 
 
 def test_ambiguous_name_lists_only_ontology_candidates(ask, engine):
