@@ -45,3 +45,6 @@ delivery/
 # parsed-ontology cache (regenerated automatically)
 *.graph.pkl
 *.graph.pkl.*.tmp
+
+# macOS
+.DS_Store
