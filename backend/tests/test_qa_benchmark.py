@@ -43,7 +43,7 @@ def students():
 
 
 def test_size_and_per_intent_minimum(questions):
-    assert 150 <= len(questions) <= 250
+    assert 250 <= len(questions) <= 350
     counts = Counter(q["primary_intent"] for q in questions)
     assert all(counts[i] >= 25 for i in CORE), counts
     assert counts["OUT_OF_SCOPE"] >= 15
@@ -62,7 +62,7 @@ def test_ids_unique_fields_and_splits(questions):
 def test_required_difficulty_categories_are_present(questions):
     categories = {q["category"] for q in questions}
     assert {"standard", "natural", "no_diacritics", "typo", "short", "by_code", "ambiguous_name", "missing_entity", "unknown_course",
-            "out_of_scope", "context_pronoun", "entity_typo", "compound", "missing_data", "with_student"} <= categories
+            "out_of_scope", "context_pronoun", "entity_typo", "compound", "missing_data", "with_student", "abbreviation"} <= categories
 
 
 def test_every_program_in_ontology_is_covered(in_sync, builder, questions):
@@ -102,6 +102,15 @@ def test_refusal_and_clarification_flags_match_gold(questions):
             assert q["gold"]["reason"] in ("course_ambiguous", "course_missing")
             if q["gold"]["reason"] == "course_ambiguous":
                 assert len(q["gold"]["candidates"]) >= 2
+
+
+def test_abbreviation_questions_resolve_or_ask(in_sync, builder, questions):
+    abbr = [q for q in questions if q["category"] == "abbreviation"]
+    assert len(abbr) >= 10
+    assert any(q["entities"] for q in abbr) and any(q["gold"].get("type") == "clarify" for q in abbr)
+    for q in abbr:
+        assert q["mentions"] and q["mentions"][0] in q["question"]
+        assert bool(q["entities"]) != (q["gold"].get("type") == "clarify"), q["id"]
 
 
 def test_gold_is_informative_not_trivial(questions):

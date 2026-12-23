@@ -6,10 +6,12 @@ Giai đoạn 0 của [kế hoạch chatbot](../../docs/KE_HOACH_CHATBOT_ONTOLOGY
 
 | File | Nội dung |
 |---|---|
-| `questions.jsonl` | 245 câu, mỗi dòng một câu (schema bên dưới) |
+| `questions.jsonl` | 307 câu, mỗi dòng một câu (schema bên dưới) |
 | `students.jsonl` | sinh viên **tổng hợp** (không dùng dữ liệu sinh viên thật) dựng từ khung từng CTĐT |
 | `coverage.md` | bảng phân bố theo intent, loại câu, CTĐT, dev/test |
 | `review_sample.md` | mẫu ≈30% (chọn đều theo intent và loại câu) để cố vấn/giảng viên tích [x] đúng/sai |
+| `review/phieu_duyet_bo_cau_hoi.pdf` | phiếu duyệt **toàn bộ** câu hỏi (đáp án vàng dạng đọc được, ô Đúng/Sai/Nhận xét, phụ lục tên gọi tắt) để in đưa cố vấn; sinh bằng `export_review_pdf.py` (Chrome headless) |
+| `export_review_pdf.py` | xuất phiếu duyệt HTML/PDF từ các file trên |
 | `verify_report.md` | kết quả đối chiếu đáp án vàng với các QA tool |
 | `MANIFEST.json` | băm nội dung, băm ontology, seed, `frozen` |
 | `reference.py` | bộ đọc ontology **độc lập** tính đáp án vàng (không import `backend/app/qa`) |
@@ -26,7 +28,7 @@ Mọi CTĐT, lớp, chuyên ngành, học phần được duyệt từ ontology 
 
 `id`, `split` (dev/test), `primary_intent`, `intents` (câu ghép có nhiều intent), `question`, `category`, `program_id`, `student_ref`, `history` (các lượt trước, cho "môn đó"), `entities` (mã học phần đúng), `mentions` (cụm từ nhắc tới học phần), `should_refuse`, `refusal_reason`, `requires_run` (cần một lần chạy Agent đã lưu), `gold`, `notes`.
 
-Loại câu: `standard`, `natural` (văn nói), `no_diacritics`, `typo` (sai chính tả ở phần khung câu), `short`, `by_code`, `with_student`, `course_specific`, `missing_data` (đề cương còn trống), `ambiguous_name` (tên trùng nhiều mã), `missing_entity`, `unknown_course`, `context_pronoun`, `entity_typo` (sai chính tả ngay trong tên môn), `compound`, `out_of_scope`.
+Loại câu: `standard`, `natural` (văn nói), `no_diacritics`, `typo` (sai chính tả ở phần khung câu), `short`, `by_code`, `with_student`, `course_specific`, `missing_data` (đề cương còn trống), `ambiguous_name` (tên trùng nhiều mã), `missing_entity`, `unknown_course`, `context_pronoun`, `entity_typo` (sai chính tả ngay trong tên môn), `compound`, `out_of_scope`. `abbreviation`: tên viết tắt (CSDL, OOP, CTDL&GT…), lấy từ [knowledge/aliases/course_aliases.json](../../knowledge/aliases/course_aliases.json) (cố vấn duyệt) và chữ cái đầu tên học phần trong ontology; viết tắt ứng với nhiều học phần thì đáp án là hỏi lại.
 
 ## Đáp án vàng (gold)
 
@@ -45,9 +47,9 @@ Loại câu: `standard`, `natural` (văn nói), `no_diacritics`, `typo` (sai ch�
 ## Độ tin cậy của đáp án vàng
 
 1. `reference.py` tính gold từ đồ thị RDF bằng một cài đặt riêng, không dùng code của các tool.
-2. `verify_gold.py` đối chiếu với các tool trên mọi câu máy tính được: **171/171 khớp**. Hai lần đầu có lệch, đều do bộ đọc tham chiếu thiếu luật hợp lệ chứ không phải tool sai: khối I.4 (chứng chỉ, `countsTowardTotal=false`) không tính vào điều kiện tốt nghiệp; môn thay thế còn phải qua luật mở lớp nên tool được phép trả "không có môn thay" nếu mọi môn trong nhóm bị loại kèm lý do. Gold đã được sửa theo dữ liệu ontology, không sửa theo đầu ra của tool.
+2. `verify_gold.py` đối chiếu với các tool trên mọi câu máy tính được: **214/215 khớp**. Câu lệch duy nhất (Q-COURSE_INFO-070, SOT301) là chỗ ontology ghi 0 tín chỉ còn code dùng quy tắc riêng 1 tín chỉ đăng ký (`NON_GPA_ONE_CREDIT_COURSES`): gold giữ giá trị ontology và câu được đánh dấu **CẦN CỐ VẤN QUYẾT ĐỊNH** trong phiếu duyệt (cùng 3 câu Giáo dục quốc phòng có tín chỉ hiển thị khác ontology). Trước đó, hai lần lệch đầu đều do bộ đọc tham chiếu thiếu luật hợp lệ chứ không phải tool sai: khối I.4 (chứng chỉ, `countsTowardTotal=false`) không tính vào điều kiện tốt nghiệp; môn thay thế còn phải qua luật mở lớp nên tool được phép trả "không có môn thay" nếu mọi môn trong nhóm bị loại kèm lý do. Gold đã được sửa theo dữ liệu ontology, không sửa theo đầu ra của tool.
 3. `verify_gold.py` còn kiểm **độc lập** mọi đề xuất của tool thỏa: tiên quyết, song hành, kỳ mở, kỳ khuyến nghị (trừ học vượt) và tổng tín chỉ ≤ 27; `--exhaustive` thử mọi môn tự chọn của mọi sinh viên tổng hợp và nhiều mức tín chỉ mục tiêu.
-4. Cố vấn kiểm tra thủ công `review_sample.md` (chưa làm; cần trước khi đóng băng).
+4. Cố vấn kiểm tra thủ công phiếu `review/phieu_duyet_bo_cau_hoi.pdf` (chưa làm; cần trước khi đóng băng).
 
 ## Giới hạn đã biết
 
@@ -59,6 +61,6 @@ Loại câu: `standard`, `natural` (văn nói), `no_diacritics`, `typo` (sai ch�
 
 ## Quy trình đóng băng
 
-1. Cố vấn duyệt `review_sample.md`; sửa mẫu câu/gold nếu sai và sinh lại.
+1. Cố vấn duyệt phiếu PDF (`python -m experiments.qa_benchmark.export_review_pdf`) và danh sách tên gọi tắt; sửa mẫu câu/gold/tên gọi tắt nếu sai, sinh lại và xuất lại phiếu.
 2. `python -m experiments.qa_benchmark.build_questions --freeze` ghi `frozen: true` cùng băm. Sau đó không sửa `questions.jsonl`; sinh lại mà nội dung đổi thì script từ chối.
 3. Chỉnh luật/prompt chỉ trên tập `dev`; báo cáo kết quả trên `test`.
