@@ -9,6 +9,8 @@ from backend.app.schemas import (CandidateCourse, CandidatePlan, GenerationAttem
 from backend.app.services.recommendation_engine import RecommendationEngine
 from ._envelope import fail, now, ok
 
+MUST_INCLUDE_BOOST = 1_000_000.0  # lớn hơn mọi điểm ưu tiên của engine (≤ ~10^5)
+
 
 def generate_candidates(context: ToolCallContext, request: PlanningRequest, student_snapshot: StudentSnapshot,
                         knowledge_snapshot: KnowledgeSnapshot, profile: StudentProfile,
@@ -22,7 +24,9 @@ def generate_candidates(context: ToolCallContext, request: PlanningRequest, stud
         if course_space is not None:
             allowed = course_space.eligible_courses | course_space.conditional_courses
             eligible = [item for item in eligible if item.code in allowed]
-        eligible = sorted(eligible, key=lambda item: item.code)
+        must_include = adjustment.must_include if adjustment else frozenset()
+        must_exclude = adjustment.must_exclude if adjustment else frozenset()
+        eligible = sorted((item for item in eligible if item.code not in must_exclude), key=lambda item: item.code)
         # The legacy public method searches every eligible course and has no
         # expansion budget. Limit its already ranked input before invoking the
         # same Beam Search primitive so an Agent run can honor its time budget.
@@ -30,6 +34,14 @@ def generate_candidates(context: ToolCallContext, request: PlanningRequest, stud
             rng = random.Random(seed + offset)
             # Legacy ranking adds noise in place; isolate each attempt.
             ranked = engine._random_select_electives(deepcopy(eligible), engine.elective_quotas, goal, rng, seed + offset)
+            if must_include:
+                # Học phần người dùng yêu cầu thêm phải vào được tập tìm kiếm (đứng đầu, ưu tiên cao) để Beam Search
+                # chọn nếu hợp lệ; mọi ràng buộc (tín chỉ, song hành, nhóm tự chọn) vẫn do Beam Search và validator
+                # kiểm, nên học phần không thể thêm vẫn bị loại ở bước lọc bên dưới.
+                for item in ranked:
+                    if item.code in must_include:
+                        item.total_priority_score += MUST_INCLUDE_BOOST
+                ranked.sort(key=lambda item: item.code not in must_include)
             # Đúng tiến độ: lấy đủ mọi học phần đến kỳ theo khung CTĐT và học phần lại (chỉ chặn bởi trần tín chỉ
             # của quy chế; vượt trần thì học phần lại giữ trước nhờ mức ưu tiên). Tăng tốc: theo số tín chỉ mục tiêu.
             credit_cap = None if request.goal == "on_time" else request.target_credits
