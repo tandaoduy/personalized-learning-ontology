@@ -1,7 +1,7 @@
 {
   "frozen": false,
   "seed": 20261223,
-  "ontology_sha256": "4903c3888c27bdd4706f4142e69c9629bc96b17742131e0273999adf0f26ad0d",
+  "ontology_sha256": "b413626559fe996b0128359aa2c879cad264cc31bccca482581e9ac4f899138a",
   "programs": [
     "CNTT_2023",
     "CNTT_CLC_2023",
@@ -23,6 +23,6 @@
     "POLITENESS": 2,
     "GRADE": 21
   },
-  "questions_sha256": "1cc4fa129cfeaeebe516d648113f0a798a2a63931a6595e1456b8d53da0c2f53",
-  "students_sha256": "24dfff78cdf3096108673bfbc5b1734694842c160eba50ed64ab4ddbaeb59c9b"
+  "questions_sha256": "07be2ad5ed151fd8c7ce36786430fa7c3e5a2ecfd44dff4b64b0483f4c13056c",
+  "students_sha256": "eed148fb29fab81326a80fb17e9754893a262c95997474007ff52c0505c08252"
 }

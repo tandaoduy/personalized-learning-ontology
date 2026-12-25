@@ -6,7 +6,7 @@ Giai đoạn 0 của [kế hoạch chatbot](../../docs/KE_HOACH_CHATBOT_ONTOLOGY
 
 | File | Nội dung |
 |---|---|
-| `questions.jsonl` | 448 câu (307 câu của sinh viên + 39 câu của cố vấn + 102 câu bổ sung), mỗi dòng một câu (schema bên dưới) |
+| `questions.jsonl` | **491 câu** = 307 câu gốc của sinh viên + 39 câu của cố vấn + 102 câu bổ sung + 43 câu bổ sung lần 2 (trong đó 45 câu của cố vấn: 39 + 6 câu hỏi điểm), mỗi dòng một câu (schema bên dưới). Số này phải khớp `MANIFEST.json` (có test kiểm tra) |
 | `students.jsonl` | sinh viên **tổng hợp** (không dùng dữ liệu sinh viên thật) dựng từ khung từng CTĐT, cộng danh sách lớp tổng hợp cho câu của cố vấn (`roster: advisor`: họ tên, mã số, lịch sử rớt môn đều giả lập) |
 | `coverage.md` | bảng phân bố theo intent, loại câu, CTĐT, dev/test |
 | `review_sample.md` | mẫu ≈30% (chọn đều theo intent và loại câu) để cố vấn/giảng viên tích [x] đúng/sai |
@@ -17,6 +17,7 @@ Giai đoạn 0 của [kế hoạch chatbot](../../docs/KE_HOACH_CHATBOT_ONTOLOGY
 | `reference.py` | bộ đọc ontology **độc lập** tính đáp án vàng (không import `backend/app/qa`) |
 | `build_questions.py` | sinh bộ câu hỏi tất định từ ontology |
 | `verify_gold.py` | đối chiếu gold với tool |
+| `audit_gold.py` → `audit_gold.md` | rà soát chỗ gold khác ontology hoặc không kiểm chứng được: học phần 0 tín chỉ và nguồn chính thức, câu "không có tiên quyết", dữ liệu thiếu |
 
 Chạy: `python -m experiments.qa_benchmark.build_questions`, rồi `python -m experiments.qa_benchmark.verify_gold` (cần `PYTHONPATH=.`). Test: `backend/tests/test_qa_benchmark.py`.
 
@@ -95,9 +96,10 @@ Hồ sơ tổng hợp thêm: mỗi CTĐT một sinh viên có đủ điểm (`�
 ## Độ tin cậy của đáp án vàng
 
 1. `reference.py` tính gold từ đồ thị RDF bằng một cài đặt riêng, không dùng code của các tool.
-2. `verify_gold.py` đối chiếu với các tool trên mọi câu máy tính được: **350/350 khớp**, cộng **45/45** câu của cố vấn (bộ nhận diện sinh viên ra đúng sinh viên / đúng lý do từ chối, hỏi lại; môn rớt, môn bị chặn và tiến độ tốt nghiệp khớp đáp án). Lần đối chiếu đầu của câu cố vấn phát hiện một lỗi thật của hệ thống: `ProgressRiskAnalyzer` bỏ mất chữ "đ" khi bỏ dấu nên lần học "Chưa đạt" có điểm ≥ 4 bị tính là đạt (188 sinh viên thật bị ảnh hưởng); đã sửa trong code, không sửa gold. Bốn môn ontology ghi 0 tín chỉ (SOT301, QPAD011, QPAD02, QPAD033) dùng giá trị trong code theo quyết định đã chốt: SOT301 = 1 (`NON_GPA_ONE_CREDIT_COURSES`), QPAD011/QPAD02/QPAD033 = 3/2/1 (`PROGRAM_DISPLAY_CREDITS`); gold ghi chú rõ giá trị ontology và quy tắc áp dụng. Trước đó, hai lần lệch đầu đều do bộ đọc tham chiếu thiếu luật hợp lệ chứ không phải tool sai: khối I.4 (chứng chỉ, `countsTowardTotal=false`) không tính vào điều kiện tốt nghiệp; môn thay thế còn phải qua luật mở lớp nên tool được phép trả "không có môn thay" nếu mọi môn trong nhóm bị loại kèm lý do. Gold đã được sửa theo dữ liệu ontology, không sửa theo đầu ra của tool.
+2. `verify_gold.py` đối chiếu với các tool trên mọi câu máy tính được: **350/350 khớp**, cộng **45/45** câu của cố vấn (bộ nhận diện sinh viên ra đúng sinh viên / đúng lý do từ chối, hỏi lại; môn rớt, môn bị chặn và tiến độ tốt nghiệp khớp đáp án). Lần đối chiếu đầu của câu cố vấn phát hiện một lỗi thật của hệ thống: `ProgressRiskAnalyzer` bỏ mất chữ "đ" khi bỏ dấu nên lần học "Chưa đạt" có điểm ≥ 4 bị tính là đạt (188 sinh viên thật bị ảnh hưởng); đã sửa trong code, không sửa gold. Năm học phần ontology ghi 0 tín chỉ (SOT301, QPAD011, QPAD02, QPAD033, QPAD044) dùng giá trị trong code theo quyết định nội bộ đã chốt: SOT301 = 1 (`NON_GPA_ONE_CREDIT_COURSES`), QPAD011/QPAD02/QPAD033/QPAD044 = 3/2/1/2 (`PROGRAM_DISPLAY_CREDITS`); gold ghi chú rõ giá trị ontology và quy tắc áp dụng. **Quyết định này chưa được đối chiếu với CTĐT/quy định chính thức**: `audit_gold.py` đánh dấu "chưa có nguồn" cho cả năm học phần, và 42 câu có danh sách môn/tổng tín chỉ phụ thuộc chúng (xem `audit_gold.md`). Còn ba học phần 0 tín chỉ khác không có quy tắc (MAE3098, MAE3099, SH1), gold lấy đúng giá trị ontology. Trước đó, hai lần lệch đầu đều do bộ đọc tham chiếu thiếu luật hợp lệ chứ không phải tool sai: khối I.4 (chứng chỉ, `countsTowardTotal=false`) không tính vào điều kiện tốt nghiệp; môn thay thế còn phải qua luật mở lớp nên tool được phép trả "không có môn thay" nếu mọi môn trong nhóm bị loại kèm lý do. Gold đã được sửa theo dữ liệu ontology, không sửa theo đầu ra của tool.
 3. `verify_gold.py` còn kiểm **độc lập** mọi đề xuất của tool thỏa: tiên quyết, song hành, kỳ mở, kỳ khuyến nghị (trừ học vượt) và tổng tín chỉ ≤ 27; `--exhaustive` thử mọi môn tự chọn của mọi sinh viên tổng hợp (kể cả sinh viên đang nợ môn) và nhiều mức tín chỉ mục tiêu. Môn học lại theo luật mở lớp riêng (`reference.offered_retake`: khung CTĐT của sinh viên, `openSemesterType`, `recommendedInSemester` hoặc vị trí trong khung CTĐT khác), cài lại độc lập theo quy tắc của hệ thống.
-4. Cố vấn kiểm tra thủ công phiếu `review/phieu_duyet_bo_cau_hoi.pdf` (chưa làm; cần trước khi đóng băng).
+4. `audit_gold.py` rà soát gold với ontology: 0 sai lệch chưa giải thích, 0 `expect_missing` sai; còn 5 quy tắc tín chỉ chưa có nguồn chính thức và 17 câu khẳng định "không có tiên quyết/song hành" trên dữ liệu mà ontology không phân biệt được "không có" với "chưa nhập".
+5. Cố vấn kiểm tra thủ công phiếu `review/phieu_duyet_bo_cau_hoi.pdf` (chưa làm; cần trước khi đóng băng).
 
 ## Giới hạn đã biết
 

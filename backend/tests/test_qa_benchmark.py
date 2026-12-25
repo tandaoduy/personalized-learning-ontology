@@ -194,3 +194,21 @@ def test_chat_cases_cover_follow_up_codes_rude_words_and_grades(students, questi
             assert all(g["taken"] == (c in grades) and g.get("grade") == grades.get(c) for c, g in gold["courses"].items())
         if q["category"] in ("grade_other_student", "advisor_grade_out_of_scope"):
             assert q["should_refuse"]
+
+
+def test_documented_question_count_matches_manifest(questions):
+    """Tài liệu từng ghi 346/448 câu khi bộ đã là 491: số câu ghi trong README, coverage và kế hoạch phải khớp MANIFEST."""
+    manifest = json.loads((OUT / "MANIFEST.json").read_text(encoding="utf-8"))
+    n = manifest["count"]
+    assert n == len(questions)
+    assert f"**{n} câu**" in (OUT / "README.md").read_text(encoding="utf-8")
+    assert f"**{n}**" in (OUT / "coverage.md").read_text(encoding="utf-8")
+    assert f"({n} câu:" in (Path(__file__).resolve().parents[2] / "docs" / "KE_HOACH_CHATBOT_ONTOLOGY_QA.md").read_text(encoding="utf-8")
+
+
+def test_gold_audit_has_no_unexplained_mismatch(in_sync):
+    """Mọi chỗ gold khác ontology phải được một quy tắc đã chốt giải thích; quy tắc chưa có nguồn chính thức thì báo cáo nêu rõ."""
+    from experiments.qa_benchmark.audit_gold import audit
+    a = audit()
+    assert not a["unexplained"], a["unexplained"]
+    assert not a["expect_missing_bad"], a["expect_missing_bad"]
