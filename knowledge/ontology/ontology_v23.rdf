@@ -23499,7 +23499,7 @@
     <courseName>Giáo dục Quốc phòng - An ninh 2 (Công tác quốc phòng và an ninh)</courseName>
     <credit rdf:datatype="http://www.w3.org/2001/XMLSchema#double">0.0</credit>
     <programCredit rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">2</programCredit>
-    <excludedFromAccumulation rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">false</excludedFromAccumulation>
+    <excludedFromAccumulation rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</excludedFromAccumulation>
     <managedByUnit rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#Unit_TrungTamGDQPAN"/>
   </rdf:Description>
   <rdf:Description rdf:about="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#CR_65132353_FLS314">
@@ -36159,7 +36159,7 @@
     <courseName>Giáo dục Quốc phòng - An ninh 3 (Quân sự chung)</courseName>
     <credit rdf:datatype="http://www.w3.org/2001/XMLSchema#double">0.0</credit>
     <programCredit rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</programCredit>
-    <excludedFromAccumulation rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">false</excludedFromAccumulation>
+    <excludedFromAccumulation rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</excludedFromAccumulation>
     <managedByUnit rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#Unit_TrungTamGDQPAN"/>
   </rdf:Description>
   <rdf:Description rdf:about="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#CR_65134243_85108">
@@ -57198,7 +57198,7 @@
     <courseName>Giáo dục Quốc phòng - An ninh 1 (Đường lối quốc phòng của Đảng Cộng sản Việt Nam)</courseName>
     <credit rdf:datatype="http://www.w3.org/2001/XMLSchema#double">0.0</credit>
     <programCredit rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">3</programCredit>
-    <excludedFromAccumulation rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">false</excludedFromAccumulation>
+    <excludedFromAccumulation rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</excludedFromAccumulation>
     <managedByUnit rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#Unit_TrungTamGDQPAN"/>
   </rdf:Description>
   <rdf:Description rdf:about="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#CA_67133186_NEC321_Term_2025_2026_HK2_1">
@@ -81759,7 +81759,7 @@
     <courseName>Giáo dục Quốc phòng - An ninh 4 (Kỹ thuật chiến đấu bộ binh và chiến thuật)</courseName>
     <credit rdf:datatype="http://www.w3.org/2001/XMLSchema#double">0.0</credit>
     <programCredit rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">2</programCredit>
-    <excludedFromAccumulation rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">false</excludedFromAccumulation>
+    <excludedFromAccumulation rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</excludedFromAccumulation>
     <managedByUnit rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#Unit_TrungTamGDQPAN"/>
   </rdf:Description>
   <rdf:Description rdf:about="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#CA_65130390_SSH378_Term_2023_2024_HK1_1">
