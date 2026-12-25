@@ -49,3 +49,5 @@ delivery/
 # macOS
 .DS_Store
 /artifacts/qa_logs/
+
+/artifacts/qa_benchmark_runs/

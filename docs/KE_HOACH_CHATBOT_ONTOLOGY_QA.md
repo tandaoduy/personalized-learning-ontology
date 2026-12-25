@@ -118,4 +118,9 @@ Script: `experiments/run_qa_benchmark.py`, kết quả `docs/QA_BENCHMARK_RESULT
 1. Gửi cô xác nhận danh sách 5 intent và các baseline QA-B1/B2/B3.
 2. Viết 30–40 câu đầu tiên của bộ test (mỗi intent 6–8 câu) để xác định yêu cầu thực của tool.
 3. Cài `dependents_of` + `QAFact` (phần khó nhất về logic, và chưa có sẵn).
-4. Quyết định LLM sử dụng (API hay mô hình cục bộ) vì ảnh hưởng đến đo thời gian phản hồi và chi phí thực nghiệm.
+4. ~~Quyết định LLM sử dụng~~ **Đã chốt (2026-12-25): một LLM qua API (Gemini, đã tích hợp ở `backend/app/qa/llm_gemini.py`) cho cả QA-B1, QA-B2, QA-O1.**
+   - Lý do: giá trị khoa học nằm ở ontology + verifier nên cả bốn hệ thống phải dùng *cùng* một LLM; mô hình cục bộ nhỏ hiểu tiếng Việt/viết tắt kém, khiến chênh lệch bị quy cho mô hình chứ không phải ontology; chi phí API cho ~300 câu × 4 hệ thống × 3 lần chạy là nhỏ.
+   - Cố định để tái lập: `GEMINI_MODEL` ghi cụ thể (không dùng alias "latest") vào protocol đóng băng; `temperature=0`; lưu phản hồi thô của mọi lần gọi (`rows.jsonl`); chạy lại 3 lần và báo cáo độ ổn định, không giả định temperature 0 là tất định tuyệt đối.
+   - Phạm vi LLM của QA-O1: chỉ *hiểu câu hỏi* (function calling, không thấy kết quả tool/hồ sơ). Câu trả lời dùng template tiếng Việt, **không paraphrase** ở bản chính, nên ảo giác bằng 0 theo thiết kế; paraphrase (nếu còn thời gian) là biến thể QA-O1+ riêng.
+   - Mô hình cục bộ (Ollama) chỉ làm phụ lục/ablation "chạy được khi không có API", không dùng cho kết quả chính.
+5. Chạy thực nghiệm: `python experiments/run_qa_benchmark.py --system B3|O1|B1 --split dev|test [--repeat 3]` (QA-B2 chưa cài đặt). Kết quả ở `artifacts/qa_benchmark_runs/<hệ thống>_<thời điểm>/` (`rows.jsonl`, `summary.md`, `meta.json`). Chưa báo cáo số liệu cho đến khi bộ câu hỏi được đóng băng.

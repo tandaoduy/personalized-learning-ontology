@@ -112,3 +112,16 @@ Hồ sơ tổng hợp thêm: mỗi CTĐT một sinh viên có đủ điểm (`�
 1. Cố vấn duyệt phiếu PDF (`python -m experiments.qa_benchmark.export_review_pdf`) và danh sách tên gọi tắt; sửa mẫu câu/gold/tên gọi tắt nếu sai, sinh lại và xuất lại phiếu.
 2. `python -m experiments.qa_benchmark.build_questions --freeze` ghi `frozen: true` cùng băm. Sau đó không sửa `questions.jsonl`; sinh lại mà nội dung đổi thì script từ chối.
 3. Chỉnh luật/prompt chỉ trên tập `dev`; báo cáo kết quả trên `test`.
+
+## Chạy hệ thống trên bộ câu hỏi
+
+`python experiments/run_qa_benchmark.py --system B3 --split dev` (B3: luật + ontology, không LLM; O1: thêm Gemini hiểu câu hỏi, cần `QA_LLM_PROVIDER=gemini`, `GEMINI_API_KEY`, `GEMINI_MODEL`; B1: LLM thuần chỉ nhận câu hỏi; B2 chưa cài đặt). Test bộ chấm: `backend/tests/test_qa_run_benchmark.py`.
+
+Phạm vi chấm của bộ chạy hiện tại và các điều cần biết khi đọc kết quả:
+
+- **Bỏ qua** câu cố vấn và câu cần chạy Agent (`requires_run`, `PLAN_REQUEST`, gồm `WHY_PLAN`): ghi `skipped`, không tính vào mẫu số.
+- **Chưa chấm được bằng máy** (`correct = null`, cần chấm tay): điểm số / GPA, `program_list`, `program_overview`, câu nhắc nhở lẫn câu hỏi. Vẫn đo ảo giác và độ trễ.
+- Chấm theo **tập mã học phần** trích từ văn bản câu trả lời (mọi hệ thống như nhau), trừ ba trường hợp mà câu trả lời ontology còn liệt kê cả kế hoạch đúng tiến độ / môn bị chặn: ACCELERATE, SUBSTITUTE và `own_failed` của B3/O1 chấm theo kết quả có cấu trúc của tool (`structured`), còn B1 chấm theo văn bản. Mã do chính người hỏi gõ không bị tính là ảo giác.
+- Hành vi từ chối / hỏi lại của B1 được đoán theo từ khóa (heuristic), của B3/O1 lấy từ trạng thái từng phần của câu trả lời. Nên chấm tay mẫu để xác nhận heuristic B1.
+- ACCELERATE/SUBSTITUTE chỉ có cận trên: "không đề xuất môn nào" không bị tính là sai, nên độ đầy đủ của hai intent này chưa đo.
+- Bộ chấm được viết sau khi xem kết quả B3 trên tập `dev` và đã sửa 5 chỗ chấm sai do chính bộ chấm (không sửa gold hay hệ thống để khớp). Trước khi báo cáo, đóng băng bộ chấm cùng bộ câu hỏi.
