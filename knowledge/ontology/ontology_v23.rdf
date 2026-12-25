@@ -6205,7 +6205,6 @@
     <hasCourseAttempt rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#CA_65134603_85065_Term_2023_2024_HK1_1"/>
     <hasCourseAttempt rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#CA_65134603_FLS310_Term_2023_2024_HK1_1"/>
     <hasCourseAttempt rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#CA_65134603_FLS312_Term_2023_2024_HK1_1"/>
-    <hasCourseAttempt rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#CA_65134603_MAE3098_Term_2023_2024_HK1_1"/>
     <hasCourseAttempt rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#CA_65134603_MAT327_Term_2023_2024_HK1_1"/>
     <hasCourseAttempt rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#CA_65134603_PHY310_Term_2023_2024_HK1_1"/>
     <hasCourseAttempt rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#CA_65134603_POL307_Term_2023_2024_HK1_1"/>
@@ -24162,7 +24161,6 @@
     <hasCourseResult rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#CR_65134603_FLS312"/>
     <hasCourseResult rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#CR_65134603_FLS313"/>
     <hasCourseResult rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#CR_65134603_FLS314"/>
-    <hasCourseResult rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#CR_65134603_MAE3098"/>
     <hasCourseResult rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#CR_65134603_MAT322"/>
     <hasCourseResult rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#CR_65134603_MAT327"/>
     <hasCourseResult rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#CR_65134603_MAT328"/>
@@ -35869,7 +35867,6 @@
     <hasCourseResult rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#CR_65131441_FLS315"/>
     <hasCourseResult rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#CR_65131441_INS326"/>
     <hasCourseResult rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#CR_65131441_INS330"/>
-    <hasCourseResult rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#CR_65131441_MAE3099"/>
     <hasCourseResult rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#CR_65131441_MAE3207"/>
     <hasCourseResult rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#CR_65131441_MAE331"/>
     <hasCourseResult rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#CR_65131441_MAT327"/>
@@ -40728,14 +40725,6 @@
     <hasCourseStatus rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#ExemptStatus"/>
     <attemptNumber rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</attemptNumber>
     <attemptInRecord rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#STR_67132612_Term_2025_2026_HK1"/>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#CR_65131441_MAE3099">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#NamedIndividual"/>
-    <rdf:type rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#CourseResult"/>
-    <forCourse rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#MAE3099"/>
-    <grade rdf:datatype="http://www.w3.org/2001/XMLSchema#float">6.8</grade>
-    <hasFinalCourseStatus rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#PassedStatus"/>
-    <resultSummarizesAttempt rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#CA_65131441_MAE3099_Term_2023_2024_HK1_1"/>
   </rdf:Description>
   <rdf:Description rdf:about="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#CR_67132920_POL307">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#NamedIndividual"/>
@@ -66031,14 +66020,6 @@
     <grade rdf:datatype="http://www.w3.org/2001/XMLSchema#float">5.3</grade>
     <sectionCode>65CNTT2</sectionCode>
     <attemptInRecord rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#STR_65132224_Term_2024_2025_HK1"/>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#CR_65134603_MAE3098">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#NamedIndividual"/>
-    <rdf:type rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#CourseResult"/>
-    <forCourse rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#MAE3098"/>
-    <grade rdf:datatype="http://www.w3.org/2001/XMLSchema#float">6.8</grade>
-    <hasFinalCourseStatus rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#PassedStatus"/>
-    <resultSummarizesAttempt rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#CA_65134603_MAE3098_Term_2023_2024_HK1_1"/>
   </rdf:Description>
   <rdf:Description rdf:about="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#CR_65134382_85105">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#NamedIndividual"/>
@@ -104213,20 +104194,6 @@
     <attemptInRecord rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#STR_66130304_Term_2024_2025_HK3"/>
     <hasCourseStatus rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#NoGradeStatus"/>
   </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#MAE3098">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#NamedIndividual"/>
-    <rdf:type rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#Course"/>
-    <rdf:type rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#ElectiveCourse"/>
-    <rdf:type rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#GeneralEducationCourse"/>
-    <isElectiveForMajor rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#CNTT"/>
-    <recommendedInSemester rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#Semester1"/>
-    <courseCode>MAE3098</courseCode>
-    <courseName>Nhập môn ngành KT Cơ khí động lực</courseName>
-    <credit rdf:datatype="http://www.w3.org/2001/XMLSchema#double">0.0</credit>
-    <openSemesterType rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">12</openSemesterType>
-    <excludedFromAccumulation rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">false</excludedFromAccumulation>
-    <managedByUnit rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#Unit_KhoaCNTT"/>
-  </rdf:Description>
   <rdf:Description rdf:about="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#CR_67132574_SOT301">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#NamedIndividual"/>
     <rdf:type rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#CourseResult"/>
@@ -106356,7 +106323,6 @@
     <hasCourseAttempt rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#CA_65131441_FLS312_Term_2023_2024_HK1_1"/>
     <hasCourseAttempt rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#CA_65131441_FLS313_Term_2023_2024_HK1_1"/>
     <hasCourseAttempt rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#CA_65131441_FLS314_Term_2023_2024_HK1_1"/>
-    <hasCourseAttempt rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#CA_65131441_MAE3099_Term_2023_2024_HK1_1"/>
     <hasCourseAttempt rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#CA_65131441_MAT327_Term_2023_2024_HK1_1"/>
     <hasCourseAttempt rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#CA_65131441_POL307_Term_2023_2024_HK1_1"/>
     <hasCourseAttempt rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#CA_65131441_SOT381_Term_2023_2024_HK1_1"/>
@@ -111545,18 +111511,6 @@
     <forCourse rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#SOT301"/>
     <grade rdf:datatype="http://www.w3.org/2001/XMLSchema#float">8.0</grade>
     <hasFinalCourseStatus rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#PassedStatus"/>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#MAE3099">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#NamedIndividual"/>
-    <rdf:type rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#Course"/>
-    <rdf:type rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#ElectiveCourse"/>
-    <rdf:type rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#GeneralEducationCourse"/>
-    <isElectiveForMajor rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#CNTT"/>
-    <recommendedInSemester rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#Semester1"/>
-    <courseCode>MAE3099</courseCode>
-    <courseName>Nhập môn ngành Khoa học hàng hải</courseName>
-    <credit rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">0</credit>
-    <openSemesterType rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">12</openSemesterType>
   </rdf:Description>
   <rdf:Description rdf:about="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#CR_65131205_85097">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#NamedIndividual"/>
@@ -117999,16 +117953,6 @@
     <grade rdf:datatype="http://www.w3.org/2001/XMLSchema#float">5.4</grade>
     <sectionCode>65CNTT1</sectionCode>
     <attemptInRecord rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#STR_65131264_Term_2023_2024_HK2"/>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#CA_65134603_MAE3098_Term_2023_2024_HK1_1">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#NamedIndividual"/>
-    <rdf:type rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#CourseAttempt"/>
-    <attemptForCourse rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#MAE3098"/>
-    <hasCourseStatus rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#PassedStatus"/>
-    <attemptNumber rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</attemptNumber>
-    <grade rdf:datatype="http://www.w3.org/2001/XMLSchema#float">6.8</grade>
-    <sectionCode>65CKDL</sectionCode>
-    <attemptInRecord rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#STR_65134603_Term_2023_2024_HK1"/>
   </rdf:Description>
   <rdf:Description rdf:about="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#CA_65133684_FLS310_Term_2023_2024_HK1_1">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#NamedIndividual"/>
@@ -167225,16 +167169,6 @@
     <grade rdf:datatype="http://www.w3.org/2001/XMLSchema#float">2.7</grade>
     <hasFinalCourseStatus rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#FailedStatus"/>
     <resultSummarizesAttempt rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#CA_65130925_INS326_Term_2024_2025_HK1_1"/>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#CA_65131441_MAE3099_Term_2023_2024_HK1_1">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#NamedIndividual"/>
-    <rdf:type rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#CourseAttempt"/>
-    <attemptForCourse rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#MAE3099"/>
-    <hasCourseStatus rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#PassedStatus"/>
-    <attemptNumber rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</attemptNumber>
-    <grade rdf:datatype="http://www.w3.org/2001/XMLSchema#float">6.8</grade>
-    <sectionCode>65KHHH1</sectionCode>
-    <attemptInRecord rdf:resource="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#STR_65131441_Term_2023_2024_HK1"/>
   </rdf:Description>
   <rdf:Description rdf:about="http://www.semanticweb.org/henrydao/ontologies/2025/7/TrainingProgramOntology#CA_65131182_POL308_Term_2024_2025_HK1_1">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#NamedIndividual"/>

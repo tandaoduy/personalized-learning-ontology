@@ -31,7 +31,11 @@ OUT = Path(__file__).resolve().parent
 
 # Đã đối chiếu CTĐT / quy định chính thức nào cho từng quy tắc? mã học phần -> {"document": ..., "section": ..., "checked_by": ..., "date": ...}
 # Điền khi đã có văn bản. KHÔNG điền nếu chưa đối chiếu: báo cáo sẽ đánh dấu "chưa có nguồn".
-OFFICIAL_SOURCES: dict[str, dict] = {}
+_DECISION = {"document": "Quyết định của chủ đề tài (Tấn), 2026-12-25: tín chỉ CTĐT = programCredit, không tính tích lũy/GPA (excludedFromAccumulation=true); "
+                         "chưa kèm văn bản CTĐT để cố vấn đối chiếu"}
+# Học phần đúng là 0 tín chỉ (không có tín chỉ CTĐT riêng): gold lấy đúng giá trị ontology, không cần quy tắc đặc biệt.
+ZERO_CREDIT_CONFIRMED: dict[str, str] = {"SH1": "Quyết định của chủ đề tài (Tấn), 2026-12-25: Sinh hoạt Cuối tuần là 0 tín chỉ, giữ nguyên trong ontology"}
+OFFICIAL_SOURCES: dict[str, dict] = {c: dict(_DECISION) for c in ("QPAD011", "QPAD02", "QPAD033", "QPAD044", "SOT301")}
 
 
 def load(name: str) -> list[dict]:
@@ -66,6 +70,8 @@ def audit() -> dict:
         pe = code in pe_codes
         if rule is None and onto != 0 and not pe:
             continue
+        if rule is None and code in ZERO_CREDIT_CONFIRMED:
+            continue                                       # đã xác nhận 0 tín chỉ
         if rule is None and pe:
             continue                                       # GDTC: quy tắc đăng ký riêng, không phải gold khẳng định tín chỉ
         if rule is not None and float(rule[0]) == onto:

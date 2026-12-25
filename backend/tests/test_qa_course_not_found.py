@@ -51,8 +51,8 @@ def test_does_not_claim_absence_without_an_unknown_course(ask, question):
 
 
 def test_search_covers_courses_outside_the_program_and_merged_codes(ask):
-    outcome, answer = ask("môn hàng hải là gì")                       # không thuộc CTĐT của sinh viên nhưng có trong ontology
-    assert outcome.clarification["candidates"] == ["MAE3099"] and "MAE3099" in answer.text
+    outcome, answer = ask("môn ô tô là gì")                           # không thuộc CTĐT của sinh viên nhưng có trong ontology
+    assert outcome.clarification["candidates"] == ["AUE319"] and "AUE319" in answer.text
     outcome, answer = ask("SOT348 là gì")                             # mã phụ của INT6900
     assert outcome.status == "ok" and "INT6900" in answer.text
 

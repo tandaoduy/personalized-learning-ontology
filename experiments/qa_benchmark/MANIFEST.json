@@ -1,7 +1,7 @@
 {
   "frozen": false,
   "seed": 20261223,
-  "ontology_sha256": "b413626559fe996b0128359aa2c879cad264cc31bccca482581e9ac4f899138a",
+  "ontology_sha256": "6d8c89017e1e53a58b32c1e2c221db8c092992ae41852d723cff76182dceb409",
   "programs": [
     "CNTT_2023",
     "CNTT_CLC_2023",

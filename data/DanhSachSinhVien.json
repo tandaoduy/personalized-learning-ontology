@@ -149267,7 +149267,6 @@
             "FLS312": "Tiếng Anh A2.1",
             "FLS313": "Tiếng Anh A2.2",
             "FLS314": "Tiếng Anh B1.1",
-            "MAE3099": "Nhập môn ngành Khoa học hàng hải",
             "SOT381": "Tin học đại cương A (LT+TH)",
             "MAT327": "Toán 1",
             "SSH379": "Ngôn ngữ học thuật",
@@ -149354,14 +149353,6 @@
                 "course_name": "Triết học Mác - Lênin",
                 "grade": 2.3,
                 "status": "Chưa đạt",
-                "academic_year": "2023-2024",
-                "grade_specified": true
-            },
-            {
-                "course_code": "MAE3099",
-                "course_name": "Nhập môn ngành Khoa học hàng hải",
-                "grade": 6.8,
-                "status": "Đạt",
                 "academic_year": "2023-2024",
                 "grade_specified": true
             },
@@ -149813,17 +149804,6 @@
                 "course_name": "Triết học Mác - Lênin",
                 "grade": 2.3,
                 "status": "Chưa đạt",
-                "semester_taken": 1,
-                "academic_year": "2023-2024",
-                "actual_term": 1,
-                "attempt_number": 1,
-                "grade_specified": true
-            },
-            {
-                "course_code": "MAE3099",
-                "course_name": "Nhập môn ngành Khoa học hàng hải",
-                "grade": 6.8,
-                "status": "Đạt",
                 "semester_taken": 1,
                 "academic_year": "2023-2024",
                 "actual_term": 1,
@@ -150355,7 +150335,6 @@
             "FLS310": "Tiếng Anh A1",
             "FLS312": "Tiếng Anh A2.1",
             "POL307": "Triết học Mác - Lênin",
-            "MAE3098": "Nhập môn ngành KT Cơ khí động lực",
             "PHY310": "Vật lý đại cương 1",
             "SOT381": "Tin học đại cương A (LT+TH)",
             "MAT327": "Toán 1",
@@ -150418,14 +150397,6 @@
                 "grade": 5.4,
                 "status": "Đạt",
                 "academic_year": "2025-2026",
-                "grade_specified": true
-            },
-            {
-                "course_code": "MAE3098",
-                "course_name": "Nhập môn ngành KT Cơ khí động lực",
-                "grade": 6.8,
-                "status": "Đạt",
-                "academic_year": "2023-2024",
                 "grade_specified": true
             },
             {
@@ -150754,17 +150725,6 @@
                 "course_name": "Triết học Mác - Lênin",
                 "grade": 2.9,
                 "status": "Chưa đạt",
-                "semester_taken": 1,
-                "academic_year": "2023-2024",
-                "actual_term": 1,
-                "attempt_number": 1,
-                "grade_specified": true
-            },
-            {
-                "course_code": "MAE3098",
-                "course_name": "Nhập môn ngành KT Cơ khí động lực",
-                "grade": 6.8,
-                "status": "Đạt",
                 "semester_taken": 1,
                 "academic_year": "2023-2024",
                 "actual_term": 1,

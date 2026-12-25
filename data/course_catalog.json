@@ -5053,48 +5053,6 @@
     "archived": false
   },
   {
-    "code": "MAE3098",
-    "name": "Nhập môn ngành KT Cơ khí động lực",
-    "credits": 0.0,
-    "program_credits": 0.0,
-    "excluded_from_accumulation": false,
-    "prerequisites": [],
-    "corequisites": [],
-    "required_by": [],
-    "prerequisite_chain": [],
-    "course_type": "ElectiveCourse",
-    "recommended_semester": "1",
-    "open_semester_type": 12,
-    "curriculum": [
-      {
-        "scope": "elective_major",
-        "target": "CNTT"
-      }
-    ],
-    "name_en": "",
-    "level": "",
-    "unit": {
-      "id": "KhoaCNTT",
-      "name": "Khoa Công nghệ Thông tin",
-      "parent_name": "",
-      "parent_id": null,
-      "path": "Khoa Công nghệ Thông tin"
-    },
-    "archived": false
-  },
-  {
-    "code": "MAE3099",
-    "name": "Nhập môn ngành Khoa học hàng hải",
-    "credits": 0.0,
-    "prerequisites": [],
-    "corequisites": [],
-    "required_by": [],
-    "prerequisite_chain": [],
-    "program_credits": 0.0,
-    "archived": false,
-    "excluded_from_accumulation": false
-  },
-  {
     "code": "MAE3207",
     "name": "Khoa học quản lý",
     "credits": 2.0,

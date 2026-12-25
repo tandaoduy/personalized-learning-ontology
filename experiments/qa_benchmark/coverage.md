@@ -1,7 +1,7 @@
 # Phân bố bộ câu hỏi
 
 - Tổng số câu: **491**; sinh viên tổng hợp: 15; CTĐT trong ontology: CNTT_2023, CNTT_CLC_2023, HTTTQL_2021, KHMT_2026
-- Ontology (sha256 file): `b413626559fe996b…`
+- Ontology (sha256 file): `6d8c89017e1e53a5…`
 
 ## Theo intent chính
 

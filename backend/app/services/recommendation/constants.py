@@ -128,8 +128,6 @@ EQUIVALENT_COURSES = {
 # (SSH, BUA, MKT, EPM vẫn được giữ vì là tự chọn hợp lệ của CNTT)
 NOISE_COURSES: frozenset = frozenset({
     'AUE319',   # Nhập môn ngành Kỹ thuật ô tô
-    'MAE3098',  # Nhập môn ngành KT Cơ khí động lực
-    'MAE3099',  # Nhập môn ngành Khoa học hàng hải
     'MAE3207',  # Khoa học quản lý (Cơ khí)
     'MAE331',   # Kỹ thuật thủy khí
     'MEM340',   # Cơ học ứng dụng
