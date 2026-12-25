@@ -3,7 +3,7 @@
 {% set qa_bot_avatar = url_for('static', filename='images/sao-mai-avatar.png') %}
 {% set qa_bot_welcome = url_for('static', filename='images/sao-mai.png') %}
 {% set qa_advisor = session.get("role") == "advisor" %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/qa-chat.css', v='qa-6') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/qa-chat.css', v='qa-7') }}">
 <div class="qa-chat" id="qaChat" data-open="false" data-role="{{ 'advisor' if qa_advisor else 'student' }}"
      data-bot-name="{{ qa_bot_name }}" data-bot-avatar="{{ qa_bot_avatar }}">
     <button class="qa-chat__fab" type="button" id="qaChatToggle" aria-controls="qaChatPanel" aria-expanded="false"
@@ -64,4 +64,4 @@
         </form>
     </section>
 </div>
-<script src="{{ url_for('static', filename='js/qa-chat.js', v='qa-6') }}" defer></script>
+<script src="{{ url_for('static', filename='js/qa-chat.js', v='qa-7') }}" defer></script>

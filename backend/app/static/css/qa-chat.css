@@ -2,7 +2,7 @@
 .qa-chat {
   --qa-blue: #1f4fd6; --qa-blue-2: #3b6ef5; --qa-indigo: #4338ca; --qa-navy: #14286b;
   --qa-ink: #172033; --qa-muted: #6b7489; --qa-line: #e4e9f2; --qa-bg: #f3f6fb; --qa-accent: #f5b638;
-  position: fixed; right: 22px; bottom: 22px; z-index: 900; font-size: 14px; color: var(--qa-ink);
+  position: fixed; right: 22px; bottom: 22px; z-index: 1250; /* trên .app-navbar (1200), dưới hộp thoại (1300+) */ font-size: 14px; color: var(--qa-ink);
 }
 .qa-chat * { box-sizing: border-box; }
 .qa-chat svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
