@@ -132,12 +132,14 @@ def find_impacted_courses(engine, service: OntologyEvidenceService, student, cou
 
     results: dict[str, ImpactedCourse] = {}
     skipped_passed: set[str] = set()
+    skipped_triples: set[RDFTriple] = set()       # bằng chứng quan hệ của các môn đã đạt (câu trả lời có nêu tên chúng)
     queue = deque([(code, 1, (code,), (), (), None)])
     expanded = {code}
     # Song hành: chỉ cạnh trực tiếp từ môn rớt.
     for dependent in sorted(c for c in scope if code in coreqs[c] and c != code):
         if dependent in passed:
             skipped_passed.add(dependent)
+            skipped_triples.update(edge_evidence(dependent, code, "corequisite")[0])
             continue
         t, rs = edge_evidence(dependent, code, "corequisite")
         results[dependent] = ImpactedCourse(dependent, name_of(dependent), 1, "corequisite",
@@ -150,6 +152,7 @@ def find_impacted_courses(engine, service: OntologyEvidenceService, student, cou
             if dependent in passed:
                 if depth == 1:
                     skipped_passed.add(dependent)
+                    skipped_triples.update(edge_evidence(dependent, node, "prerequisite")[0])
                 continue
             t, rs = edge_evidence(dependent, node, "prerequisite")
             all_t = trail + t
@@ -162,7 +165,7 @@ def find_impacted_courses(engine, service: OntologyEvidenceService, student, cou
                 queue.append((dependent, depth + 1, path + (dependent,), all_t, all_r, first or "prerequisite"))
 
     ordered = sorted(results.values(), key=lambda c: (c.depth, c.code))
-    all_triples = tuple(sorted({t for c in ordered for t in c.triples}, key=lambda t: t.model_dump_json()))
+    all_triples = tuple(sorted({t for c in ordered for t in c.triples} | skipped_triples, key=lambda t: t.model_dump_json()))
     query_text = edge_query + "\n" + MEMBERSHIP_QUERY.read_text(encoding="utf-8")
     query_version = "sha256:" + sha256(query_text.encode()).hexdigest()
     root = next(iter(service.course_subjects(code)), None)

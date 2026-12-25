@@ -6,7 +6,7 @@ import pytest
 from backend.app.config import Config
 from backend.app.models.student import StudentProfile
 from backend.app.qa import EntityLinker, QAToolRouter
-from backend.app.qa.understanding import DEFAULT_ALIASES_PATH, base_name, initials, load_aliases
+from backend.app.qa.understanding import DEFAULT_ALIASES_PATH, RuleBasedParser, base_name, initials, load_aliases
 from backend.app.services.ontology_evidence_service import OntologyEvidenceService
 from backend.app.services.recommendation_engine import RecommendationEngine
 
@@ -142,3 +142,20 @@ def test_typo_inside_parenthetical_picks_the_right_variant(engine, linker):
     assert only(linker, "Giáo dục thể chất mấy tín chỉ").ambiguous                 # không nói rõ môn nào: hỏi lại
     target = next(c for c in variants if "Taekwondo" in engine.course_data[c]["name"])
     assert only(linker, "Môn Giáo dục thể chất (aTekwondo) có bao nhiêu tín chỉ?").code == target
+
+
+@pytest.mark.parametrize("question, code", [
+    ("Kinh tế vĩ mô là gì", "ECS330"),
+    ("Kinh tế vi mô là gì", "ECS329"),
+    ("kinh te vi mo la gi", None),              # không dấu: không phân biệt được, phải hỏi lại
+])
+@pytest.mark.parametrize("scope", [frozenset(), frozenset({"ECS329", "ECS330"})])
+def test_names_differing_only_in_accents_follow_the_typed_accents(question, code, scope):
+    linker = EntityLinker({"ECS329": {"name": "Kinh tế vi mô"}, "ECS330": {"name": "Kinh tế vĩ mô"}}, scope, aliases=[])
+    (mention,) = linker.link(question)
+    assert mention.code == code
+    # Bộ phân tích tách mệnh đề trên bản đã bỏ dấu: dấu của câu gốc vẫn phải tới được bước khớp tên
+    (parsed,) = RuleBasedParser(linker).parse("Chào bạn! " + question + "?").intents
+    assert [m.code for m in parsed.mentions] == [code]
+    if code is None:
+        assert set(mention.candidates) == {"ECS329", "ECS330"}

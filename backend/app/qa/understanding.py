@@ -32,6 +32,18 @@ def normalize(text: str) -> str:
     return re.sub(r"\s+", " ", re.sub(r"[^\w\s]", " ", text)).strip()
 
 
+def accented_words(text: str) -> tuple[str, ...]:
+    """Các từ còn nguyên dấu, cùng thứ tự với `normalize(text).split()`. Dấu dồn về cuối từ để hai kiểu đặt dấu
+    ("hoá"/"hóa") là một."""
+    words = re.sub(r"[^\w\s]", " ", unicodedata.normalize("NFC", text.lower())).split()
+    out = []
+    for word in words:
+        chars = unicodedata.normalize("NFD", word)
+        marks = sorted(ch for ch in chars if unicodedata.category(ch) == "Mn")
+        out.append("".join(ch for ch in chars if unicodedata.category(ch) != "Mn") + "".join(marks))
+    return tuple(out)
+
+
 @dataclass(frozen=True)
 class LinkedMention:
     text: str
@@ -140,6 +152,10 @@ class EntityLinker:
             if self.method.get(key) not in ("name",):           # tên thật được ưu tiên ghi nhãn hơn viết tắt
                 self.method[key] = method
 
+        # Tên còn dấu của từng mã, để tách các tên chỉ khác nhau ở dấu ("Kinh tế vi mô" / "Kinh tế vĩ mô")
+        self._accented: dict[str, set[tuple[str, ...]]] = {
+            code.upper(): {accented_words(n) for n in (data.get("name") or "", _PAREN.sub(" ", data.get("name") or ""))}
+            for code, data in course_data.items()}
         by_base: dict[str, set[str]] = {}
         for code, data in course_data.items():
             code = code.upper()
@@ -186,8 +202,14 @@ class EntityLinker:
             codes = [c for c in codes if c in self.scope] or codes
         return (codes[0] if len(codes) == 1 else None), tuple(codes)
 
-    def link(self, text: str) -> tuple[LinkedMention, ...]:
+    def _by_accents(self, codes: set[str], words: tuple[str, ...]) -> set[str]:
+        """Người hỏi gõ đủ dấu đúng tên của một số ứng viên thì chỉ giữ các môn đó; gõ không dấu thì giữ nguyên."""
+        return {c for c in codes if words in self._accented[c]} or codes
+
+    def link(self, text: str, original: str | None = None) -> tuple[LinkedMention, ...]:
+        """`original`: cùng câu đó nhưng còn dấu, khi `text` là mệnh đề đã chuẩn hoá."""
         norm = normalize(text)
+        words = accented_words(original or text)
         taken: list[tuple[int, int]] = []
         found: list[tuple[int, LinkedMention]] = []
 
@@ -205,7 +227,9 @@ class EntityLinker:
                 if not free(m.start(), m.end()):
                     continue
                 taken.append((m.start(), m.end()))
-                code, codes = self._resolve(self.by_name[name])
+                first = norm.count(" ", 0, m.start())
+                named = self._by_accents(self.by_name[name], words[first:first + len(name.split())])
+                code, codes = self._resolve(named)
                 mention = LinkedMention(name, code, codes, self.method.get(name, "name"))
                 if code is None and len(codes) > 1:
                     # "Giáo dục thể chất (aTekwondo)": phần đầu khớp nhiều môn; thử tên đầy đủ (có ngoặc, sai chính tả nhẹ)
@@ -272,8 +296,10 @@ class EntityLinker:
             if best and shorter and len(shorter[0]) >= 4 and k_best < len(tokens):
                 last, nxt = tokens[k_best - 1], tokens[k_best]
                 # Chữ cuối của cụm có thể là của câu hỏi chứ không thuộc tên: "môn kinh tế học gì" ("học gì", không phải
-                # "Kinh tế học"), "môn đồ án có mấy tín chỉ" ("có" bỏ dấu trùng "cơ" của "Đồ án cơ sở") -> dùng cụm ngắn hơn
-                if (last == "hoc" and nxt in self._PARTIAL_VERB_HOC) or (last in self._PARTIAL_END and nxt in self._PARTIAL_END):
+                # "Kinh tế học"), "môn đồ án có mấy tín chỉ" ("có" bỏ dấu trùng "cơ" của "Đồ án cơ sở") -> dùng cụm ngắn hơn.
+                # "học" chỉ là động từ khi đứng trước _PARTIAL_VERB_HOC: "môn kinh tế học có mấy tín chỉ" giữ "kinh tế học"
+                if (last == "hoc" and nxt in self._PARTIAL_VERB_HOC) or (
+                        last != "hoc" and last in self._PARTIAL_END and nxt in self._PARTIAL_END):
                     best = shorter
             if best and len(best[0]) >= 4:
                 phrase, codes = best
@@ -655,7 +681,7 @@ class RuleBasedParser:
         for clause in _split_clauses(question):
             norm = normalize(clause)
             intent = _classify(norm)
-            mentions = self.linker.link(clause)
+            mentions = self.linker.link(clause, original_text(question, clause))
             if not mentions and _PRONOUN.search(norm) and context.last_codes:
                 mentions = tuple(LinkedMention("(ngữ cảnh)", c, (c,), "context") for c in context.last_codes)
             if intent is None and mentions and _asks_overview(norm, (m.text for m in mentions)):

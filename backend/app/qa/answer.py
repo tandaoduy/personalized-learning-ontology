@@ -268,6 +268,10 @@ def _impact(w: _Writer, r: ImpactResult) -> str:
     failed = w.course(r.failed_course, w.onto(r.evidence, f"Học phần {r.failed_course}"))
     if not r.failed_in_program:
         return f"Học phần {failed} không thuộc chương trình đào tạo {r.program_id} của {w.who}."
+    if not r.direct and not r.indirect and r.already_passed:
+        needing = w.course_list(r.already_passed, lambda c: w.onto(r.evidence, f"Học phần {r.failed_course}"))
+        return (f"Theo CTĐT {r.program_id}, {failed} là học phần điều kiện (tiên quyết hoặc song hành) của: {needing}. "
+                f"{w.who.capitalize()} đã đạt các học phần này nên nếu rớt {r.failed_course} thì cũng không bị chặn thêm học phần nào.")
     if not r.direct and not r.indirect:
         return f"Theo CTĐT {r.program_id}, rớt {failed} không ảnh hưởng tới việc học các học phần khác của {w.who}."
     lines = [f"Nếu rớt {failed}, theo CTĐT {r.program_id}, các học phần sau sẽ chưa học được cho đến khi {w.who} đạt lại môn này:"]
@@ -643,8 +647,6 @@ def _plan(w: _Writer, p: PlanExplanation, proposal: bool) -> str:
             eids = tuple(e for e in claim.evidence_ids for e in w.agent(e, f"Bằng chứng cho lý do {claim.claim_id}", claim.text))
             lines.append(f"- {w.text(claim.text, eids)}")
             w.shown_claims.add((p.plan_hash, claim.claim_id))
-    if proposal:
-        lines.append("Bạn có thể hỏi tiếp \u201cVì sao?\u201d hoặc \u201cVì sao có môn X?\u201d.")
     return "\n".join(lines)
 
 

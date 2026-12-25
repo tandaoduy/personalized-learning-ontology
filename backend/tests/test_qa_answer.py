@@ -102,3 +102,14 @@ def test_context_pronoun_follow_up(ask):
     ask("Cơ sở dữ liệu có bao nhiêu tín chỉ?", context)
     follow = ask("Học phần tiên quyết của môn đó là gì?", context)
     assert follow.verified and "INS330" in follow.text
+
+
+def test_impact_names_dependents_the_student_already_passed(engine, router):
+    """Hồi quy: sinh viên đã đạt mọi môn cần INS330 từng nhận câu "không ảnh hưởng", như thể INS339 không cần INS330."""
+    names = {c: d.get("name") for c, d in engine.course_data.items()}
+    st = StudentProfile(student_id="QA_P", name="t", year_admitted=2023, major="Công nghệ thông tin",
+                        specialization="Chưa chọn chuyên ngành", academic_class="65_CNTT_CLC", passed_courses=sorted(engine.course_data))
+    a = compose(router.answer(st, "Nếu rớt Cơ sở dữ liệu thì ảnh hưởng những môn nào?", QAContext()), names, engine.course_data)
+    assert a.verified and "INS339" in a.text and "đã đạt" in a.text and "không bị chặn thêm" in a.text
+    edges = {(str(t[0]).split("#")[-1], str(t[-1]).split("#")[-1]) for e in a.evidence for t in getattr(e, "triples", ())}
+    assert ("INS339", "INS330") in edges
